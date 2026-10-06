@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet" />
+            href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet" />
     <style>
         *,
         *::before,
@@ -890,6 +890,46 @@
             color: var(--burgundy);
         }
 
+        /* ── Skeleton loading ── */
+        @keyframes shimmer {
+            0% { background-position: -400px 0; }
+            100% { background-position: 400px 0; }
+        }
+
+        .skeleton-card {
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        .skeleton-img {
+            aspect-ratio: 10 / 7;
+            background: linear-gradient(90deg, #f0ede9 25%, #e8e4de 37%, #f0ede9 63%);
+            background-size: 800px 100%;
+            animation: shimmer 1.4s ease infinite;
+        }
+
+        .skeleton-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .skeleton-line {
+            height: 12px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #f0ede9 25%, #e8e4de 37%, #f0ede9 63%);
+            background-size: 800px 100%;
+            animation: shimmer 1.4s ease infinite;
+        }
+
+        .skeleton-line.w40 { width: 40%; }
+        .skeleton-line.w50 { width: 50%; }
+        .skeleton-line.w60 { width: 60%; }
+        .skeleton-line.w90 { width: 90%; }
+
         /* ── SVG helpers ── */
         .icon {
             display: inline-flex;
@@ -930,677 +970,414 @@
 
 <body>
 
-    <!-- ── Navbar ──────────────────────────────────────────────────────────────── -->
-    <header class="navbar">
-        <div class="navbar__inner">
-            <a href="#" class="logo">
-                <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
-                    <rect x="1" y="1" width="28" height="28" rx="5" stroke="#1E1E1E" stroke-width="1.5" />
-                    <path d="M10 29V16C10 12.134 12.239 9 15 9C15 9 20 12.134 20 16V29" stroke="#E8A838"
-                        stroke-width="2.2" stroke-linecap="round" />
-                </svg>
-                <span class="logo__name">stayz</span>
-            </a>
+<!-- Navbar -->
+<header class="navbar">
+    <div class="navbar__inner">
+        <a href="#" class="logo">
+            <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
+                <rect x="1" y="1" width="28" height="28" rx="5" stroke="#1E1E1E" stroke-width="1.5" />
+                <path d="M10 29V16C10 12.134 12.239 9 15 9C15 9 20 12.134 20 16V29" stroke="#E8A838"
+                      stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            <span class="logo__name">stayz</span>
+        </a>
 
-            <div class="search-bar">
-                <div class="search-bar__pill">
-                    <button class="search-bar__segment">
-                        <div class="search-bar__label">Where</div>
-                        <div class="search-bar__value">Anywhere</div>
+        <div class="search-bar">
+            <div class="search-bar__pill">
+                <button class="search-bar__segment">
+                    <div class="search-bar__label">Where</div>
+                    <div class="search-bar__value">Anywhere</div>
+                </button>
+                <button class="search-bar__segment">
+                    <div class="search-bar__label">When</div>
+                    <div class="search-bar__value">Any week</div>
+                </button>
+                <button class="search-bar__segment" style="border-right:none; flex:1;">
+                    <div class="search-bar__label">Guests</div>
+                    <div class="search-bar__value">Add guests</div>
+                </button>
+                <div class="search-bar__btn-wrap">
+                    <button class="search-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.5" stroke-linecap="round">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
                     </button>
-                    <button class="search-bar__segment">
-                        <div class="search-bar__label">When</div>
-                        <div class="search-bar__value">Any week</div>
-                    </button>
-                    <button class="search-bar__segment" style="border-right:none; flex:1;">
-                        <div class="search-bar__label">Guests</div>
-                        <div class="search-bar__value">Add guests</div>
-                    </button>
-                    <div class="search-bar__btn-wrap">
-                        <button class="search-btn">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <circle cx="11" cy="11" r="8" />
-                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                            </svg>
-                        </button>
-                    </div>
                 </div>
             </div>
-
-            <div class="nav-right">
-                <button class="nav-link">Become a Host</button>
-                <button class="nav-signin">Sign in</button>
-            </div>
-        </div>
-    </header>
-
-    <!-- ── Toolbar ─────────────────────────────────────────────────────────────── -->
-    <div class="toolbar" id="toolbar">
-        <div class="toolbar__inner">
-            <div class="toolbar__cats">
-                <button class="cat-tab active" data-cat="all">All</button>
-                <button class="cat-tab" data-cat="apartment">Apartments</button>
-                <button class="cat-tab" data-cat="house">Houses</button>
-                <button class="cat-tab" data-cat="villa">Villas</button>
-                <button class="cat-tab" data-cat="studio">Studios</button>
-                <button class="cat-tab" data-cat="hotel">Hotels</button>
-            </div>
-
-            <div class="toolbar__divider"></div>
-
-            <button class="sort-btn">
-                Top rated
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                    stroke-linecap="round">
-                    <polyline points="6 9 12 15 18 9" />
-                </svg>
-            </button>
-
-            <button class="filter-btn" id="filter-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                    stroke-linecap="round">
-                    <line x1="4" y1="6" x2="20" y2="6" />
-                    <line x1="8" y1="12" x2="16" y2="12" />
-                    <line x1="11" y1="18" x2="13" y2="18" />
-                </svg>
-                Filters
-            </button>
         </div>
 
-        <!-- Filter panel -->
-        <div class="filter-panel" id="filter-panel">
-            <p class="filter-panel__title">Price per night</p>
-            <div class="filter-ranges">
-                <button class="range-chip">Under $150</button>
-                <button class="range-chip">$150–300</button>
-                <button class="range-chip">$300–500</button>
-                <button class="range-chip">$500+</button>
-            </div>
-            <p class="filter-panel__title">Accommodation type</p>
-            <div class="filter-types">
-                <button class="type-chip">Apartment</button>
-                <button class="type-chip">House</button>
-                <button class="type-chip">Villa</button>
-                <button class="type-chip">Studio</button>
-                <button class="type-chip">Hotel</button>
-            </div>
-            <button class="filter-apply" id="filter-apply">Apply filters</button>
+        <div class="nav-right">
+            <button class="nav-link">Become a Host</button>
+            <button class="nav-signin">Sign in</button>
         </div>
     </div>
+</header>
 
-    <!-- ── Property Grid ────────────────────────────────────────────────────────── -->
-    <section class="grid-section">
-        <div class="grid-header">
-            <h2 class="grid-title">Places to stay</h2>
-            <span class="grid-count">9 stays</span>
+<!--  Toolbar-->
+<div class="toolbar" id="toolbar">
+    <div class="toolbar__inner">
+        <div class="toolbar__cats">
+            <button class="cat-tab active" data-cat="all">All</button>
+            <button class="cat-tab" data-cat="apartment">Apartments</button>
+            <button class="cat-tab" data-cat="house">Houses</button>
+            <button class="cat-tab" data-cat="villa">Villas</button>
+            <button class="cat-tab" data-cat="studio">Studios</button>
+            <button class="cat-tab" data-cat="hotel">Hotels</button>
         </div>
 
-        <div class="property-grid" id="property-grid">
+        <div class="toolbar__divider"></div>
 
-            <!-- 1 — VILLA · Marrakech, Morocco -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&h=560&fit=crop&auto=format"
-                        alt="Villa with infinity pool and Atlas views" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">Villa</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Villa with Infinity Pool &amp; Atlas Views</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.97</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Marrakech, Morocco</p>
-                    <p class="card__dates">Nov 14 – 21</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$420</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
+        <button class="sort-btn">
+            Top rated
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round">
+                <polyline points="6 9 12 15 18 9" />
+            </svg>
+        </button>
 
-            <!-- 2 — HOUSE (Riad) · Fes, Morocco -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1544984243-ec57ea16fe25?w=800&h=560&fit=crop&auto=format"
-                        alt="Traditional riad courtyard with plunge pool" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">House</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Traditional Riad House in the Medina</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.94</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Fes, Morocco</p>
-                    <p class="card__dates">Nov 20 – 27</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$190</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
+        <button class="filter-btn" id="filter-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="8" y1="12" x2="16" y2="12" />
+                <line x1="11" y1="18" x2="13" y2="18" />
+            </svg>
+            Filters
+        </button>
+    </div>
 
-            <!-- 3 — STUDIO · Marrakech, Morocco -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1649429710616-dad56ce9a076?w=800&h=560&fit=crop&auto=format"
-                        alt="Designer studio in Gueliz" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">Studio</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Designer Studio with Rooftop Terrace</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.89</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Marrakech, Morocco</p>
-                    <p class="card__dates">Dec 2 – 9</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$125</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
-
-            <!-- 4 — HOTEL · San Sebastián, Spain -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1702830499141-a0634d87d6af?w=800&h=560&fit=crop&auto=format"
-                        alt="Boutique hotel suite with private terrace" loading="lazy" />
-                    <button class="card__heart saved" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="#6E1E2A" stroke="#6E1E2A" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">Hotel</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Boutique Hotel on La Concha Bay</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.99</span>
-                        </div>
-                    </div>
-                    <p class="card__city">San Sebastián, Spain</p>
-                    <p class="card__dates">Nov 28 – Dec 2</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$285</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
-
-            <!-- 5 — APARTMENT · Barcelona, Spain -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1672082546749-f8b3e92f21d7?w=800&h=560&fit=crop&auto=format"
-                        alt="Penthouse apartment in Eixample" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">Apartment</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Penthouse Apartment in Eixample</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.90</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Barcelona, Spain</p>
-                    <p class="card__dates">Jan 5 – 12</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$210</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
-
-            <!-- 6 — HOUSE · Ibiza, Spain -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=800&h=560&fit=crop&auto=format"
-                        alt="Whitewashed house with sea views" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">House</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Whitewashed House with Sea Views</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.93</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Ibiza, Spain</p>
-                    <p class="card__dates">Dec 20 – 27</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$395</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
-
-            <!-- 7 — APARTMENT · Paris, France -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&h=560&fit=crop&auto=format"
-                        alt="Sunlit apartment near Montmartre" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">Apartment</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Sunlit Apartment near Montmartre</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.88</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Paris, France</p>
-                    <p class="card__dates">Jan 8 – 15</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$175</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
-
-            <!-- 8 — HOUSE · Annecy, France -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1621771674545-849014cf91fa?w=800&h=560&fit=crop&auto=format"
-                        alt="Lakeside alpine chalet" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">House</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Lakeside Alpine Chalet</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.95</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Annecy, France</p>
-                    <p class="card__dates">Dec 8 – 15</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$340</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
-
-            <!-- 9 — STUDIO · Pyrenees, France -->
-            <article class="card">
-                <div class="card__img-wrap">
-                    <img class="card__img"
-                        src="https://images.unsplash.com/photo-1570793005386-840846445fed?w=800&h=560&fit=crop&auto=format"
-                        alt="Mountain studio with hot tub" loading="lazy" />
-                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <path
-                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="card__body">
-                    <p class="card__num-tag">Studio</p>
-                    <div class="card__top-row">
-                        <h3 class="card__title">Mountain Studio with Private Hot Tub</h3>
-                        <div class="card__rating">
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                                <polygon
-                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                            </svg>
-                            <span class="card__rating-val">4.91</span>
-                        </div>
-                    </div>
-                    <p class="card__city">Pyrenees, France</p>
-                    <p class="card__dates">Jan 10 – 14</p>
-                    <div class="card__footer">
-                        <div>
-                            <span class="card__price-val">$165</span><span class="card__price-unit">/ night</span>
-                        </div>
-                        <button class="card__cta">
-                            Explore stay
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.5" stroke-linecap="round">
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                                <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </article>
-
+    <!-- Filter panel -->
+    <div class="filter-panel" id="filter-panel">
+        <p class="filter-panel__title">Price per night</p>
+        <div class="filter-ranges">
+            <button class="range-chip">Under $150</button>
+            <button class="range-chip">$150–300</button>
+            <button class="range-chip">$300–500</button>
+            <button class="range-chip">$500+</button>
         </div>
-
-        <div class="load-more-wrap">
-            <button class="load-more-btn">Load more</button>
+        <p class="filter-panel__title">Accommodation type</p>
+        <div class="filter-types">
+            <button class="type-chip">Apartment</button>
+            <button class="type-chip">House</button>
+            <button class="type-chip">Villa</button>
+            <button class="type-chip">Studio</button>
+            <button class="type-chip">Hotel</button>
         </div>
-    </section>
+        <button class="filter-apply" id="filter-apply">Apply filters</button>
+    </div>
+</div>
 
-    <!-- ── Featured Pick ────────────────────────────────────────────────────────── -->
-    <section class="featured">
-        <div class="featured__inner">
-            <div class="featured__img-wrap">
-                <img class="featured__img"
-                    src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=900&h=680&fit=crop&auto=format"
-                    alt="Marrakech villa with infinity pool" />
-                <div class="featured__badge">
-                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+<!-- Property Grid -->
+<section class="grid-section">
+    <div class="grid-header">
+        <h2 class="grid-title">Places to stay</h2>
+        <span class="grid-count">Loading stays...</span>
+    </div>
+
+    <div class="property-grid" id="property-grid">
+        <!-- Loading skeletons — replaced by JS once the API responds -->
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-body"><div class="skeleton-line w60"></div><div class="skeleton-line w90"></div><div class="skeleton-line w40"></div><div class="skeleton-line w50"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-body"><div class="skeleton-line w60"></div><div class="skeleton-line w90"></div><div class="skeleton-line w40"></div><div class="skeleton-line w50"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-body"><div class="skeleton-line w60"></div><div class="skeleton-line w90"></div><div class="skeleton-line w40"></div><div class="skeleton-line w50"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-body"><div class="skeleton-line w60"></div><div class="skeleton-line w90"></div><div class="skeleton-line w40"></div><div class="skeleton-line w50"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-body"><div class="skeleton-line w60"></div><div class="skeleton-line w90"></div><div class="skeleton-line w40"></div><div class="skeleton-line w50"></div></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-body"><div class="skeleton-line w60"></div><div class="skeleton-line w90"></div><div class="skeleton-line w40"></div><div class="skeleton-line w50"></div></div></div>
+    </div>
+
+    <div class="load-more-wrap">
+        <button class="load-more-btn">Load more</button>
+    </div>
+</section>
+
+<!-- Featured Pick -->
+<section class="featured">
+    <div class="featured__inner">
+        <div class="featured__img-wrap">
+            <img class="featured__img"
+                 src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=900&h=680&fit=crop&auto=format"
+                 alt="Marrakech villa with infinity pool" />
+            <div class="featured__badge">
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                    <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                </svg>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                    <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                </svg>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                    <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                </svg>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                    <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                </svg>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                    <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                </svg>
+                <span class="featured__badge-rating">4.97</span>
+                <span class="featured__badge-count">(312)</span>
+            </div>
+        </div>
+        <div>
+            <p class="featured__eyebrow">This week's pick</p>
+            <h2 class="featured__title">Atlas Villa,<br />Marrakech</h2>
+            <p class="featured__desc">A walled garden villa on the edge of the Palmeraie, with an infinity pool
+                facing the Atlas Mountains, a shaded courtyard for mint tea, and a private hammam. Breakfast
+                included, house manager on call.</p>
+            <div class="featured__actions">
+                <button class="featured__cta">
+                    View this stay
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.5" stroke-linecap="round">
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                        <polyline points="12 5 19 12 12 19" />
                     </svg>
-                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                </button>
+                <div>
+                    <span class="featured__price-from">From</span>
+                    <span class="featured__price-val">$420 <span class="featured__price-unit">/ night</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer (light) -->
+<footer>
+    <div class="footer__inner">
+        <div class="footer__grid">
+            <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                    <svg width="26" height="26" viewBox="0 0 30 30" fill="none">
+                        <rect x="1" y="1" width="28" height="28" rx="5" stroke="#1E1E1E" stroke-width="1.5" />
+                        <path d="M10 29V16C10 12.134 12.239 9 15 9C15 9 20 12.134 20 16V29" stroke="#E8A838"
+                              stroke-width="2.2" stroke-linecap="round" />
                     </svg>
-                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                    </svg>
-                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                    </svg>
-                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
-                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
-                    </svg>
-                    <span class="featured__badge-rating">4.97</span>
-                    <span class="featured__badge-count">(312)</span>
+                    <span class="footer__brand-name">stayz</span>
+                </div>
+                <p class="footer__tagline">Curated stays for travelers who care about the details.</p>
+            </div>
+            <div>
+                <p class="footer__col-title">Explore</p>
+                <div class="footer__links">
+                    <a href="#">Apartments</a>
+                    <a href="#">Houses</a>
+                    <a href="#">Villas</a>
+                    <a href="#">Studios</a>
+                    <a href="#">Hotels</a>
                 </div>
             </div>
             <div>
-                <p class="featured__eyebrow">This week's pick</p>
-                <h2 class="featured__title">Atlas Villa,<br />Marrakech</h2>
-                <p class="featured__desc">A walled garden villa on the edge of the Palmeraie, with an infinity pool
-                    facing the Atlas Mountains, a shaded courtyard for mint tea, and a private hammam. Breakfast
-                    included, house manager on call.</p>
-                <div class="featured__actions">
-                    <button class="featured__cta">
-                        View this stay
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.5" stroke-linecap="round">
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                            <polyline points="12 5 19 12 12 19" />
-                        </svg>
-                    </button>
-                    <div>
-                        <span class="featured__price-from">From</span>
-                        <span class="featured__price-val">$420 <span class="featured__price-unit">/ night</span></span>
-                    </div>
+                <p class="footer__col-title">Destinations</p>
+                <div class="footer__links">
+                    <a href="#">Morocco</a>
+                    <a href="#">Spain</a>
+                    <a href="#">France</a>
+                </div>
+            </div>
+            <div>
+                <p class="footer__col-title">Hosting</p>
+                <div class="footer__links">
+                    <a href="#">List your space</a>
+                    <a href="#">Host resources</a>
+                    <a href="#">Community</a>
+                </div>
+            </div>
+            <div>
+                <p class="footer__col-title">Support</p>
+                <div class="footer__links">
+                    <a href="#">Help center</a>
+                    <a href="#">Cancellations</a>
+                    <a href="#">Contact us</a>
                 </div>
             </div>
         </div>
-    </section>
-
-    <!-- ── Footer (light) ───────────────────────────────────────────────────────── -->
-    <footer>
-        <div class="footer__inner">
-            <div class="footer__grid">
-                <div>
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-                        <svg width="26" height="26" viewBox="0 0 30 30" fill="none">
-                            <rect x="1" y="1" width="28" height="28" rx="5" stroke="#1E1E1E" stroke-width="1.5" />
-                            <path d="M10 29V16C10 12.134 12.239 9 15 9C15 9 20 12.134 20 16V29" stroke="#E8A838"
-                                stroke-width="2.2" stroke-linecap="round" />
-                        </svg>
-                        <span class="footer__brand-name">stayz</span>
-                    </div>
-                    <p class="footer__tagline">Curated stays for travelers who care about the details.</p>
-                </div>
-                <div>
-                    <p class="footer__col-title">Explore</p>
-                    <div class="footer__links">
-                        <a href="#">Apartments</a>
-                        <a href="#">Houses</a>
-                        <a href="#">Villas</a>
-                        <a href="#">Studios</a>
-                        <a href="#">Hotels</a>
-                    </div>
-                </div>
-                <div>
-                    <p class="footer__col-title">Destinations</p>
-                    <div class="footer__links">
-                        <a href="#">Morocco</a>
-                        <a href="#">Spain</a>
-                        <a href="#">France</a>
-                    </div>
-                </div>
-                <div>
-                    <p class="footer__col-title">Hosting</p>
-                    <div class="footer__links">
-                        <a href="#">List your space</a>
-                        <a href="#">Host resources</a>
-                        <a href="#">Community</a>
-                    </div>
-                </div>
-                <div>
-                    <p class="footer__col-title">Support</p>
-                    <div class="footer__links">
-                        <a href="#">Help center</a>
-                        <a href="#">Cancellations</a>
-                        <a href="#">Contact us</a>
-                    </div>
-                </div>
-            </div>
-            <div class="footer__bottom">
-                <p class="footer__copy">© 2026 Stayz, Inc.</p>
-                <div class="footer__legal">
-                    <a href="#">Privacy</a>
-                    <a href="#">Terms</a>
-                    <a href="#">Cookies</a>
-                </div>
+        <div class="footer__bottom">
+            <p class="footer__copy">© 2026 Stayz, Inc.</p>
+            <div class="footer__legal">
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+                <a href="#">Cookies</a>
             </div>
         </div>
-    </footer>
+    </div>
+</footer>
 
-    <script>
-        // ── Heart toggle ─────────────────────────────────────────────────────────────
-        function toggleHeart(btn) {
-            const isSaved = btn.classList.toggle('saved')
-            if (isSaved) {
-                btn.querySelector('svg').setAttribute('fill', '#6E1E2A')
-                btn.querySelector('svg').setAttribute('stroke', '#6E1E2A')
-            } else {
-                btn.querySelector('svg').setAttribute('fill', 'none')
-                btn.querySelector('svg').setAttribute('stroke', '#888')
-            }
+<script>
+    // Heart toggle
+    function toggleHeart(btn) {
+        const isSaved = btn.classList.toggle('saved')
+        if (isSaved) {
+            btn.querySelector('svg').setAttribute('fill', '#6E1E2A')
+            btn.querySelector('svg').setAttribute('stroke', '#6E1E2A')
+        } else {
+            btn.querySelector('svg').setAttribute('fill', 'none')
+            btn.querySelector('svg').setAttribute('stroke', '#888')
         }
+    }
 
-        // ── Category tabs ────────────────────────────────────────────────────────────
-        document.querySelectorAll('.cat-tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'))
-                tab.classList.add('active')
-            })
+    // Category tabs
+    document.querySelectorAll('.cat-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'))
+            tab.classList.add('active')
         })
+    })
 
-        // ── Filter panel toggle ──────────────────────────────────────────────────────
-        const filterBtn = document.getElementById('filter-btn')
-        const filterPanel = document.getElementById('filter-panel')
+    // Filter panel toggle
+    const filterBtn = document.getElementById('filter-btn')
+    const filterPanel = document.getElementById('filter-panel')
 
-        filterBtn.addEventListener('click', (e) => {
-            e.stopPropagation()
-            const isOpen = filterPanel.classList.toggle('open')
-            filterBtn.classList.toggle('open', isOpen)
-        })
+    filterBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        const isOpen = filterPanel.classList.toggle('open')
+        filterBtn.classList.toggle('open', isOpen)
+    })
 
-        document.addEventListener('click', (e) => {
-            if (!filterPanel.contains(e.target) && e.target !== filterBtn) {
-                filterPanel.classList.remove('open')
-                filterBtn.classList.remove('open')
-            }
-        })
-
-        document.getElementById('filter-apply').addEventListener('click', () => {
+    document.addEventListener('click', (e) => {
+        if (!filterPanel.contains(e.target) && e.target !== filterBtn) {
             filterPanel.classList.remove('open')
             filterBtn.classList.remove('open')
-        })
+        }
+    })
 
-        // ── Filter chip toggles ──────────────────────────────────────────────────────
-        document.querySelectorAll('.range-chip, .type-chip').forEach(chip => {
-            chip.addEventListener('click', () => chip.classList.toggle('active'))
-        })
-    </script>
+    document.getElementById('filter-apply').addEventListener('click', () => {
+        filterPanel.classList.remove('open')
+        filterBtn.classList.remove('open')
+    })
+
+    // Filter chip toggles
+    document.querySelectorAll('.range-chip, .type-chip').forEach(chip => {
+        chip.addEventListener('click', () => chip.classList.toggle('active'))
+    })
+
+    // Render This Week's Pick from database
+    function renderFeaturedPick(item) {
+        if (!item) return;
+        const featuredSection = document.querySelector('.featured');
+        if (!featuredSection) return;
+
+        const img = featuredSection.querySelector('.featured__img');
+        const title = featuredSection.querySelector('.featured__title');
+        const desc = featuredSection.querySelector('.featured__desc');
+        const ratingVal = featuredSection.querySelector('.featured__badge-rating');
+        const priceVal = featuredSection.querySelector('.featured__price-val');
+        const ctaBtn = featuredSection.querySelector('.featured__cta');
+        const imgWrap = featuredSection.querySelector('.featured__img-wrap');
+
+        const photo = (item.photoUrls && item.photoUrls.length > 0)
+            ? item.photoUrls[0]
+            : 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=900&h=680&fit=crop&auto=format';
+
+        if (img) {
+            img.src = photo;
+            img.alt = item.title;
+        }
+        if (title) {
+            title.innerHTML = `${item.title},<br />${item.city}`;
+        }
+        if (desc && item.description) {
+            desc.textContent = item.description;
+        }
+        if (ratingVal) {
+            ratingVal.textContent = item.averageRating != null ? item.averageRating.toFixed(2) : '4.97';
+        }
+        if (priceVal) {
+            priceVal.innerHTML = `$${Math.round(item.pricePerNight)} <span class="featured__price-unit">/ night</span>`;
+        }
+        if (ctaBtn) {
+            ctaBtn.onclick = () => {
+                window.location.href = `pages/accommodation-detail.html?id=${item.id}`;
+            };
+        }
+        if (imgWrap) {
+            imgWrap.style.cursor = 'pointer';
+            imgWrap.onclick = () => {
+                window.location.href = `pages/accommodation-detail.html?id=${item.id}`;
+            };
+        }
+    }
+
+    // Load accommodations from backend API
+    async function loadAccommodations() {
+        const grid = document.getElementById('property-grid');
+        const countEl = document.querySelector('.grid-count');
+
+        try {
+            const response = await fetch('http://localhost:8888/api/accommodations');
+            if (!response.ok) return;
+
+            const accommodations = await response.json();
+            if (!Array.isArray(accommodations) || accommodations.length === 0) return;
+
+            // 1. Populate "This week's pick"
+            const featured = accommodations[0];
+            renderFeaturedPick(featured);
+
+            // 2. Populate grid
+            if (countEl) {
+                countEl.textContent = `${accommodations.length} stays`;
+            }
+
+            grid.innerHTML = accommodations.map(item => {
+                const photo = (item.photoUrls && item.photoUrls.length > 0)
+                    ? item.photoUrls[0]
+                    : 'https://images.unsplash.com/photo-1544984243-ec57ea16fe25?w=800&h=560&fit=crop&auto=format';
+
+                const typeName = item.propertyType
+                    ? item.propertyType.charAt(0) + item.propertyType.slice(1).toLowerCase().replace('_', ' ')
+                    : 'Stay';
+
+                const rating = item.averageRating != null
+                    ? item.averageRating.toFixed(2)
+                    : '4.95';
+
+                return `
+                    <article class="card" onclick="window.location.href='pages/accommodation-detail.html?id=${item.id}'">
+                        <div class="card__img-wrap">
+                            <img class="card__img" src="${photo}" alt="${item.title}" loading="lazy" />
+                            <button class="card__heart" aria-label="Save" onclick="event.stopPropagation(); toggleHeart(this)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="card__body">
+                            <p class="card__num-tag">${typeName}</p>
+                            <div class="card__top-row">
+                                <h3 class="card__title">${item.title}</h3>
+                                <div class="card__rating">
+                                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                                    </svg>
+                                    <span class="card__rating-val">${rating}</span>
+                                </div>
+                            </div>
+                            <p class="card__city">${item.city}, ${item.country}</p>
+                            <div class="card__footer">
+                                <div>
+                                    <span class="card__price-val">$${Math.round(item.pricePerNight)}</span><span class="card__price-unit">/ night</span>
+                                </div>
+                                <button class="card__cta">
+                                    Explore stay
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5" stroke-linecap="round">
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                        <polyline points="12 5 19 12 12 19" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </article>`;
+            }).join('');
+        } catch (err) {
+            console.warn('Could not fetch accommodations from backend:', err);
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', loadAccommodations);
+</script>
 </body>
 
 </html>
