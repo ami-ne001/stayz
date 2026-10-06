@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stayz - Find Your Perfect Stay</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --burgundy: #6E1E2A;
+            --burgundy-dark: #5a1822;
+            --gold: #E8A838;
+            --charcoal: #1E1E1E;
+            --border: #E8E4DE;
+            --border-light: #EBEBEB;
+            --text-muted: #999;
+            --text-faint: #bbb;
+            --bg: #ffffff;
+            --bg-soft: #FAFAF9;
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--charcoal);
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        button {
+            font-family: var(--font-body);
+            cursor: pointer;
+        }
+
+        img {
+            display: block;
+            max-width: 100%;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 3px;
+        }
+
+        /* ── Navbar ── */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .navbar__inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            text-decoration: none;
+        }
+
+        .logo__name {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 1.15rem;
+            letter-spacing: -0.04em;
+            color: var(--charcoal);
+        }
+
+        .search-bar {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+        }
+
+        .search-bar__pill {
+            display: flex;
+            align-items: stretch;
+            border: 1px solid #E0DBD4;
+            border-radius: 8px;
+            background: var(--bg);
+            max-width: 520px;
+            width: 100%;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+        }
+
+        .search-bar__segment {
+            padding: 8px 16px;
+            border: none;
+            background: none;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s;
+            border-right: 1px solid #E0DBD4;
+        }
+
+        .search-bar__segment:last-of-type {
+            border-right: none;
+            flex: 1;
+        }
+
+        .search-bar__segment:hover {
+            background: #FAFAF9;
+        }
+
+        .search-bar__label {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .search-bar__value {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--charcoal);
+            margin-top: 2px;
+        }
+
+        .search-bar__btn-wrap {
+            display: flex;
+            align-items: center;
+            padding: 6px 6px 6px 4px;
+        }
+
+        .search-btn {
+            background: var(--burgundy);
+            color: #fff;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s;
+            flex-shrink: 0;
+        }
+
+        .search-btn:hover {
+            background: var(--burgundy-dark);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .nav-link {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--charcoal);
+            background: none;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: background 0.15s;
+        }
+
+        .nav-link:hover {
+            background: #F5F4F2;
+        }
+
+        .nav-lang {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #444;
+            background: none;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 6px;
+            transition: background 0.15s;
+        }
+
+        .nav-lang:hover {
+            background: #F5F4F2;
+        }
+
+        .nav-signin {
+            border: 1.5px solid var(--charcoal);
+            background: var(--charcoal);
+            color: #fff;
+            padding: 7px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.15s;
+        }
+
+        .nav-signin:hover {
+            background: #fff;
+            color: var(--charcoal);
+        }
+
+        /* ── Toolbar ── */
+        .toolbar {
+            position: sticky;
+            top: 64px;
+            z-index: 40;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .toolbar__inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+
+        .toolbar__cats {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            overflow-x: auto;
+            scrollbar-width: none;
+            height: 100%;
+            gap: 0;
+        }
+
+        .toolbar__cats::-webkit-scrollbar {
+            display: none;
+        }
+
+        .cat-tab {
+            flex-shrink: 0;
+            padding: 0 16px;
+            height: 100%;
+            font-size: 13px;
+            font-weight: 500;
+            color: #888;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            transition: color 0.15s, border-color 0.15s;
+            white-space: nowrap;
+            font-family: var(--font-body);
+        }
+
+        .cat-tab:hover {
+            color: var(--charcoal);
+        }
+
+        .cat-tab.active {
+            font-weight: 700;
+            color: var(--charcoal);
+            border-bottom-color: var(--burgundy);
+        }
+
+        .toolbar__divider {
+            width: 1px;
+            height: 24px;
+            background: #E0DBD4;
+            margin: 0 12px;
+            flex-shrink: 0;
+        }
+
+        .sort-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #555;
+            background: none;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 6px;
+            flex-shrink: 0;
+            transition: background 0.15s;
+            font-family: var(--font-body);
+        }
+
+        .sort-btn:hover {
+            background: #F5F4F2;
+        }
+
+        .filter-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--charcoal);
+            background: none;
+            border: 1.5px solid #E0DBD4;
+            padding: 6px 12px;
+            border-radius: 6px;
+            margin-left: 8px;
+            flex-shrink: 0;
+            transition: all 0.15s;
+            font-family: var(--font-body);
+        }
+
+        .filter-btn:hover,
+        .filter-btn.open {
+            color: var(--burgundy);
+            border-color: var(--burgundy);
+            background: #FBF5F0;
+        }
+
+        /* Filter panel */
+        .filter-panel {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 24px;
+            background: var(--bg);
+            border: 1px solid #E0DBD4;
+            border-radius: 10px;
+            padding: 20px;
+            width: 280px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.09);
+            z-index: 100;
+        }
+
+        .filter-panel.open {
+            display: block;
+        }
+
+        .filter-panel__title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--charcoal);
+            margin-bottom: 10px;
+        }
+
+        .filter-ranges {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .range-chip {
+            flex: 1;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 4px;
+            border-radius: 5px;
+            border: 1px solid #E0DBD4;
+            background: var(--bg);
+            color: #555;
+            transition: all 0.15s;
+            font-family: var(--font-body);
+        }
+
+        .range-chip:hover,
+        .range-chip.active {
+            border-color: var(--burgundy);
+            color: var(--burgundy);
+        }
+
+        .filter-types {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .type-chip {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 20px;
+            border: 1px solid #E0DBD4;
+            background: var(--bg);
+            color: #555;
+            transition: all 0.15s;
+            font-family: var(--font-body);
+        }
+
+        .type-chip:hover,
+        .type-chip.active {
+            border-color: var(--burgundy);
+            color: var(--burgundy);
+        }
+
+        .filter-apply {
+            width: 100%;
+            padding: 10px 0;
+            background: var(--burgundy);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 3px 3px 0 var(--gold);
+            transition: background 0.15s, transform 0.12s, box-shadow 0.12s;
+            font-family: var(--font-body);
+        }
+
+        .filter-apply:hover {
+            background: var(--burgundy-dark);
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--gold);
+        }
+
+        /* ── Grid ── */
+        .grid-section {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 40px 24px 64px;
+        }
+
+        .grid-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .grid-title {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 22px;
+            color: var(--charcoal);
+        }
+
+        .grid-count {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .property-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: box-shadow 0.2s, transform 0.2s;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+            transform: translateY(-2px);
+        }
+
+        .card__img-wrap {
+            position: relative;
+            overflow: hidden;
+            background: #EDE9E4;
+            aspect-ratio: 16 / 10;
+        }
+
+        .card__img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s;
+        }
+
+        .card:hover .card__img {
+            transform: scale(1.04);
+        }
+
+        .card__heart {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+            transition: transform 0.15s;
+            z-index: 2;
+        }
+
+        .card__heart:hover {
+            transform: scale(1.12);
+        }
+
+        .card__heart svg {
+            transition: fill 0.15s, stroke 0.15s;
+        }
+
+        .card__heart.saved svg {
+            fill: var(--burgundy);
+            stroke: var(--burgundy);
+        }
+
+        .card__body {
+            padding: 14px 16px 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card__num-tag {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--burgundy);
+            margin-bottom: 6px;
+        }
+
+        .card__top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .card__title {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 15px;
+            line-height: 1.3;
+            color: var(--charcoal);
+            flex: 1;
+        }
+
+        .card__rating {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .card__rating-val {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .card__city {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .card__dates {
+            font-size: 12px;
+            color: var(--text-faint);
+            margin-bottom: 12px;
+        }
+
+        .card__footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid #F0EDE9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card__price-val {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 17px;
+        }
+
+        .card__price-unit {
+            font-size: 12px;
+            color: #aaa;
+            margin-left: 3px;
+        }
+
+        .card__cta {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--burgundy);
+            background: none;
+            border: none;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            transition: gap 0.15s;
+            font-family: var(--font-body);
+        }
+
+        .card__cta:hover {
+            gap: 8px;
+        }
+
+        /* Load more */
+        .load-more-wrap {
+            display: flex;
+            justify-content: center;
+            margin-top: 48px;
+        }
+
+        .load-more-btn {
+            border: 1.5px solid var(--charcoal);
+            background: var(--bg);
+            padding: 12px 32px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--charcoal);
+            box-shadow: 3px 3px 0 var(--gold);
+            transition: all 0.15s;
+            font-family: var(--font-body);
+        }
+
+        .load-more-btn:hover {
+            background: var(--charcoal);
+            color: #fff;
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--gold);
+        }
+
+        /* ── Featured ── */
+        .featured {
+            background: var(--bg-soft);
+            border-top: 1px solid var(--border-light);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .featured__inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 64px 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 56px;
+            align-items: center;
+        }
+
+        .featured__img-wrap {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #EDE9E4;
+            aspect-ratio: 4 / 3;
+            border: 1px solid var(--border);
+        }
+
+        .featured__img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .featured__badge {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            background: var(--bg);
+            border-radius: 7px;
+            padding: 7px 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+        }
+
+        .featured__badge-rating {
+            font-size: 12px;
+            font-weight: 700;
+            margin-left: 2px;
+        }
+
+        .featured__badge-count {
+            font-size: 11px;
+            color: #aaa;
+        }
+
+        .featured__eyebrow {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--burgundy);
+            margin-bottom: 16px;
+        }
+
+        .featured__title {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: clamp(1.8rem, 3vw, 2.8rem);
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            color: var(--charcoal);
+            margin-bottom: 16px;
+        }
+
+        .featured__desc {
+            font-size: 14px;
+            color: #777;
+            line-height: 1.7;
+            max-width: 380px;
+            margin-bottom: 28px;
+        }
+
+        .featured__actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .featured__cta {
+            background: var(--burgundy);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 3px 3px 0 var(--gold);
+            transition: all 0.15s;
+            font-family: var(--font-body);
+        }
+
+        .featured__cta:hover {
+            background: var(--burgundy-dark);
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--gold);
+        }
+
+        .featured__price-from {
+            font-size: 11px;
+            color: #aaa;
+            display: block;
+        }
+
+        .featured__price-val {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 1.5rem;
+        }
+
+        .featured__price-unit {
+            font-size: 13px;
+            font-weight: 500;
+            color: #aaa;
+        }
+
+        /* ── Footer (light) ── */
+        footer {
+            background: var(--bg-soft);
+            border-top: 1px solid var(--border);
+        }
+
+        .footer__inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 48px 24px 28px;
+        }
+
+        .footer__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 32px;
+            padding-bottom: 36px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .footer__brand-name {
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: 1.05rem;
+            letter-spacing: -0.04em;
+            color: var(--charcoal);
+        }
+
+        .footer__tagline {
+            font-size: 12px;
+            color: #8a8a8a;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+
+        .footer__col-title {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--burgundy);
+            margin-bottom: 14px;
+        }
+
+        .footer__links {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .footer__links a {
+            font-size: 12px;
+            color: #7a7a7a;
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+
+        .footer__links a:hover {
+            color: var(--burgundy);
+        }
+
+        .footer__bottom {
+            padding-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .footer__copy {
+            font-size: 11px;
+            color: #9a9a9a;
+        }
+
+        .footer__legal {
+            display: flex;
+            gap: 20px;
+        }
+
+        .footer__legal a {
+            font-size: 11px;
+            color: #9a9a9a;
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+
+        .footer__legal a:hover {
+            color: var(--burgundy);
+        }
+
+        /* ── SVG helpers ── */
+        .icon {
+            display: inline-flex;
+            flex-shrink: 0;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            .featured__inner {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+
+            .featured__img-wrap {
+                max-width: 480px;
+            }
+
+            .nav-link {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .navbar__inner {
+                gap: 12px;
+            }
+
+            .search-bar__segment:first-child {
+                min-width: 90px;
+            }
+
+            .search-bar__segment:nth-child(2) {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── Navbar ──────────────────────────────────────────────────────────────── -->
+    <header class="navbar">
+        <div class="navbar__inner">
+            <a href="#" class="logo">
+                <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
+                    <rect x="1" y="1" width="28" height="28" rx="5" stroke="#1E1E1E" stroke-width="1.5" />
+                    <path d="M10 29V16C10 12.134 12.239 9 15 9C15 9 20 12.134 20 16V29" stroke="#E8A838"
+                        stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+                <span class="logo__name">stayz</span>
+            </a>
+
+            <div class="search-bar">
+                <div class="search-bar__pill">
+                    <button class="search-bar__segment">
+                        <div class="search-bar__label">Where</div>
+                        <div class="search-bar__value">Anywhere</div>
+                    </button>
+                    <button class="search-bar__segment">
+                        <div class="search-bar__label">When</div>
+                        <div class="search-bar__value">Any week</div>
+                    </button>
+                    <button class="search-bar__segment" style="border-right:none; flex:1;">
+                        <div class="search-bar__label">Guests</div>
+                        <div class="search-bar__value">Add guests</div>
+                    </button>
+                    <div class="search-bar__btn-wrap">
+                        <button class="search-btn">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <circle cx="11" cy="11" r="8" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-right">
+                <button class="nav-link">Become a Host</button>
+                <button class="nav-signin">Sign in</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Toolbar ─────────────────────────────────────────────────────────────── -->
+    <div class="toolbar" id="toolbar">
+        <div class="toolbar__inner">
+            <div class="toolbar__cats">
+                <button class="cat-tab active" data-cat="all">All</button>
+                <button class="cat-tab" data-cat="apartment">Apartments</button>
+                <button class="cat-tab" data-cat="house">Houses</button>
+                <button class="cat-tab" data-cat="villa">Villas</button>
+                <button class="cat-tab" data-cat="studio">Studios</button>
+                <button class="cat-tab" data-cat="hotel">Hotels</button>
+            </div>
+
+            <div class="toolbar__divider"></div>
+
+            <button class="sort-btn">
+                Top rated
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round">
+                    <polyline points="6 9 12 15 18 9" />
+                </svg>
+            </button>
+
+            <button class="filter-btn" id="filter-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round">
+                    <line x1="4" y1="6" x2="20" y2="6" />
+                    <line x1="8" y1="12" x2="16" y2="12" />
+                    <line x1="11" y1="18" x2="13" y2="18" />
+                </svg>
+                Filters
+            </button>
+        </div>
+
+        <!-- Filter panel -->
+        <div class="filter-panel" id="filter-panel">
+            <p class="filter-panel__title">Price per night</p>
+            <div class="filter-ranges">
+                <button class="range-chip">Under $150</button>
+                <button class="range-chip">$150–300</button>
+                <button class="range-chip">$300–500</button>
+                <button class="range-chip">$500+</button>
+            </div>
+            <p class="filter-panel__title">Accommodation type</p>
+            <div class="filter-types">
+                <button class="type-chip">Apartment</button>
+                <button class="type-chip">House</button>
+                <button class="type-chip">Villa</button>
+                <button class="type-chip">Studio</button>
+                <button class="type-chip">Hotel</button>
+            </div>
+            <button class="filter-apply" id="filter-apply">Apply filters</button>
+        </div>
+    </div>
+
+    <!-- ── Property Grid ────────────────────────────────────────────────────────── -->
+    <section class="grid-section">
+        <div class="grid-header">
+            <h2 class="grid-title">Places to stay</h2>
+            <span class="grid-count">9 stays</span>
+        </div>
+
+        <div class="property-grid" id="property-grid">
+
+            <!-- 1 — VILLA · Marrakech, Morocco -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&h=560&fit=crop&auto=format"
+                        alt="Villa with infinity pool and Atlas views" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">Villa</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Villa with Infinity Pool &amp; Atlas Views</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.97</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Marrakech, Morocco</p>
+                    <p class="card__dates">Nov 14 – 21</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$420</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 2 — HOUSE (Riad) · Fes, Morocco -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1544984243-ec57ea16fe25?w=800&h=560&fit=crop&auto=format"
+                        alt="Traditional riad courtyard with plunge pool" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">House</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Traditional Riad House in the Medina</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.94</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Fes, Morocco</p>
+                    <p class="card__dates">Nov 20 – 27</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$190</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 3 — STUDIO · Marrakech, Morocco -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1649429710616-dad56ce9a076?w=800&h=560&fit=crop&auto=format"
+                        alt="Designer studio in Gueliz" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">Studio</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Designer Studio with Rooftop Terrace</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.89</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Marrakech, Morocco</p>
+                    <p class="card__dates">Dec 2 – 9</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$125</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 4 — HOTEL · San Sebastián, Spain -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1702830499141-a0634d87d6af?w=800&h=560&fit=crop&auto=format"
+                        alt="Boutique hotel suite with private terrace" loading="lazy" />
+                    <button class="card__heart saved" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="#6E1E2A" stroke="#6E1E2A" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">Hotel</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Boutique Hotel on La Concha Bay</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.99</span>
+                        </div>
+                    </div>
+                    <p class="card__city">San Sebastián, Spain</p>
+                    <p class="card__dates">Nov 28 – Dec 2</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$285</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 5 — APARTMENT · Barcelona, Spain -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1672082546749-f8b3e92f21d7?w=800&h=560&fit=crop&auto=format"
+                        alt="Penthouse apartment in Eixample" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">Apartment</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Penthouse Apartment in Eixample</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.90</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Barcelona, Spain</p>
+                    <p class="card__dates">Jan 5 – 12</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$210</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 6 — HOUSE · Ibiza, Spain -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=800&h=560&fit=crop&auto=format"
+                        alt="Whitewashed house with sea views" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">House</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Whitewashed House with Sea Views</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.93</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Ibiza, Spain</p>
+                    <p class="card__dates">Dec 20 – 27</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$395</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 7 — APARTMENT · Paris, France -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&h=560&fit=crop&auto=format"
+                        alt="Sunlit apartment near Montmartre" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">Apartment</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Sunlit Apartment near Montmartre</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.88</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Paris, France</p>
+                    <p class="card__dates">Jan 8 – 15</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$175</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 8 — HOUSE · Annecy, France -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1621771674545-849014cf91fa?w=800&h=560&fit=crop&auto=format"
+                        alt="Lakeside alpine chalet" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">House</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Lakeside Alpine Chalet</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.95</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Annecy, France</p>
+                    <p class="card__dates">Dec 8 – 15</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$340</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 9 — STUDIO · Pyrenees, France -->
+            <article class="card">
+                <div class="card__img-wrap">
+                    <img class="card__img"
+                        src="https://images.unsplash.com/photo-1570793005386-840846445fed?w=800&h=560&fit=crop&auto=format"
+                        alt="Mountain studio with hot tub" loading="lazy" />
+                    <button class="card__heart" aria-label="Save" onclick="toggleHeart(this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="card__body">
+                    <p class="card__num-tag">Studio</p>
+                    <div class="card__top-row">
+                        <h3 class="card__title">Mountain Studio with Private Hot Tub</h3>
+                        <div class="card__rating">
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                                <polygon
+                                    points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                            </svg>
+                            <span class="card__rating-val">4.91</span>
+                        </div>
+                    </div>
+                    <p class="card__city">Pyrenees, France</p>
+                    <p class="card__dates">Jan 10 – 14</p>
+                    <div class="card__footer">
+                        <div>
+                            <span class="card__price-val">$165</span><span class="card__price-unit">/ night</span>
+                        </div>
+                        <button class="card__cta">
+                            Explore stay
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+        </div>
+
+        <div class="load-more-wrap">
+            <button class="load-more-btn">Load more</button>
+        </div>
+    </section>
+
+    <!-- ── Featured Pick ────────────────────────────────────────────────────────── -->
+    <section class="featured">
+        <div class="featured__inner">
+            <div class="featured__img-wrap">
+                <img class="featured__img"
+                    src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=900&h=680&fit=crop&auto=format"
+                    alt="Marrakech villa with infinity pool" />
+                <div class="featured__badge">
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                    </svg>
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                    </svg>
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                    </svg>
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                    </svg>
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="#E8A838">
+                        <polygon points="6,1 7.5,4.5 11.5,5 8.5,7.8 9.4,11.8 6,9.8 2.6,11.8 3.5,7.8 0.5,5 4.5,4.5" />
+                    </svg>
+                    <span class="featured__badge-rating">4.97</span>
+                    <span class="featured__badge-count">(312)</span>
+                </div>
+            </div>
+            <div>
+                <p class="featured__eyebrow">This week's pick</p>
+                <h2 class="featured__title">Atlas Villa,<br />Marrakech</h2>
+                <p class="featured__desc">A walled garden villa on the edge of the Palmeraie, with an infinity pool
+                    facing the Atlas Mountains, a shaded courtyard for mint tea, and a private hammam. Breakfast
+                    included, house manager on call.</p>
+                <div class="featured__actions">
+                    <button class="featured__cta">
+                        View this stay
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round">
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                            <polyline points="12 5 19 12 12 19" />
+                        </svg>
+                    </button>
+                    <div>
+                        <span class="featured__price-from">From</span>
+                        <span class="featured__price-val">$420 <span class="featured__price-unit">/ night</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Footer (light) ───────────────────────────────────────────────────────── -->
+    <footer>
+        <div class="footer__inner">
+            <div class="footer__grid">
+                <div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                        <svg width="26" height="26" viewBox="0 0 30 30" fill="none">
+                            <rect x="1" y="1" width="28" height="28" rx="5" stroke="#1E1E1E" stroke-width="1.5" />
+                            <path d="M10 29V16C10 12.134 12.239 9 15 9C15 9 20 12.134 20 16V29" stroke="#E8A838"
+                                stroke-width="2.2" stroke-linecap="round" />
+                        </svg>
+                        <span class="footer__brand-name">stayz</span>
+                    </div>
+                    <p class="footer__tagline">Curated stays for travelers who care about the details.</p>
+                </div>
+                <div>
+                    <p class="footer__col-title">Explore</p>
+                    <div class="footer__links">
+                        <a href="#">Apartments</a>
+                        <a href="#">Houses</a>
+                        <a href="#">Villas</a>
+                        <a href="#">Studios</a>
+                        <a href="#">Hotels</a>
+                    </div>
+                </div>
+                <div>
+                    <p class="footer__col-title">Destinations</p>
+                    <div class="footer__links">
+                        <a href="#">Morocco</a>
+                        <a href="#">Spain</a>
+                        <a href="#">France</a>
+                    </div>
+                </div>
+                <div>
+                    <p class="footer__col-title">Hosting</p>
+                    <div class="footer__links">
+                        <a href="#">List your space</a>
+                        <a href="#">Host resources</a>
+                        <a href="#">Community</a>
+                    </div>
+                </div>
+                <div>
+                    <p class="footer__col-title">Support</p>
+                    <div class="footer__links">
+                        <a href="#">Help center</a>
+                        <a href="#">Cancellations</a>
+                        <a href="#">Contact us</a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <p class="footer__copy">© 2026 Stayz, Inc.</p>
+                <div class="footer__legal">
+                    <a href="#">Privacy</a>
+                    <a href="#">Terms</a>
+                    <a href="#">Cookies</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ── Heart toggle ─────────────────────────────────────────────────────────────
+        function toggleHeart(btn) {
+            const isSaved = btn.classList.toggle('saved')
+            if (isSaved) {
+                btn.querySelector('svg').setAttribute('fill', '#6E1E2A')
+                btn.querySelector('svg').setAttribute('stroke', '#6E1E2A')
+            } else {
+                btn.querySelector('svg').setAttribute('fill', 'none')
+                btn.querySelector('svg').setAttribute('stroke', '#888')
+            }
+        }
+
+        // ── Category tabs ────────────────────────────────────────────────────────────
+        document.querySelectorAll('.cat-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'))
+                tab.classList.add('active')
+            })
+        })
+
+        // ── Filter panel toggle ──────────────────────────────────────────────────────
+        const filterBtn = document.getElementById('filter-btn')
+        const filterPanel = document.getElementById('filter-panel')
+
+        filterBtn.addEventListener('click', (e) => {
+            e.stopPropagation()
+            const isOpen = filterPanel.classList.toggle('open')
+            filterBtn.classList.toggle('open', isOpen)
+        })
+
+        document.addEventListener('click', (e) => {
+            if (!filterPanel.contains(e.target) && e.target !== filterBtn) {
+                filterPanel.classList.remove('open')
+                filterBtn.classList.remove('open')
+            }
+        })
+
+        document.getElementById('filter-apply').addEventListener('click', () => {
+            filterPanel.classList.remove('open')
+            filterBtn.classList.remove('open')
+        })
+
+        // ── Filter chip toggles ──────────────────────────────────────────────────────
+        document.querySelectorAll('.range-chip, .type-chip').forEach(chip => {
+            chip.addEventListener('click', () => chip.classList.toggle('active'))
+        })
+    </script>
+</body>
+
+</html>
