@@ -51,7 +51,8 @@ public class SecurityUser implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return user.getAccountStatus() != AccountStatus.ARCHIVED;
+        return user.getAccountStatus() != AccountStatus.SUSPENDED 
+                && user.getAccountStatus() != AccountStatus.ARCHIVED;
     }
 
     @Override
@@ -61,6 +62,6 @@ public class SecurityUser implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return user.getAccountStatus() != AccountStatus.ARCHIVED;
+        return user.getAccountStatus() == AccountStatus.ACTIVE;
     }
 }
