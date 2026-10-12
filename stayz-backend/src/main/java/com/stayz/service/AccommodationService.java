@@ -1,24 +1,34 @@
 package com.stayz.service;
 
+import com.stayz.dto.request.AccommodationRequest;
 import com.stayz.dto.response.AccommodationResponse;
 import com.stayz.entity.Accommodation;
 import com.stayz.entity.Amenity;
 import com.stayz.entity.Photo;
+import com.stayz.entity.User;
 import com.stayz.enums.PublicationStatus;
+import com.stayz.exception.BadRequestException;
 import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
+import com.stayz.repository.AmenityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
-import java.util.List;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class AccommodationService {
 
     private final AccommodationRepository accommodationRepository;
+    private final AmenityRepository amenityRepository;
+
+    // ──────────────────────── READ (public) ────────────────────────
+
     @Transactional(readOnly = true)
     public List<AccommodationResponse> getPublishedAccommodations() {
         return accommodationRepository.findByPublicationStatus(PublicationStatus.PUBLISHED)
@@ -29,13 +39,146 @@ public class AccommodationService {
 
     @Transactional(readOnly = true)
     public AccommodationResponse getById(Long id) {
-        Accommodation accommodation = accommodationRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Accommodation not found: " + id));
+        Accommodation accommodation = findOrThrow(id);
 
         if (accommodation.getPublicationStatus() != PublicationStatus.PUBLISHED) {
             throw new ResourceNotFoundException("Accommodation not found: " + id);
         }
         return toResponse(accommodation);
+    }
+
+    // ──────────────────────── READ (host) ────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<AccommodationResponse> getMyListings(User host) {
+        return accommodationRepository.findByHostId(host.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // ──────────────────────── CREATE ────────────────────────
+
+    @Transactional
+    public AccommodationResponse create(AccommodationRequest request, User host) {
+        validateMinMaxNights(request);
+
+        Set<Amenity> amenities = resolveAmenities(request.getAmenityIds());
+
+        Accommodation accommodation = Accommodation.builder()
+                .host(host)
+                .title(request.getTitle().trim())
+                .description(request.getDescription())
+                .propertyType(request.getPropertyType())
+                .address(request.getAddress().trim())
+                .city(request.getCity().trim())
+                .postalCode(request.getPostalCode())
+                .country(request.getCountry().trim())
+                .latitude(request.getLatitude())
+                .longitude(request.getLongitude())
+                .maxCapacity(request.getMaxCapacity())
+                .pricePerNight(request.getPricePerNight())
+                .serviceFee(request.getServiceFee())
+                .availabilityWindow(request.getAvailabilityWindow())
+                .advanceNoticeDays(request.getAdvanceNoticeDays())
+                .minNights(request.getMinNights())
+                .maxNights(request.getMaxNights())
+                .amenities(amenities)
+                .build();
+
+        return toResponse(accommodationRepository.save(accommodation));
+    }
+
+    // ──────────────────────── UPDATE ────────────────────────
+
+    @Transactional
+    public AccommodationResponse update(Long id, AccommodationRequest request, User host) {
+        Accommodation accommodation = findOrThrow(id);
+        checkOwnership(accommodation, host);
+        validateMinMaxNights(request);
+
+        Set<Amenity> amenities = resolveAmenities(request.getAmenityIds());
+
+        accommodation.setTitle(request.getTitle().trim());
+        accommodation.setDescription(request.getDescription());
+        accommodation.setPropertyType(request.getPropertyType());
+        accommodation.setAddress(request.getAddress().trim());
+        accommodation.setCity(request.getCity().trim());
+        accommodation.setPostalCode(request.getPostalCode());
+        accommodation.setCountry(request.getCountry().trim());
+        accommodation.setLatitude(request.getLatitude());
+        accommodation.setLongitude(request.getLongitude());
+        accommodation.setMaxCapacity(request.getMaxCapacity());
+        accommodation.setPricePerNight(request.getPricePerNight());
+        accommodation.setServiceFee(request.getServiceFee());
+        accommodation.setAvailabilityWindow(request.getAvailabilityWindow());
+        accommodation.setAdvanceNoticeDays(request.getAdvanceNoticeDays());
+        accommodation.setMinNights(request.getMinNights());
+        accommodation.setMaxNights(request.getMaxNights());
+        accommodation.setAmenities(amenities);
+
+        return toResponse(accommodationRepository.save(accommodation));
+    }
+
+    // ──────────────────────── DELETE ────────────────────────
+
+    @Transactional
+    public void delete(Long id, User host) {
+        Accommodation accommodation = findOrThrow(id);
+        checkOwnership(accommodation, host);
+        accommodationRepository.delete(accommodation);
+    }
+
+    // ──────────────────────── SEARCH ────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<AccommodationResponse> search(String city, Integer guests,
+                                               LocalDate checkIn, LocalDate checkOut,
+                                               BigDecimal minPrice, BigDecimal maxPrice) {
+        if (checkIn != null && checkOut != null && !checkOut.isAfter(checkIn)) {
+            throw new BadRequestException("Check-out date must be after check-in date");
+        }
+
+        return accommodationRepository.search(city, guests, minPrice, maxPrice, checkIn, checkOut)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // ──────────────────────── Helpers ────────────────────────
+
+    Accommodation findOrThrow(Long id) {
+        return accommodationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Accommodation not found: " + id));
+    }
+
+    void checkOwnership(Accommodation accommodation, User host) {
+        if (!accommodation.getHost().getId().equals(host.getId())) {
+            throw new BadRequestException("You are not the owner of this accommodation");
+        }
+    }
+
+    private void validateMinMaxNights(AccommodationRequest request) {
+        if (request.getMinNights() != null && request.getMaxNights() != null
+                && request.getMinNights() > request.getMaxNights()) {
+            throw new BadRequestException("minNights cannot be greater than maxNights");
+        }
+    }
+
+    private Set<Amenity> resolveAmenities(Set<Long> amenityIds) {
+        if (amenityIds == null || amenityIds.isEmpty()) {
+            return new HashSet<>();
+        }
+
+        List<Amenity> found = amenityRepository.findAllById(amenityIds);
+        if (found.size() != amenityIds.size()) {
+            Set<Long> foundIds = found.stream().map(Amenity::getId).collect(Collectors.toSet());
+            Set<Long> missing = new HashSet<>(amenityIds);
+            missing.removeAll(foundIds);
+            throw new ResourceNotFoundException("Amenities not found: " + missing);
+        }
+
+        return new HashSet<>(found);
     }
 
     private AccommodationResponse toResponse(Accommodation a) {
