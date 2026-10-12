@@ -100,13 +100,13 @@ public class Accommodation {
     @Builder.Default
     private Set<Amenity> amenities = new HashSet<>();
 
-//    @OneToMany(mappedBy = "accommodation", cascade = CascadeType.ALL, orphanRemoval = true)
-//    @Builder.Default
-//    private Set<Availability> availabilities = new HashSet<>();
+    @OneToMany(mappedBy = "accommodation", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private Set<Availability> availabilities = new HashSet<>();
 
-//    @OneToMany(mappedBy = "accommodation")
-//    @Builder.Default
-//    private Set<Booking> bookings = new HashSet<>();
+    @OneToMany(mappedBy = "accommodation")
+    @Builder.Default
+    private Set<Booking> bookings = new HashSet<>();
 
     @PrePersist
     protected void onCreate() {
