@@ -1,0 +1,283 @@
+package com.stayz.service;
+
+import com.stayz.dto.request.BookingRequest;
+import com.stayz.dto.response.BookingResponse;
+import com.stayz.entity.Accommodation;
+import com.stayz.entity.Booking;
+import com.stayz.entity.User;
+import com.stayz.enums.BookingStatus;
+import com.stayz.enums.PublicationStatus;
+import com.stayz.enums.Role;
+import com.stayz.exception.ApiException;
+import com.stayz.exception.BadRequestException;
+import com.stayz.exception.ResourceNotFoundException;
+import com.stayz.repository.AccommodationRepository;
+import com.stayz.repository.AvailabilityRepository;
+import com.stayz.repository.BookingRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final AccommodationRepository accommodationRepository;
+    private final AvailabilityRepository availabilityRepository;
+
+    // ──────────────────────── CREATE ────────────────────────
+
+    @Transactional
+    public BookingResponse create(BookingRequest request, User guest) {
+        Accommodation accommodation = accommodationRepository.findById(request.getAccommodationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Accommodation not found: " + request.getAccommodationId()));
+
+        if (accommodation.getPublicationStatus() != PublicationStatus.PUBLISHED) {
+            throw new BadRequestException("Accommodation is not available for booking");
+        }
+
+        if (accommodation.getHost().getId().equals(guest.getId())) {
+            throw new BadRequestException("Host cannot book their own accommodation");
+        }
+
+        if (!request.getCheckOutDate().isAfter(request.getCheckInDate())) {
+            throw new BadRequestException("Check-out date must be after check-in date");
+        }
+
+        LocalDate earliestCheckIn = LocalDate.now().plusDays(accommodation.getAdvanceNoticeDays());
+        if (request.getCheckInDate().isBefore(earliestCheckIn)) {
+            throw new BadRequestException("Check-in date requires at least " + accommodation.getAdvanceNoticeDays() + " days advance notice");
+        }
+
+        long nights = ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate());
+        if (nights < accommodation.getMinNights()) {
+            throw new BadRequestException("Stay duration must be at least " + accommodation.getMinNights() + " nights");
+        }
+        if (nights > accommodation.getMaxNights()) {
+            throw new BadRequestException("Stay duration cannot exceed " + accommodation.getMaxNights() + " nights");
+        }
+
+        if (request.getNumberOfGuests() > accommodation.getMaxCapacity()) {
+            throw new BadRequestException("Number of guests exceeds accommodation capacity of " + accommodation.getMaxCapacity());
+        }
+
+        validateAvailabilityWindow(accommodation, request.getCheckInDate(), request.getCheckOutDate());
+
+        if (availabilityRepository.existsBlockedOverlap(accommodation.getId(), request.getCheckInDate(), request.getCheckOutDate())) {
+            throw new BadRequestException("Requested dates overlap with a blocked period");
+        }
+
+        if (bookingRepository.existsConfirmedOverlap(accommodation.getId(), request.getCheckInDate(), request.getCheckOutDate(), null)) {
+            throw new BadRequestException("Requested dates are already booked");
+        }
+
+        BigDecimal totalPrice = accommodation.getPricePerNight().multiply(BigDecimal.valueOf(nights));
+
+        BookingStatus initialStatus = Boolean.TRUE.equals(accommodation.getInstantBook())
+                ? BookingStatus.CONFIRMED
+                : BookingStatus.PENDING;
+
+        Booking booking = Booking.builder()
+                .accommodation(accommodation)
+                .guest(guest)
+                .checkInDate(request.getCheckInDate())
+                .checkOutDate(request.getCheckOutDate())
+                .numberOfGuests(request.getNumberOfGuests())
+                .totalPrice(totalPrice)
+                .status(initialStatus)
+                .build();
+
+        return toResponse(bookingRepository.save(booking));
+    }
+
+    // ──────────────────────── READ ────────────────────────
+
+    @Transactional(readOnly = true)
+    public BookingResponse getById(Long id, User currentUser) {
+        Booking booking = findOrThrow(id);
+
+        boolean isGuest = booking.getGuest().getId().equals(currentUser.getId());
+        boolean isHost = booking.getAccommodation().getHost().getId().equals(currentUser.getId());
+        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+
+        if (!isGuest && !isHost && !isAdmin) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Access denied to this booking");
+        }
+
+        return toResponse(booking);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getMyBookings(User guest) {
+        return bookingRepository.findByGuestIdOrderByCreationDateDesc(guest.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getHostBookings(User host) {
+        return bookingRepository.findByAccommodationHostIdOrderByCreationDateDesc(host.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getAccommodationBookings(Long accommodationId, User host) {
+        Accommodation accommodation = accommodationRepository.findById(accommodationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Accommodation not found: " + accommodationId));
+
+        if (!accommodation.getHost().getId().equals(host.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You do not own this accommodation");
+        }
+
+        return bookingRepository.findByAccommodationIdOrderByCheckInDateDesc(accommodationId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // ──────────────────────── HOST ACTIONS ────────────────────────
+
+    @Transactional
+    public BookingResponse confirm(Long bookingId, User host) {
+        Booking booking = findOrThrow(bookingId);
+
+        if (!booking.getAccommodation().getHost().getId().equals(host.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You can only confirm bookings for your own accommodations");
+        }
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new BadRequestException("Only pending bookings can be confirmed. Current status: " + booking.getStatus());
+        }
+
+        if (bookingRepository.existsConfirmedOverlap(
+                booking.getAccommodation().getId(),
+                booking.getCheckInDate(),
+                booking.getCheckOutDate(),
+                booking.getId())) {
+            throw new BadRequestException("Cannot confirm: dates now conflict with another confirmed booking");
+        }
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+        return toResponse(bookingRepository.save(booking));
+    }
+
+    @Transactional
+    public BookingResponse reject(Long bookingId, User host) {
+        Booking booking = findOrThrow(bookingId);
+
+        if (!booking.getAccommodation().getHost().getId().equals(host.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You can only reject bookings for your own accommodations");
+        }
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new BadRequestException("Only pending bookings can be rejected. Current status: " + booking.getStatus());
+        }
+
+        booking.setStatus(BookingStatus.REJECTED);
+        return toResponse(bookingRepository.save(booking));
+    }
+
+    // ──────────────────────── CANCELLATION ────────────────────────
+
+    @Transactional
+    public BookingResponse cancel(Long bookingId, User user) {
+        Booking booking = findOrThrow(bookingId);
+
+        boolean isGuest = booking.getGuest().getId().equals(user.getId());
+        boolean isHost = booking.getAccommodation().getHost().getId().equals(user.getId());
+
+        if (!isGuest && !isHost) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You are not authorized to cancel this booking");
+        }
+
+        if (booking.getStatus() == BookingStatus.CANCELLED || booking.getStatus() == BookingStatus.REJECTED) {
+            throw new BadRequestException("Booking is already " + booking.getStatus());
+        }
+
+        if (booking.getStatus() == BookingStatus.COMPLETED) {
+            throw new BadRequestException("Cannot cancel a completed booking");
+        }
+
+        if (booking.getStatus() == BookingStatus.CONFIRMED && !booking.getCheckInDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("Cannot cancel a booking that has already started or passed");
+        }
+
+        booking.setStatus(BookingStatus.CANCELLED);
+        return toResponse(bookingRepository.save(booking));
+    }
+
+    // ──────────────────────── HELPERS ────────────────────────
+
+    private Booking findOrThrow(Long id) {
+        return bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + id));
+    }
+
+    private void validateAvailabilityWindow(Accommodation accommodation, LocalDate checkIn, LocalDate checkOut) {
+        LocalDate today = LocalDate.now();
+        switch (accommodation.getAvailabilityWindow()) {
+            case MONTHS_3 -> {
+                if (checkOut.isAfter(today.plusMonths(3))) {
+                    throw new BadRequestException("Booking exceeds the 3-month availability window");
+                }
+            }
+            case MONTHS_6 -> {
+                if (checkOut.isAfter(today.plusMonths(6))) {
+                    throw new BadRequestException("Booking exceeds the 6-month availability window");
+                }
+            }
+            case MONTHS_9 -> {
+                if (checkOut.isAfter(today.plusMonths(9))) {
+                    throw new BadRequestException("Booking exceeds the 9-month availability window");
+                }
+            }
+            case MONTHS_12 -> {
+                if (checkOut.isAfter(today.plusMonths(12))) {
+                    throw new BadRequestException("Booking exceeds the 12-month availability window");
+                }
+            }
+            case UNAVAILABLE_BY_DEFAULT -> {
+                if (!availabilityRepository.existsOpenPeriodCovering(accommodation.getId(), checkIn, checkOut)) {
+                    throw new BadRequestException("Requested dates are outside the host's open availability periods");
+                }
+            }
+        }
+    }
+
+    private BookingResponse toResponse(Booking booking) {
+        long nights = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate());
+        Accommodation acc = booking.getAccommodation();
+        User guest = booking.getGuest();
+        User host = acc.getHost();
+
+        return BookingResponse.builder()
+                .id(booking.getId())
+                .accommodationId(acc.getId())
+                .accommodationTitle(acc.getTitle())
+                .accommodationCity(acc.getCity())
+                .hostId(host.getId())
+                .hostName(host.getFirstName() + " " + host.getLastName())
+                .guestId(guest.getId())
+                .guestName(guest.getFirstName() + " " + guest.getLastName())
+                .guestEmail(guest.getEmail())
+                .checkInDate(booking.getCheckInDate())
+                .checkOutDate(booking.getCheckOutDate())
+                .numberOfGuests(booking.getNumberOfGuests())
+                .nights(nights)
+                .pricePerNight(acc.getPricePerNight())
+                .totalPrice(booking.getTotalPrice())
+                .status(booking.getStatus())
+                .creationDate(booking.getCreationDate())
+                .build();
+    }
+}

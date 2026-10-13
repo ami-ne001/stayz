@@ -26,9 +26,9 @@ public class AccommodationResponse {
     private BigDecimal longitude;
     private Integer maxCapacity;
     private BigDecimal pricePerNight;
-    private BigDecimal serviceFee;
     private AvailabilityWindow availabilityWindow;
     private Integer advanceNoticeDays;
+    private Boolean instantBook;
     private Integer minNights;
     private Integer maxNights;
     private PublicationStatus publicationStatus;

@@ -44,13 +44,13 @@ public class AccommodationRequest {
     @DecimalMin(value = "0.01", message = "Price per night must be greater than 0")
     private BigDecimal pricePerNight;
 
-    private BigDecimal serviceFee;
-
     @NotNull(message = "Availability window is required")
     private AvailabilityWindow availabilityWindow;
 
     @Min(value = 0, message = "Advance notice days cannot be negative")
     private Integer advanceNoticeDays = 0;
+
+    private Boolean instantBook = false;
 
     @Min(value = 1, message = "Minimum nights must be at least 1")
     private Integer minNights = 1;

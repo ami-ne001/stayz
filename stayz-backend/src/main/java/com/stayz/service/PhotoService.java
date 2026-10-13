@@ -5,6 +5,7 @@ import com.stayz.dto.response.PhotoResponse;
 import com.stayz.entity.Accommodation;
 import com.stayz.entity.Photo;
 import com.stayz.entity.User;
+import com.stayz.exception.BadRequestException;
 import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.PhotoRepository;
 import lombok.RequiredArgsConstructor;
@@ -59,6 +60,11 @@ public class PhotoService {
     public void delete(Long accommodationId, Long photoId, User host) {
         Accommodation accommodation = accommodationService.findOrThrow(accommodationId);
         accommodationService.checkOwnership(accommodation, host);
+
+        long count = photoRepository.countByAccommodationId(accommodationId);
+        if (count <= 1) {
+            throw new BadRequestException("Cannot delete photo: accommodation must have at least one photo (RG-A03)");
+        }
 
         Photo photo = findPhotoOrThrow(photoId, accommodationId);
         photoRepository.delete(photo);

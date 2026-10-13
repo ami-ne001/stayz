@@ -61,9 +61,6 @@ public class Accommodation {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal pricePerNight;
 
-    @Column(precision = 10, scale = 2)
-    private BigDecimal serviceFee;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private AvailabilityWindow availabilityWindow;
@@ -71,6 +68,10 @@ public class Accommodation {
     @Column(nullable = false)
     @Builder.Default
     private Integer advanceNoticeDays = 0;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean instantBook = false;
 
     @Column(nullable = false)
     @Builder.Default

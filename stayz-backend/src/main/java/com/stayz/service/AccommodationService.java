@@ -11,6 +11,7 @@ import com.stayz.exception.BadRequestException;
 import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
 import com.stayz.repository.AmenityRepository;
+import com.stayz.repository.BookingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ public class AccommodationService {
 
     private final AccommodationRepository accommodationRepository;
     private final AmenityRepository amenityRepository;
+    private final BookingRepository bookingRepository;
 
     // ──────────────────────── READ (public) ────────────────────────
 
@@ -78,9 +80,9 @@ public class AccommodationService {
                 .longitude(request.getLongitude())
                 .maxCapacity(request.getMaxCapacity())
                 .pricePerNight(request.getPricePerNight())
-                .serviceFee(request.getServiceFee())
                 .availabilityWindow(request.getAvailabilityWindow())
                 .advanceNoticeDays(request.getAdvanceNoticeDays())
+                .instantBook(Boolean.TRUE.equals(request.getInstantBook()))
                 .minNights(request.getMinNights())
                 .maxNights(request.getMaxNights())
                 .amenities(amenities)
@@ -110,9 +112,9 @@ public class AccommodationService {
         accommodation.setLongitude(request.getLongitude());
         accommodation.setMaxCapacity(request.getMaxCapacity());
         accommodation.setPricePerNight(request.getPricePerNight());
-        accommodation.setServiceFee(request.getServiceFee());
         accommodation.setAvailabilityWindow(request.getAvailabilityWindow());
         accommodation.setAdvanceNoticeDays(request.getAdvanceNoticeDays());
+        accommodation.setInstantBook(Boolean.TRUE.equals(request.getInstantBook()));
         accommodation.setMinNights(request.getMinNights());
         accommodation.setMaxNights(request.getMaxNights());
         accommodation.setAmenities(amenities);
@@ -126,6 +128,11 @@ public class AccommodationService {
     public void delete(Long id, User host) {
         Accommodation accommodation = findOrThrow(id);
         checkOwnership(accommodation, host);
+
+        if (bookingRepository.existsActiveBookings(id, LocalDate.now())) {
+            throw new BadRequestException("Cannot delete accommodation with active or upcoming bookings (RG-A04)");
+        }
+
         accommodationRepository.delete(accommodation);
     }
 
@@ -134,12 +141,13 @@ public class AccommodationService {
     @Transactional(readOnly = true)
     public List<AccommodationResponse> search(String city, Integer guests,
                                                LocalDate checkIn, LocalDate checkOut,
-                                               BigDecimal minPrice, BigDecimal maxPrice) {
+                                               BigDecimal minPrice, BigDecimal maxPrice,
+                                               Boolean instantBook) {
         if (checkIn != null && checkOut != null && !checkOut.isAfter(checkIn)) {
             throw new BadRequestException("Check-out date must be after check-in date");
         }
 
-        return accommodationRepository.search(city, guests, minPrice, maxPrice, checkIn, checkOut)
+        return accommodationRepository.search(city, guests, minPrice, maxPrice, instantBook, checkIn, checkOut)
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -196,9 +204,9 @@ public class AccommodationService {
                 .longitude(a.getLongitude())
                 .maxCapacity(a.getMaxCapacity())
                 .pricePerNight(a.getPricePerNight())
-                .serviceFee(a.getServiceFee())
                 .availabilityWindow(a.getAvailabilityWindow())
                 .advanceNoticeDays(a.getAdvanceNoticeDays())
+                .instantBook(a.getInstantBook())
                 .minNights(a.getMinNights())
                 .maxNights(a.getMaxNights())
                 .publicationStatus(a.getPublicationStatus())

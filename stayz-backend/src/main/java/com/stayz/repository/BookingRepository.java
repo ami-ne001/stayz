@@ -1,7 +1,6 @@
 package com.stayz.repository;
 
 import com.stayz.entity.Booking;
-import com.stayz.enums.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,35 +12,39 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByGuestIdOrderByCreationDateDesc(Long guestId);
 
-    List<Booking> findByAccommodationIdAndStatus(Long accommodationId, BookingStatus status);
+    List<Booking> findByAccommodationHostIdOrderByCreationDateDesc(Long hostId);
 
-    List<Booking> findByAccommodationIdOrderByCheckInDateAsc(Long accommodationId);
+    List<Booking> findByAccommodationIdOrderByCheckInDateDesc(Long accommodationId);
 
+    /**
+     * Checks if a CONFIRMED booking overlaps the given date interval (checkOut exclusive).
+     */
     @Query("""
             SELECT COUNT(b) > 0 FROM Booking b
             WHERE b.accommodation.id = :accommodationId
               AND b.status = com.stayz.enums.BookingStatus.CONFIRMED
+              AND (:excludeId IS NULL OR b.id <> :excludeId)
               AND b.checkInDate < :checkOut
               AND b.checkOutDate > :checkIn
             """)
     boolean existsConfirmedOverlap(
             @Param("accommodationId") Long accommodationId,
             @Param("checkIn") LocalDate checkIn,
-            @Param("checkOut") LocalDate checkOut
+            @Param("checkOut") LocalDate checkOut,
+            @Param("excludeId") Long excludeId
     );
 
+    /**
+     * RG-A04: true if there are pending or confirmed bookings active today or in the future.
+     */
     @Query("""
-            SELECT b FROM Booking b
+            SELECT COUNT(b) > 0 FROM Booking b
             WHERE b.accommodation.id = :accommodationId
-              AND b.status = com.stayz.enums.BookingStatus.PENDING
-              AND b.id <> :excludeBookingId
-              AND b.checkInDate < :checkOut
-              AND b.checkOutDate > :checkIn
+              AND b.status IN (com.stayz.enums.BookingStatus.PENDING, com.stayz.enums.BookingStatus.CONFIRMED)
+              AND b.checkOutDate >= :currentDate
             """)
-    List<Booking> findOverlappingPending(
+    boolean existsActiveBookings(
             @Param("accommodationId") Long accommodationId,
-            @Param("checkIn") LocalDate checkIn,
-            @Param("checkOut") LocalDate checkOut,
-            @Param("excludeBookingId") Long excludeBookingId
+            @Param("currentDate") LocalDate currentDate
     );
 }

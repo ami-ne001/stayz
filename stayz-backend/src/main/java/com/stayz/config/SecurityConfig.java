@@ -9,6 +9,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -20,6 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -33,11 +35,29 @@ public class SecurityConfig {
                 .cors(cors -> {})
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Public endpoints
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/accommodations/my-listings").hasRole("HOST")
                         .requestMatchers(HttpMethod.GET, "/api/accommodations/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/amenities/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/guests/**").permitAll()
+
+                        // Amenity management (Admin only)
+                        .requestMatchers("/api/amenities/**").hasRole("ADMIN")
+
+                        // Host-only listing, availability, and photo management
+                        .requestMatchers(HttpMethod.POST, "/api/accommodations/**").hasRole("HOST")
+                        .requestMatchers(HttpMethod.PUT, "/api/accommodations/**").hasRole("HOST")
+                        .requestMatchers(HttpMethod.DELETE, "/api/accommodations/**").hasRole("HOST")
+
+                        // Host-only booking management
+                        .requestMatchers("/api/bookings/host").hasRole("HOST")
+                        .requestMatchers("/api/bookings/*/confirm").hasRole("HOST")
+                        .requestMatchers("/api/bookings/*/reject").hasRole("HOST")
+
+                        // Admin-only endpoints
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
