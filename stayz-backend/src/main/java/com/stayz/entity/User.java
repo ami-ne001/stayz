@@ -6,8 +6,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -36,12 +34,10 @@ public class User {
 
     private String phone;
 
-    @ElementCollection(targetClass = Role.class, fetch = FetchType.EAGER)
-    @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Enumerated(EnumType.STRING)
-    @Column(name = "role", length = 20, nullable = false)
+    @Column(nullable = false, length = 20)
     @Builder.Default
-    private Set<Role> roles = new HashSet<>();
+    private Role role = Role.GUEST;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

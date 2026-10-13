@@ -1,0 +1,352 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import Link from 'next/link';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { bookingsApi, accommodationsApi } from '@/lib/api';
+import { useAuth } from '@/hooks';
+import { BookingResponse, BookingStatus } from '@/types';
+import { toast } from 'sonner';
+import { getErrorMessage } from '@/lib/api/client';
+import {
+  ArrowLeft,
+  Calendar,
+  Users,
+  Mail,
+  User,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Loader2,
+  AlertCircle,
+  Inbox,
+  Check,
+  X,
+} from 'lucide-react';
+
+type FilterTab = 'PENDING' | 'CONFIRMED' | 'ALL';
+
+export default function HostPropertyBookingsPage() {
+  const router = useRouter();
+  const params = useParams();
+  const accommodationId = Number(params.id);
+
+  const queryClient = useQueryClient();
+  const { isHost, isHydrated } = useAuth();
+  const [activeTab, setActiveTab] = useState<FilterTab>('PENDING');
+  const [actionId, setActionId] = useState<number | null>(null);
+
+  // Role guard: HOST only
+  useEffect(() => {
+    if (isHydrated && !isHost) {
+      router.push('/');
+    }
+  }, [isHydrated, isHost, router]);
+
+  // Fetch accommodation details for title
+  const { data: accommodation } = useQuery({
+    queryKey: ['accommodation', accommodationId],
+    queryFn: () => accommodationsApi.getById(accommodationId),
+    enabled: isHydrated && isHost && !!accommodationId,
+  });
+
+  // Fetch host bookings
+  const {
+    data: allHostBookings = [],
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ['host-bookings'],
+    queryFn: bookingsApi.getHostBookings,
+    enabled: isHydrated && isHost,
+  });
+
+  // Filter bookings for this accommodation
+  const propertyBookings = useMemo(() => {
+    return allHostBookings.filter((b) => b.accommodationId === accommodationId);
+  }, [allHostBookings, accommodationId]);
+
+  // Categorize
+  const categorized = useMemo(() => {
+    const pending = propertyBookings.filter((b) => b.status === 'PENDING');
+    const confirmed = propertyBookings.filter((b) => b.status === 'CONFIRMED');
+    return { pending, confirmed, all: propertyBookings };
+  }, [propertyBookings]);
+
+  const displayed = useMemo(() => {
+    if (activeTab === 'PENDING') return categorized.pending;
+    if (activeTab === 'CONFIRMED') return categorized.confirmed;
+    return categorized.all;
+  }, [activeTab, categorized]);
+
+  // Confirm booking mutation
+  const confirmMutation = useMutation({
+    mutationFn: (id: number) => bookingsApi.confirm(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['host-bookings'] });
+      toast.success('Reservation confirmed!');
+      setActionId(null);
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err) || 'Failed to confirm reservation.');
+      setActionId(null);
+    },
+  });
+
+  // Reject booking mutation
+  const rejectMutation = useMutation({
+    mutationFn: (id: number) => bookingsApi.reject(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['host-bookings'] });
+      toast.success('Reservation request declined.');
+      setActionId(null);
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err) || 'Failed to decline reservation.');
+      setActionId(null);
+    },
+  });
+
+  const handleConfirm = (id: number) => {
+    setActionId(id);
+    confirmMutation.mutate(id);
+  };
+
+  const handleReject = (id: number) => {
+    if (window.confirm('Are you sure you want to decline this reservation request?')) {
+      setActionId(id);
+      rejectMutation.mutate(id);
+    }
+  };
+
+  const getStatusBadge = (status: BookingStatus) => {
+    switch (status) {
+      case 'CONFIRMED':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Confirmed
+          </span>
+        );
+      case 'PENDING':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+            <Clock className="w-3.5 h-3.5" />
+            Action Required
+          </span>
+        );
+      case 'REJECTED':
+      case 'CANCELLED':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+            <XCircle className="w-3.5 h-3.5" />
+            {status === 'REJECTED' ? 'Declined' : 'Cancelled'}
+          </span>
+        );
+      case 'COMPLETED':
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200">
+            {status}
+          </span>
+        );
+    }
+  };
+
+  if (!isHydrated || (!isHost && isHydrated)) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-burgundy" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      {/* Top back navigation */}
+      <div className="mb-6">
+        <Link
+          href="/host/dashboard"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Dashboard
+        </Link>
+      </div>
+
+      {/* Header */}
+      <div className="mb-8">
+        <span className="text-xs font-semibold text-burgundy uppercase tracking-wider">
+          Reservation Management
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-charcoal mt-1">
+          {accommodation?.title || `Property #${accommodationId}`}
+        </h1>
+        <p className="text-xs text-stone-500 mt-1">
+          Review guest inquiries, accept or decline bookings for this accommodation
+        </p>
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="flex items-center gap-2 border-b border-stone-200 mb-8 overflow-x-auto pb-1">
+        {(
+          [
+            { id: 'PENDING', label: 'Pending Requests', count: categorized.pending.length },
+            { id: 'CONFIRMED', label: 'Confirmed', count: categorized.confirmed.length },
+            { id: 'ALL', label: 'All Bookings', count: categorized.all.length },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === tab.id
+                ? 'border-burgundy text-burgundy font-semibold'
+                : 'border-transparent text-stone-500 hover:text-charcoal hover:border-stone-300'
+            }`}
+          >
+            {tab.label}
+            <span
+              className={`text-xs px-2 py-0.5 rounded-full ${
+                activeTab === tab.id
+                  ? 'bg-burgundy/10 text-burgundy'
+                  : 'bg-stone-100 text-stone-500'
+              }`}
+            >
+              {tab.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Booking List */}
+      {isLoading ? (
+        <div className="space-y-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-36 rounded-2xl border border-stone-200 skeleton-shimmer" />
+          ))}
+        </div>
+      ) : isError ? (
+        <div className="p-8 text-center bg-rose-50 border border-rose-200 rounded-2xl">
+          <AlertCircle className="w-8 h-8 text-rose-500 mx-auto mb-2" />
+          <h3 className="font-semibold text-rose-800">Failed to load booking requests</h3>
+          <p className="text-sm text-rose-600 mt-1">Please try refreshing.</p>
+        </div>
+      ) : displayed.length === 0 ? (
+        <div className="text-center py-16 bg-bg-soft border border-border-warm rounded-3xl p-8">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-burgundy/10 flex items-center justify-center text-burgundy">
+            <Inbox className="w-8 h-8" />
+          </div>
+          <h3 className="text-xl font-display font-semibold text-charcoal">No reservations</h3>
+          <p className="text-sm text-stone-500 max-w-md mx-auto mt-2">
+            {activeTab === 'PENDING'
+              ? 'There are currently no pending reservation requests awaiting your review.'
+              : `No ${activeTab.toLowerCase()} bookings recorded for this property.`}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {displayed.map((b: BookingResponse) => {
+            const isPending = b.status === 'PENDING';
+            const isActing = actionId === b.id && (confirmMutation.isPending || rejectMutation.isPending);
+
+            return (
+              <div
+                key={b.id}
+                className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 shadow-xs hover:border-gold/50 transition-all"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  {/* Guest Info */}
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      {getStatusBadge(b.status)}
+                      <span className="text-xs text-stone-400">Request #{b.id}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 mt-2">
+                      <div className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 text-xs font-bold">
+                        <User className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <span className="font-display font-bold text-base text-charcoal block">
+                          {b.guestName}
+                        </span>
+                        <span className="text-xs text-stone-400 flex items-center gap-1">
+                          <Mail className="w-3 h-3" />
+                          {b.guestEmail}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pricing */}
+                  <div className="text-left sm:text-right">
+                    <span className="text-xs text-stone-400 block">Total Payout</span>
+                    <span className="text-2xl font-display font-bold text-burgundy">
+                      ${b.totalPrice.toFixed(2)}
+                    </span>
+                    <span className="text-[11px] text-stone-400 block">
+                      ${b.pricePerNight.toFixed(2)}/night
+                    </span>
+                  </div>
+                </div>
+
+                {/* Stay Metadata */}
+                <div className="flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-stone-600 mt-5 pt-4 border-t border-stone-100">
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-stone-400" />
+                    <span className="font-semibold text-charcoal">
+                      {b.checkInDate} → {b.checkOutDate}
+                    </span>
+                    <span className="text-stone-400">({b.nights} nights)</span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-stone-400" />
+                    <span>{b.numberOfGuests} guests</span>
+                  </div>
+
+                  <span className="text-stone-300">·</span>
+                  <span className="text-[11px] text-stone-400">
+                    Booked on {new Date(b.creationDate).toLocaleDateString()}
+                  </span>
+                </div>
+
+                {/* Host Action Buttons for PENDING */}
+                {isPending && (
+                  <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleReject(b.id)}
+                      disabled={isActing}
+                      className="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <X className="w-4 h-4" />
+                      Decline
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleConfirm(b.id)}
+                      disabled={isActing}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm"
+                    >
+                      {isActing ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Check className="w-4 h-4" />
+                      )}
+                      Confirm Reservation
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

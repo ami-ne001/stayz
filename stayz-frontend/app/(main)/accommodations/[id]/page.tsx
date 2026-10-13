@@ -1,0 +1,425 @@
+'use client';
+
+import { useState, use } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { accommodationsApi, bookingsApi } from '@/lib/api';
+import { useAuth } from '@/hooks';
+import { getErrorMessage } from '@/lib/api/client';
+
+const FALLBACK_IMG =
+  'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&h=800&fit=crop&auto=format';
+
+// ── Date helpers ──────────────────────────────────────────────────────────────
+function nightsBetween(a: string, b: string) {
+  if (!a || !b) return 0;
+  const ms = new Date(b).getTime() - new Date(a).getTime();
+  return Math.max(0, Math.round(ms / 86400000));
+}
+
+function today() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function addDays(date: string, n: number) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d.toISOString().split('T')[0];
+}
+
+// ── Photo gallery ─────────────────────────────────────────────────────────────
+function Gallery({ photos }: { photos: string[] }) {
+  const [idx, setIdx] = useState(0);
+  const src = photos.length > 0 ? photos[idx] : FALLBACK_IMG;
+
+  return (
+    <div className="relative bg-[#EDE9E4] rounded-xl overflow-hidden aspect-[16/9] mb-2">
+      <img
+        src={src}
+        alt="Property photo"
+        className="w-full h-full object-cover"
+      />
+      {/* Nav arrows */}
+      {photos.length > 1 && (
+        <>
+          <button
+            onClick={() => setIdx((i) => (i - 1 + photos.length) % photos.length)}
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:scale-105 transition-transform"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            onClick={() => setIdx((i) => (i + 1) % photos.length)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:scale-105 transition-transform"
+          >
+            <ChevronRight size={18} />
+          </button>
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+            {photos.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setIdx(i)}
+                className={`w-1.5 h-1.5 rounded-full transition-all ${
+                  i === idx ? 'bg-white scale-125' : 'bg-white/50'
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+      {/* Photo counter */}
+      {photos.length > 1 && (
+        <div className="absolute top-3 right-3 bg-black/50 text-white text-[11px] px-2 py-0.5 rounded-md">
+          {idx + 1} / {photos.length}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Thumbnail strip ───────────────────────────────────────────────────────────
+function Thumbnails({ photos, active, onSelect }: { photos: string[]; active: number; onSelect: (i: number) => void }) {
+  if (photos.length <= 1) return null;
+  return (
+    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none mb-6">
+      {photos.slice(0, 6).map((url, i) => (
+        <button
+          key={i}
+          onClick={() => onSelect(i)}
+          className={`flex-shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-all ${
+            i === active ? 'border-[#6E1E2A]' : 'border-transparent opacity-70 hover:opacity-100'
+          }`}
+        >
+          <img src={url} alt="" className="w-full h-full object-cover" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Booking sidebar ───────────────────────────────────────────────────────────
+function BookingPanel({
+  accommodation,
+}: {
+  accommodation: {
+    id: number;
+    pricePerNight: number;
+    minNights: number;
+    maxNights: number;
+    maxCapacity: number;
+    instantBook: boolean;
+  };
+}) {
+  const { isAuthenticated } = useAuth();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const [checkIn, setCheckIn] = useState('');
+  const [checkOut, setCheckOut] = useState('');
+  const [guests, setGuests] = useState(1);
+
+  const nights = nightsBetween(checkIn, checkOut);
+  const total = nights * accommodation.pricePerNight;
+
+  const { mutate: book, isPending } = useMutation({
+    mutationFn: () =>
+      bookingsApi.create({
+        accommodationId: accommodation.id,
+        checkInDate: checkIn,
+        checkOutDate: checkOut,
+        numberOfGuests: guests,
+      }),
+    onSuccess: (booking) => {
+      queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+      toast.success(
+        accommodation.instantBook
+          ? '🎉 Booking confirmed!'
+          : '📋 Booking request sent — awaiting host approval.'
+      );
+      router.push('/bookings');
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const handleBook = () => {
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+    if (!checkIn || !checkOut) {
+      toast.error('Please select check-in and check-out dates.');
+      return;
+    }
+    if (nights < accommodation.minNights) {
+      toast.error(`Minimum stay is ${accommodation.minNights} night${accommodation.minNights !== 1 ? 's' : ''}.`);
+      return;
+    }
+    if (nights > accommodation.maxNights) {
+      toast.error(`Maximum stay is ${accommodation.maxNights} nights.`);
+      return;
+    }
+    book();
+  };
+
+  return (
+    <div className="bg-white border border-[#E8E4DE] rounded-xl shadow-sm p-6 sticky top-24">
+      {/* Price */}
+      <div className="flex items-baseline gap-1 mb-5">
+        <span className="text-[24px] font-black text-[#1E1E1E]" style={{ fontFamily: 'var(--font-display)' }}>
+          ${Math.round(accommodation.pricePerNight)}
+        </span>
+        <span className="text-[13px] text-[#aaa]">/ night</span>
+      </div>
+
+      {/* Instant book badge */}
+      {accommodation.instantBook && (
+        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#6E1E2A] bg-[#FBF5F0] border border-[#E8E4DE] rounded-lg px-3 py-1.5 mb-4">
+          <Zap size={13} className="fill-[#E8A838] text-[#E8A838]" />
+          Instant Book — confirm immediately
+        </div>
+      )}
+
+      {/* Date inputs */}
+      <div className="grid grid-cols-2 gap-2 mb-3">
+        <div className="border border-[#E0DBD4] rounded-lg p-2.5">
+          <label className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-0.5">
+            Check-in
+          </label>
+          <input
+            type="date"
+            min={today()}
+            value={checkIn}
+            onChange={(e) => {
+              setCheckIn(e.target.value);
+              if (checkOut && e.target.value >= checkOut) {
+                setCheckOut(addDays(e.target.value, accommodation.minNights || 1));
+              }
+            }}
+            className="w-full text-[13px] font-semibold text-[#1E1E1E] focus:outline-none"
+          />
+        </div>
+        <div className="border border-[#E0DBD4] rounded-lg p-2.5">
+          <label className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-0.5">
+            Check-out
+          </label>
+          <input
+            type="date"
+            min={checkIn ? addDays(checkIn, 1) : today()}
+            value={checkOut}
+            onChange={(e) => setCheckOut(e.target.value)}
+            className="w-full text-[13px] font-semibold text-[#1E1E1E] focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Guests */}
+      <div className="border border-[#E0DBD4] rounded-lg p-2.5 mb-4">
+        <label className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-0.5">
+          Guests
+        </label>
+        <div className="flex items-center justify-between">
+          <span className="text-[13px] font-semibold text-[#1E1E1E]">
+            {guests} guest{guests !== 1 ? 's' : ''}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setGuests((g) => Math.max(1, g - 1))}
+              className="w-7 h-7 rounded-full border border-[#E0DBD4] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] transition-colors"
+            >
+              −
+            </button>
+            <button
+              onClick={() => setGuests((g) => Math.min(accommodation.maxCapacity, g + 1))}
+              className="w-7 h-7 rounded-full border border-[#E0DBD4] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] transition-colors"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Price breakdown */}
+      {nights > 0 && (
+        <div className="border-t border-[#F0EDE9] pt-4 mb-4 space-y-2 text-[13px]">
+          <div className="flex justify-between">
+            <span className="text-[#777]">${Math.round(accommodation.pricePerNight)} × {nights} night{nights !== 1 ? 's' : ''}</span>
+            <span className="font-semibold">${Math.round(total)}</span>
+          </div>
+          <div className="flex justify-between font-bold text-[14px] pt-1 border-t border-[#F0EDE9]">
+            <span>Total</span>
+            <span>${Math.round(total)}</span>
+          </div>
+        </div>
+      )}
+
+      {/* CTA */}
+      <button
+        onClick={handleBook}
+        disabled={isPending}
+        className="w-full py-3 bg-[#6E1E2A] text-white text-[14px] font-bold rounded-lg shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none transition-all flex items-center justify-center gap-2"
+      >
+        {isPending && <Loader2 size={15} className="animate-spin" />}
+        {accommodation.instantBook ? 'Book now' : 'Request to book'}
+      </button>
+
+      {!isAuthenticated && (
+        <p className="text-center text-[11px] text-[#999] mt-2">
+          You&apos;ll be asked to sign in
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+export default function AccommodationDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = use(params);
+  const [galleryIdx, setGalleryIdx] = useState(0);
+
+  const { data: acc, isLoading, error } = useQuery({
+    queryKey: ['accommodation', id],
+    queryFn: () => accommodationsApi.getById(Number(id)),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="max-w-[1360px] mx-auto px-6 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10">
+          <div>
+            <div className="aspect-[16/9] rounded-xl skeleton-shimmer mb-4" />
+            <div className="space-y-3">
+              <div className="h-8 w-2/3 rounded skeleton-shimmer" />
+              <div className="h-4 w-1/2 rounded skeleton-shimmer" />
+              <div className="h-4 w-1/3 rounded skeleton-shimmer" />
+            </div>
+          </div>
+          <div className="h-72 rounded-xl skeleton-shimmer" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !acc) {
+    return (
+      <div className="max-w-[1360px] mx-auto px-6 py-24 text-center">
+        <p className="text-[16px] font-semibold text-[#1E1E1E]">Property not found.</p>
+      </div>
+    );
+  }
+
+  const photos = acc.photoUrls?.length > 0 ? acc.photoUrls : [FALLBACK_IMG];
+
+  return (
+    <div className="max-w-[1360px] mx-auto px-6 py-8">
+      {/* ── Title ── */}
+      <h1
+        className="text-[clamp(1.4rem,3vw,2rem)] font-black text-[#1E1E1E] mb-1"
+        style={{ fontFamily: 'var(--font-display)' }}
+      >
+        {acc.title}
+      </h1>
+      <div className="flex items-center gap-4 text-[13px] text-[#777] mb-6 flex-wrap">
+        {acc.averageRating != null && (
+          <span className="flex items-center gap-1 font-semibold text-[#1E1E1E]">
+            <Star size={13} className="fill-[#E8A838] text-[#E8A838]" />
+            {acc.averageRating.toFixed(2)}
+          </span>
+        )}
+        <span className="flex items-center gap-1">
+          <MapPin size={13} />
+          {acc.city}, {acc.country}
+        </span>
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#6E1E2A]">
+          {acc.propertyType.charAt(0) + acc.propertyType.slice(1).toLowerCase()}
+        </span>
+        {acc.instantBook && (
+          <span className="flex items-center gap-1 text-[#6E1E2A] font-semibold">
+            <Zap size={12} className="fill-[#E8A838] text-[#E8A838]" />
+            Instant Book
+          </span>
+        )}
+      </div>
+
+      {/* ── Main grid ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10">
+        {/* Left column */}
+        <div>
+          <Gallery photos={photos} />
+          <Thumbnails photos={photos} active={galleryIdx} onSelect={setGalleryIdx} />
+
+          {/* Quick stats */}
+          <div className="flex gap-6 py-5 border-t border-b border-[#F0EDE9] mb-6">
+            <div className="flex items-center gap-2 text-[13px] text-[#555]">
+              <Users size={16} className="text-[#6E1E2A]" />
+              <span className="font-semibold">{acc.maxCapacity}</span> guests
+            </div>
+            <div className="flex items-center gap-2 text-[13px] text-[#555]">
+              <BedDouble size={16} className="text-[#6E1E2A]" />
+              Min <span className="font-semibold ml-1">{acc.minNights}</span>&nbsp;night{acc.minNights !== 1 ? 's' : ''}
+            </div>
+            <div className="flex items-center gap-2 text-[13px] text-[#555]">
+              <Bath size={16} className="text-[#6E1E2A]" />
+              Max <span className="font-semibold ml-1">{acc.maxNights}</span>&nbsp;nights
+            </div>
+          </div>
+
+          {/* Description */}
+          {acc.description && (
+            <div className="mb-8">
+              <h2 className="text-[17px] font-bold text-[#1E1E1E] mb-3" style={{ fontFamily: 'var(--font-display)' }}>
+                About this place
+              </h2>
+              <p className="text-[14px] text-[#555] leading-[1.75] whitespace-pre-line">
+                {acc.description}
+              </p>
+            </div>
+          )}
+
+          {/* Amenities */}
+          {acc.amenityNames?.length > 0 && (
+            <div className="mb-8">
+              <h2 className="text-[17px] font-bold text-[#1E1E1E] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
+                What this place offers
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {acc.amenityNames.map((name) => (
+                  <div
+                    key={name}
+                    className="flex items-center gap-2.5 text-[13px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-lg px-3 py-2.5"
+                  >
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#E8A838] flex-shrink-0" />
+                    {name}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Address */}
+          <div className="bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl p-5">
+            <h2 className="text-[15px] font-bold text-[#1E1E1E] mb-2" style={{ fontFamily: 'var(--font-display)' }}>
+              Location
+            </h2>
+            <p className="text-[13px] text-[#777]">
+              {acc.address}, {acc.city}, {acc.country}
+              {acc.postalCode ? ` ${acc.postalCode}` : ''}
+            </p>
+          </div>
+        </div>
+
+        {/* Right column — booking panel */}
+        <div>
+          <BookingPanel accommodation={acc} />
+        </div>
+      </div>
+    </div>
+  );
+}

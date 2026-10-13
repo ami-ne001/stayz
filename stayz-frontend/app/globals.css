@@ -1,0 +1,217 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ── Tailwind theme bridge ────────────────────────────────────────────────── */
+/* Note: Outfit + Plus Jakarta Sans are loaded via next/font/google in layout.tsx */
+@theme inline {
+  /* Fonts */
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-geist-mono);
+
+  /* shadcn token bridge → Stayz palette */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+
+  /* Radius scale */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* ── Stayz custom tokens ─────────────────────────────────────────────────── */
+  --color-burgundy: #6e1e2a;
+  --color-burgundy-dark: #5a1822;
+  --color-gold: #e8a838;
+  --color-charcoal: #1e1e1e;
+  --color-bg-soft: #fafaf9;
+  --color-border-warm: #e8e4de;
+}
+
+/* ── :root — Stayz light theme ────────────────────────────────────────────── */
+:root {
+  /* Fonts */
+  --font-display: "Outfit", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+
+  /* Stayz brand */
+  --burgundy: #6e1e2a;
+  --burgundy-dark: #5a1822;
+  --gold: #e8a838;
+  --charcoal: #1e1e1e;
+  --bg-soft: #fafaf9;
+  --border-warm: #e8e4de;
+  --border-light: #ebebeb;
+  --text-muted: #999;
+  --text-faint: #bbb;
+
+  /* shadcn tokens → mapped to Stayz palette */
+  --background: oklch(1 0 0);                   /* white */
+  --foreground: oklch(0.13 0.01 20);             /* near charcoal */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.13 0.01 20);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.13 0.01 20);
+  --primary: oklch(0.3 0.1 15);                  /* burgundy */
+  --primary-foreground: oklch(0.985 0 0);        /* white */
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.13 0.01 20);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.56 0 0);
+  --accent: oklch(0.96 0.02 80);                 /* gold tint */
+  --accent-foreground: oklch(0.13 0.01 20);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.92 0.005 90);                /* warm border */
+  --input: oklch(0.92 0.005 90);
+  --ring: oklch(0.3 0.1 15);                     /* burgundy ring */
+  --radius: 0.5rem;
+
+  /* Charts */
+  --chart-1: oklch(0.3 0.1 15);
+  --chart-2: oklch(0.65 0.15 60);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+
+  /* Sidebar */
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.3 0.1 15);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.3 0.1 15);
+}
+
+/* ── Dark mode (kept for future use) ─────────────────────────────────────── */
+.dark {
+  --background: oklch(0.12 0.01 20);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.18 0.01 20);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.18 0.01 20);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.75 0.12 60);               /* gold in dark mode */
+  --primary-foreground: oklch(0.12 0.01 20);
+  --secondary: oklch(0.22 0.01 20);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.22 0.01 20);
+  --muted-foreground: oklch(0.65 0 0);
+  --accent: oklch(0.22 0.01 20);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.75 0.12 60);
+  --sidebar: oklch(0.18 0.01 20);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.75 0.12 60);
+  --sidebar-primary-foreground: oklch(0.12 0.01 20);
+  --sidebar-accent: oklch(0.22 0.01 20);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.75 0.12 60);
+}
+
+/* ── Base layer ───────────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #ddd;
+    border-radius: 3px;
+  }
+}
+
+/* ── Stayz utility classes ────────────────────────────────────────────────── */
+@layer utilities {
+  /* The signature gold offset shadow */
+  .shadow-gold {
+    box-shadow: 3px 3px 0 var(--gold);
+  }
+  .shadow-gold-sm {
+    box-shadow: 2px 2px 0 var(--gold);
+  }
+  .shadow-gold-hover {
+    box-shadow: 1px 1px 0 var(--gold);
+  }
+
+  /* Shimmer skeleton */
+  @keyframes shimmer {
+    0%   { background-position: -800px 0; }
+    100% { background-position: 800px 0; }
+  }
+
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, #f0ede9 25%, #e8e4de 37%, #f0ede9 63%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+
+  /* Font helpers */
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
+}
