@@ -2,6 +2,7 @@ package com.stayz.dto.request;
 
 import com.stayz.enums.AvailabilityWindow;
 import com.stayz.enums.PropertyType;
+import com.stayz.enums.PublicationStatus;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -58,6 +59,8 @@ public class AccommodationRequest {
     @NotNull(message = "Max nights is required")
     @Min(value = 1, message = "Max nights must be at least 1")
     private Integer maxNights;
+
+    private PublicationStatus publicationStatus;
 
     private Set<Long> amenityIds;
 }

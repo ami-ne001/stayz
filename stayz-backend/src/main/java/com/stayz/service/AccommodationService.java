@@ -41,9 +41,17 @@ public class AccommodationService {
 
     @Transactional(readOnly = true)
     public AccommodationResponse getById(Long id) {
+        return getById(id, null);
+    }
+
+    @Transactional(readOnly = true)
+    public AccommodationResponse getById(Long id, User currentUser) {
         Accommodation accommodation = findOrThrow(id);
 
-        if (accommodation.getPublicationStatus() != PublicationStatus.PUBLISHED) {
+        boolean isOwner = currentUser != null && accommodation.getHost().getId().equals(currentUser.getId());
+        boolean isAdmin = currentUser != null && currentUser.getRole() == com.stayz.enums.Role.ADMIN;
+
+        if (accommodation.getPublicationStatus() != PublicationStatus.PUBLISHED && !isOwner && !isAdmin) {
             throw new ResourceNotFoundException("Accommodation not found: " + id);
         }
         return toResponse(accommodation);
@@ -85,6 +93,7 @@ public class AccommodationService {
                 .instantBook(Boolean.TRUE.equals(request.getInstantBook()))
                 .minNights(request.getMinNights())
                 .maxNights(request.getMaxNights())
+                .publicationStatus(request.getPublicationStatus() != null ? request.getPublicationStatus() : PublicationStatus.PUBLISHED)
                 .amenities(amenities)
                 .build();
 
@@ -117,6 +126,9 @@ public class AccommodationService {
         accommodation.setInstantBook(Boolean.TRUE.equals(request.getInstantBook()));
         accommodation.setMinNights(request.getMinNights());
         accommodation.setMaxNights(request.getMaxNights());
+        if (request.getPublicationStatus() != null) {
+            accommodation.setPublicationStatus(request.getPublicationStatus());
+        }
         accommodation.setAmenities(amenities);
 
         return toResponse(accommodationRepository.save(accommodation));

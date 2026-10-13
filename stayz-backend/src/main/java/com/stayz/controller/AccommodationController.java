@@ -32,8 +32,10 @@ public class AccommodationController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AccommodationResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(accommodationService.getById(id));
+    public ResponseEntity<AccommodationResponse> getById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal SecurityUser principal) {
+        return ResponseEntity.ok(accommodationService.getById(id, principal != null ? principal.getUser() : null));
     }
 
     @GetMapping("/search")

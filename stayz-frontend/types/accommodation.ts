@@ -53,6 +53,7 @@ export interface AccommodationRequest {
   minNights?: number;
   maxNights: number;
   amenityIds?: number[];
+  publicationStatus?: PublicationStatus;
 }
 
 export interface AccommodationSearchParams {
