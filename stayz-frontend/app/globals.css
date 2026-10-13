@@ -4,10 +4,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ── Google Fonts ─────────────────────────────────────────────────────────── */
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
-
 /* ── Tailwind theme bridge ────────────────────────────────────────────────── */
+/* Note: Outfit + Plus Jakarta Sans are loaded via next/font/google in layout.tsx */
 @theme inline {
   /* Fonts */
   --font-sans: var(--font-body);
