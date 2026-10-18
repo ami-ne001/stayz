@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Search, SlidersHorizontal, X, Zap } from 'lucide-react';
 import { accommodationsApi } from '@/lib/api';
@@ -119,13 +119,12 @@ function FilterPanel({
 // ── Inner search component (uses useSearchParams) ─────────────────────────────
 function SearchInner() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
-  // Form state
-  const [city, setCity] = useState(searchParams.get('city') ?? '');
-  const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') ?? '');
-  const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') ?? '');
-  const [guests, setGuests] = useState(Number(searchParams.get('guests') ?? 1));
+  // Search params from URL (controlled via Navbar search bar)
+  const city = searchParams.get('city') ?? '';
+  const checkIn = searchParams.get('checkIn') ?? '';
+  const checkOut = searchParams.get('checkOut') ?? '';
+  const guests = Number(searchParams.get('guests') ?? 1);
 
   // Filter state
   const [filterOpen, setFilterOpen] = useState(false);
@@ -164,62 +163,11 @@ function SearchInner() {
       prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]
     );
 
-  const handleSearch = () => {
-    const params = new URLSearchParams();
-    if (city) params.set('city', city);
-    if (checkIn) params.set('checkIn', checkIn);
-    if (checkOut) params.set('checkOut', checkOut);
-    if (guests > 1) params.set('guests', String(guests));
-    router.push(`/search?${params.toString()}`);
-  };
-
   const activeFilterCount =
     selectedTypes.length + (priceRange ? 1 : 0) + (instantBookOnly ? 1 : 0);
 
   return (
     <div className="max-w-[1360px] mx-auto px-6 py-8">
-      {/* ── Search bar ── */}
-      <div className="bg-white border border-[#E0DBD4] rounded-xl shadow-sm p-4 mb-6 grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-3">
-        {/* City */}
-        <div>
-          <label className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-1">Where</label>
-          <input
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            placeholder="City or destination"
-            className="w-full text-[14px] font-semibold text-[#1E1E1E] placeholder:text-[#bbb] focus:outline-none"
-          />
-        </div>
-        {/* Check-in */}
-        <div>
-          <label className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-1">Check-in</label>
-          <input
-            type="date"
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
-            className="w-full text-[14px] font-semibold text-[#1E1E1E] focus:outline-none"
-          />
-        </div>
-        {/* Check-out */}
-        <div>
-          <label className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-1">Check-out</label>
-          <input
-            type="date"
-            value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-            className="w-full text-[14px] font-semibold text-[#1E1E1E] focus:outline-none"
-          />
-        </div>
-        {/* Search btn */}
-        <button
-          onClick={handleSearch}
-          className="flex items-center gap-2 bg-[#6E1E2A] text-white px-5 py-2.5 rounded-lg text-[13px] font-bold hover:bg-[#5a1822] transition-colors shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[1px] hover:translate-y-[1px] self-end"
-        >
-          <Search size={14} strokeWidth={2.5} />
-          Search
-        </button>
-      </div>
 
       {/* ── Toolbar: type tabs + sort + filters ── */}
       <div className="relative flex items-center gap-3 mb-6 flex-wrap">

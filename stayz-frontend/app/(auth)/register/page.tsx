@@ -144,7 +144,7 @@ export default function RegisterPage() {
                   id="firstName"
                   type="text"
                   autoComplete="given-name"
-                  placeholder="Amine"
+                  placeholder="Firstname"
                   {...register('firstName')}
                   className={inputCls}
                 />
@@ -154,7 +154,7 @@ export default function RegisterPage() {
                   id="lastName"
                   type="text"
                   autoComplete="family-name"
-                  placeholder="Benali"
+                  placeholder="Lastname"
                   {...register('lastName')}
                   className={inputCls}
                 />

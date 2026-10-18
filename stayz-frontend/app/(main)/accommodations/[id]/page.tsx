@@ -32,8 +32,7 @@ function addDays(date: string, n: number) {
 }
 
 // ── Photo gallery ─────────────────────────────────────────────────────────────
-function Gallery({ photos }: { photos: string[] }) {
-  const [idx, setIdx] = useState(0);
+function Gallery({ photos, idx, onChangeIdx }: { photos: string[]; idx: number; onChangeIdx: (i: number) => void }) {
   const src = photos.length > 0 ? photos[idx] : FALLBACK_IMG;
 
   return (
@@ -47,13 +46,13 @@ function Gallery({ photos }: { photos: string[] }) {
       {photos.length > 1 && (
         <>
           <button
-            onClick={() => setIdx((i) => (i - 1 + photos.length) % photos.length)}
+            onClick={() => onChangeIdx((idx - 1 + photos.length) % photos.length)}
             className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:scale-105 transition-transform"
           >
             <ChevronLeft size={18} />
           </button>
           <button
-            onClick={() => setIdx((i) => (i + 1) % photos.length)}
+            onClick={() => onChangeIdx((idx + 1) % photos.length)}
             className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:scale-105 transition-transform"
           >
             <ChevronRight size={18} />
@@ -62,7 +61,7 @@ function Gallery({ photos }: { photos: string[] }) {
             {photos.map((_, i) => (
               <button
                 key={i}
-                onClick={() => setIdx(i)}
+                onClick={() => onChangeIdx(i)}
                 className={`w-1.5 h-1.5 rounded-full transition-all ${
                   i === idx ? 'bg-white scale-125' : 'bg-white/50'
                 }`}
@@ -352,7 +351,7 @@ export default function AccommodationDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10">
         {/* Left column */}
         <div>
-          <Gallery photos={photos} />
+          <Gallery photos={photos} idx={galleryIdx} onChangeIdx={setGalleryIdx} />
           <Thumbnails photos={photos} active={galleryIdx} onSelect={setGalleryIdx} />
 
           {/* Quick stats */}

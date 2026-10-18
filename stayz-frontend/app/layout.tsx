@@ -5,14 +5,14 @@ import { Providers } from '@/components/providers';
 /* ── Metadata ──────────────────────────────────────────────────────────────── */
 export const metadata: Metadata = {
   title: {
-    default: 'Stayz — Find Your Perfect Stay',
+    default: 'Stayz - Find Your Perfect Stay',
     template: '%s | Stayz',
   },
   description:
     'Curated stays for travelers who care about the details. Discover apartments, villas, and unique homes around the world.',
   keywords: ['accommodation', 'travel', 'vacation rental', 'stays', 'booking'],
   openGraph: {
-    title: 'Stayz — Find Your Perfect Stay',
+    title: 'Stayz - Find Your Perfect Stay',
     description: 'Curated stays for travelers who care about the details.',
     type: 'website',
   },
