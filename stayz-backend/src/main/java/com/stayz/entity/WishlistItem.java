@@ -7,23 +7,23 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(
-        name = "favorites",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "accommodation_id"})
+        name = "wishlist_items",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"wishlist_id", "accommodation_id"})
 )
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Favorite {
+public class WishlistItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @JoinColumn(name = "wishlist_id", nullable = false)
+    private Wishlist wishlist;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "accommodation_id", nullable = false)
