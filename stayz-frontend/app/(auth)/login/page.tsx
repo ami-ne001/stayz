@@ -88,7 +88,7 @@ export default function LoginPage() {
               Sign in
             </h1>
             <p className="text-[13px] text-[#999] mt-1">
-              Welcome back — let&apos;s find your next stay.
+              Welcome back - let&apos;s find your next stay.
             </p>
           </div>
 

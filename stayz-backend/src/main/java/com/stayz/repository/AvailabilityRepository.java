@@ -15,30 +15,45 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
 
     List<Availability> findByAccommodationIdAndType(Long accommodationId, AvailabilityType type);
 
-    /** RG-R10: periods to merge when saving a new OPEN/BLOCKED period. */
+    /** Find overlapping opposite-type intervals to carve out / rework */
     @Query("""
             SELECT a FROM Availability a
             WHERE a.accommodation.id = :accommodationId
               AND a.type = :type
               AND a.startDate <= :endDate
               AND a.endDate >= :startDate
+            """)
+    List<Availability> findOverlapping(
+            @Param("accommodationId") Long accommodationId,
+            @Param("type") AvailabilityType type,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    /** Periods to merge when saving a new OPEN/BLOCKED period (includes adjacent days). */
+    @Query("""
+            SELECT a FROM Availability a
+            WHERE a.accommodation.id = :accommodationId
+              AND a.type = :type
+              AND a.startDate <= :adjacentEnd
+              AND a.endDate >= :adjacentStart
               AND (:excludeId IS NULL OR a.id <> :excludeId)
             """)
     List<Availability> findOverlappingOrAdjacent(
             @Param("accommodationId") Long accommodationId,
             @Param("type") AvailabilityType type,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate,
+            @Param("adjacentStart") LocalDate adjacentStart,
+            @Param("adjacentEnd") LocalDate adjacentEnd,
             @Param("excludeId") Long excludeId
     );
 
-    /** RG-R01: true if a BLOCKED period overlaps the requested stay (checkOut exclusive). */
+    /** True if a BLOCKED period overlaps the requested stay (checkOut exclusive). */
     @Query("""
             SELECT COUNT(a) > 0 FROM Availability a
             WHERE a.accommodation.id = :accommodationId
               AND a.type = com.stayz.enums.AvailabilityType.BLOCKED
               AND a.startDate < :checkOut
-              AND a.endDate > :checkIn
+              AND a.endDate >= :checkIn
             """)
     boolean existsBlockedOverlap(
             @Param("accommodationId") Long accommodationId,
@@ -58,5 +73,17 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
             @Param("accommodationId") Long accommodationId,
             @Param("checkIn") LocalDate checkIn,
             @Param("checkOut") LocalDate checkOut
+    );
+
+    /** Active/future availabilities (BLOCKED or OPEN) on or after fromDate. */
+    @Query("""
+            SELECT a FROM Availability a
+            WHERE a.accommodation.id = :accommodationId
+              AND a.endDate >= :fromDate
+            ORDER BY a.startDate ASC
+            """)
+    List<Availability> findAvailabilitiesFrom(
+            @Param("accommodationId") Long accommodationId,
+            @Param("fromDate") LocalDate fromDate
     );
 }

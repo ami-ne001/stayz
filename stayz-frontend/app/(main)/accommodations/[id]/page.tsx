@@ -1,15 +1,18 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useState, use, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2
+  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, X, Calendar as CalendarIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { accommodationsApi, bookingsApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
+import { useWishlist } from '@/components/wishlist/wishlist-context';
 import { getErrorMessage } from '@/lib/api/client';
+import { DateRangeCalendar } from '@/components/accommodation/date-range-calendar';
+import type { AccommodationCalendarResponse } from '@/types';
 
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&h=800&fit=crop&auto=format';
@@ -17,23 +20,21 @@ const FALLBACK_IMG =
 // ── Date helpers ──────────────────────────────────────────────────────────────
 function nightsBetween(a: string, b: string) {
   if (!a || !b) return 0;
-  const ms = new Date(b).getTime() - new Date(a).getTime();
+  const [y1, m1, d1] = a.split('-').map(Number);
+  const [y2, m2, d2] = b.split('-').map(Number);
+  const ms = new Date(y2, m2 - 1, d2).getTime() - new Date(y1, m1 - 1, d1).getTime();
   return Math.max(0, Math.round(ms / 86400000));
 }
 
-function today() {
-  return new Date().toISOString().split('T')[0];
-}
-
-function addDays(date: string, n: number) {
-  const d = new Date(date);
-  d.setDate(d.getDate() + n);
-  return d.toISOString().split('T')[0];
+function formatDisplayDate(dateStr: string): string {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 // ── Photo gallery ─────────────────────────────────────────────────────────────
-function Gallery({ photos }: { photos: string[] }) {
-  const [idx, setIdx] = useState(0);
+function Gallery({ photos, idx, onChangeIdx }: { photos: string[]; idx: number; onChangeIdx: (i: number) => void }) {
   const src = photos.length > 0 ? photos[idx] : FALLBACK_IMG;
 
   return (
@@ -47,13 +48,13 @@ function Gallery({ photos }: { photos: string[] }) {
       {photos.length > 1 && (
         <>
           <button
-            onClick={() => setIdx((i) => (i - 1 + photos.length) % photos.length)}
+            onClick={() => onChangeIdx((idx - 1 + photos.length) % photos.length)}
             className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:scale-105 transition-transform"
           >
             <ChevronLeft size={18} />
           </button>
           <button
-            onClick={() => setIdx((i) => (i + 1) % photos.length)}
+            onClick={() => onChangeIdx((idx + 1) % photos.length)}
             className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:scale-105 transition-transform"
           >
             <ChevronRight size={18} />
@@ -62,7 +63,7 @@ function Gallery({ photos }: { photos: string[] }) {
             {photos.map((_, i) => (
               <button
                 key={i}
-                onClick={() => setIdx(i)}
+                onClick={() => onChangeIdx(i)}
                 className={`w-1.5 h-1.5 rounded-full transition-all ${
                   i === idx ? 'bg-white scale-125' : 'bg-white/50'
                 }`}
@@ -104,6 +105,11 @@ function Thumbnails({ photos, active, onSelect }: { photos: string[]; active: nu
 // ── Booking sidebar ───────────────────────────────────────────────────────────
 function BookingPanel({
   accommodation,
+  checkIn,
+  checkOut,
+  setCheckIn,
+  setCheckOut,
+  calendarData,
 }: {
   accommodation: {
     id: number;
@@ -112,15 +118,52 @@ function BookingPanel({
     maxNights: number;
     maxCapacity: number;
     instantBook: boolean;
+    city?: string;
   };
+  checkIn: string;
+  checkOut: string;
+  setCheckIn: (d: string) => void;
+  setCheckOut: (d: string) => void;
+  calendarData?: AccommodationCalendarResponse | null;
 }) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [guests, setGuests] = useState(1);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  // Close calendar popover on outside click or Escape
+  useEffect(() => {
+    if (!isCalendarOpen) return;
+
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(target) &&
+        triggerRef.current &&
+        !triggerRef.current.contains(target)
+      ) {
+        setIsCalendarOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsCalendarOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isCalendarOpen]);
 
   const nights = nightsBetween(checkIn, checkOut);
   const total = nights * accommodation.pricePerNight;
@@ -135,6 +178,7 @@ function BookingPanel({
       }),
     onSuccess: (booking) => {
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['accommodation-calendar', accommodation.id] });
       toast.success(
         accommodation.instantBook
           ? '🎉 Booking confirmed!'
@@ -166,7 +210,7 @@ function BookingPanel({
   };
 
   return (
-    <div className="bg-white border border-[#E8E4DE] rounded-xl shadow-sm p-6 sticky top-24">
+    <div className="bg-white border border-[#E8E4DE] rounded-2xl shadow-sm p-6 sticky top-24 z-30" style={{ backgroundColor: '#ffffff' }}>
       {/* Price */}
       <div className="flex items-baseline gap-1 mb-5">
         <span className="text-[24px] font-black text-[#1E1E1E]" style={{ fontFamily: 'var(--font-display)' }}>
@@ -175,45 +219,63 @@ function BookingPanel({
         <span className="text-[13px] text-[#aaa]">/ night</span>
       </div>
 
-      {/* Instant book badge */}
-      {accommodation.instantBook && (
-        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#6E1E2A] bg-[#FBF5F0] border border-[#E8E4DE] rounded-lg px-3 py-1.5 mb-4">
-          <Zap size={13} className="fill-[#E8A838] text-[#E8A838]" />
-          Instant Book — confirm immediately
-        </div>
-      )}
+      {/* ── Date Range Selector Button & Popover ── */}
+      <div className="relative mb-3">
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setIsCalendarOpen((prev) => !prev)}
+          className="w-full grid grid-cols-2 border border-[#D5D0C9] rounded-xl overflow-hidden hover:border-[#1E1E1E] transition-colors text-left bg-white shadow-2xs group cursor-pointer"
+        >
+          <div className="p-2.5 border-r border-[#D5D0C9] group-hover:border-[#1E1E1E] transition-colors">
+            <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#777] block mb-0.5">
+              Check-in
+            </span>
+            <span className={`text-[13px] font-bold block truncate ${checkIn ? 'text-[#1E1E1E]' : 'text-[#999]'}`}>
+              {checkIn ? formatDisplayDate(checkIn) : 'Add date'}
+            </span>
+          </div>
 
-      {/* Date inputs */}
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        <div className="border border-[#E0DBD4] rounded-lg p-2.5">
-          <label className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-0.5">
-            Check-in
-          </label>
-          <input
-            type="date"
-            min={today()}
-            value={checkIn}
-            onChange={(e) => {
-              setCheckIn(e.target.value);
-              if (checkOut && e.target.value >= checkOut) {
-                setCheckOut(addDays(e.target.value, accommodation.minNights || 1));
-              }
-            }}
-            className="w-full text-[13px] font-semibold text-[#1E1E1E] focus:outline-none"
-          />
-        </div>
-        <div className="border border-[#E0DBD4] rounded-lg p-2.5">
-          <label className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-0.5">
-            Check-out
-          </label>
-          <input
-            type="date"
-            min={checkIn ? addDays(checkIn, 1) : today()}
-            value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-            className="w-full text-[13px] font-semibold text-[#1E1E1E] focus:outline-none"
-          />
-        </div>
+          <div className="p-2.5 transition-colors">
+            <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#777] block mb-0.5">
+              Checkout
+            </span>
+            <span className={`text-[13px] font-bold block truncate ${checkOut ? 'text-[#1E1E1E]' : 'text-[#999]'}`}>
+              {checkOut ? formatDisplayDate(checkOut) : 'Add date'}
+            </span>
+          </div>
+        </button>
+
+        {/* Dropdown 2-Month Range Calendar Popover */}
+        {isCalendarOpen && (
+          <div
+            ref={popoverRef}
+            className="absolute right-0 top-full mt-2 z-50 w-[min(660px,calc(100vw-32px))] bg-white rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.18)] border border-[#E0DBD4] p-5 sm:p-6"
+            style={{ backgroundColor: '#ffffff' }}
+          >
+            <DateRangeCalendar
+              calendarData={calendarData}
+              checkIn={checkIn}
+              checkOut={checkOut}
+              onSelectRange={(inDate, outDate) => {
+                setCheckIn(inDate);
+                setCheckOut(outDate);
+                if (inDate && outDate) {
+                  setIsCalendarOpen(false);
+                }
+              }}
+              minNights={accommodation.minNights}
+              maxNights={accommodation.maxNights}
+              cityName={accommodation.city}
+              compact={false}
+              onClose={() => setIsCalendarOpen(false)}
+              onClear={() => {
+                setCheckIn('');
+                setCheckOut('');
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Guests */}
@@ -283,10 +345,21 @@ export default function AccommodationDetailPage({
 }) {
   const { id } = use(params);
   const [galleryIdx, setGalleryIdx] = useState(0);
+  const [checkIn, setCheckIn] = useState('');
+  const [checkOut, setCheckOut] = useState('');
+  const { isSaved, openWishlistModal } = useWishlist();
 
   const { data: acc, isLoading, error } = useQuery({
     queryKey: ['accommodation', id],
     queryFn: () => accommodationsApi.getById(Number(id)),
+  });
+
+  // Fetch calendar/availability data to disable blocked/reserved dates
+  const { data: calendarData } = useQuery({
+    queryKey: ['accommodation-calendar', id],
+    queryFn: () => accommodationsApi.getCalendar(Number(id)),
+    enabled: !!id,
+    staleTime: 2 * 60 * 1000,
   });
 
   if (isLoading) {
@@ -316,16 +389,29 @@ export default function AccommodationDetailPage({
   }
 
   const photos = acc.photoUrls?.length > 0 ? acc.photoUrls : [FALLBACK_IMG];
+  const saved = isSaved(acc.id);
 
   return (
     <div className="max-w-[1360px] mx-auto px-6 py-8">
-      {/* ── Title ── */}
-      <h1
-        className="text-[clamp(1.4rem,3vw,2rem)] font-black text-[#1E1E1E] mb-1"
-        style={{ fontFamily: 'var(--font-display)' }}
-      >
-        {acc.title}
-      </h1>
+      {/* ── Title + Save action ── */}
+      <div className="flex items-start justify-between gap-4 mb-2 flex-wrap sm:flex-nowrap">
+        <h1
+          className="text-[clamp(1.4rem,3vw,2rem)] font-black text-[#1E1E1E]"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          {acc.title}
+        </h1>
+        <button
+          onClick={() => openWishlistModal(acc.id)}
+          className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-semibold text-[#1E1E1E] transition-colors flex-shrink-0"
+        >
+          <Heart
+            size={16}
+            className={saved ? 'fill-[#E11D48] text-[#E11D48]' : 'text-[#555]'}
+          />
+          <span>{saved ? 'Saved' : 'Save'}</span>
+        </button>
+      </div>
       <div className="flex items-center gap-4 text-[13px] text-[#777] mb-6 flex-wrap">
         {acc.averageRating != null && (
           <span className="flex items-center gap-1 font-semibold text-[#1E1E1E]">
@@ -352,7 +438,7 @@ export default function AccommodationDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10">
         {/* Left column */}
         <div>
-          <Gallery photos={photos} />
+          <Gallery photos={photos} idx={galleryIdx} onChangeIdx={setGalleryIdx} />
           <Thumbnails photos={photos} active={galleryIdx} onSelect={setGalleryIdx} />
 
           {/* Quick stats */}
@@ -390,7 +476,7 @@ export default function AccommodationDetailPage({
                 What this place offers
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {acc.amenityNames.map((name) => (
+                {acc.amenityNames.map((name: string) => (
                   <div
                     key={name}
                     className="flex items-center gap-2.5 text-[13px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-lg px-3 py-2.5"
@@ -402,6 +488,37 @@ export default function AccommodationDetailPage({
               </div>
             </div>
           )}
+
+          {/* ── Availability Calendar (full-width, interactive) ── */}
+          <div id="availability-calendar" className="mb-8 scroll-mt-24 relative z-0">
+            <div className="flex items-center gap-2 mb-4">
+              <CalendarIcon size={18} className="text-[#6E1E2A]" />
+              <h2
+                className="text-[17px] font-bold text-[#1E1E1E]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Availability
+              </h2>
+            </div>
+            <div className="border border-[#E8E4DE] rounded-2xl p-6 bg-white shadow-sm w-full">
+              <DateRangeCalendar
+                calendarData={calendarData}
+                checkIn={checkIn}
+                checkOut={checkOut}
+                onSelectRange={(inDate, outDate) => {
+                  setCheckIn(inDate);
+                  setCheckOut(outDate);
+                }}
+                minNights={acc.minNights}
+                maxNights={acc.maxNights}
+                cityName={acc.city}
+                onClear={() => {
+                  setCheckIn('');
+                  setCheckOut('');
+                }}
+              />
+            </div>
+          </div>
 
           {/* Address */}
           <div className="bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl p-5">
@@ -416,8 +533,15 @@ export default function AccommodationDetailPage({
         </div>
 
         {/* Right column — booking panel */}
-        <div>
-          <BookingPanel accommodation={acc} />
+        <div className="relative z-30">
+          <BookingPanel
+            accommodation={acc}
+            checkIn={checkIn}
+            checkOut={checkOut}
+            setCheckIn={setCheckIn}
+            setCheckOut={setCheckOut}
+            calendarData={calendarData}
+          />
         </div>
       </div>
     </div>

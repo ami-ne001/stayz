@@ -45,7 +45,7 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, Lo
                         WHERE blocked.accommodation = a
                           AND blocked.type = com.stayz.enums.AvailabilityType.BLOCKED
                           AND blocked.startDate < :checkOut
-                          AND blocked.endDate > :checkIn
+                          AND blocked.endDate >= :checkIn
                     )
                     AND NOT EXISTS (
                         SELECT 1 FROM Booking b

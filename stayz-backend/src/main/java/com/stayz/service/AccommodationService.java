@@ -12,12 +12,14 @@ import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
 import com.stayz.repository.AmenityRepository;
 import com.stayz.repository.BookingRepository;
+import com.stayz.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -28,6 +30,7 @@ public class AccommodationService {
     private final AccommodationRepository accommodationRepository;
     private final AmenityRepository amenityRepository;
     private final BookingRepository bookingRepository;
+    private final ReviewRepository reviewRepository;
 
     // ──────────────────────── READ (public) ────────────────────────
 
@@ -155,14 +158,64 @@ public class AccommodationService {
                                                LocalDate checkIn, LocalDate checkOut,
                                                BigDecimal minPrice, BigDecimal maxPrice,
                                                Boolean instantBook) {
-        if (checkIn != null && checkOut != null && !checkOut.isAfter(checkIn)) {
-            throw new BadRequestException("Check-out date must be after check-in date");
+        if (checkIn != null && checkOut != null) {
+            if (!checkOut.isAfter(checkIn)) {
+                throw new BadRequestException("Check-out date must be after check-in date");
+            }
+            if (checkIn.isBefore(LocalDate.now())) {
+                throw new BadRequestException("Check-in date cannot be in the past");
+            }
         }
 
         return accommodationRepository.search(city, guests, minPrice, maxPrice, instantBook, checkIn, checkOut)
                 .stream()
+                .filter(a -> checkIn == null || checkOut == null || isAvailableForStay(a, checkIn, checkOut))
                 .map(this::toResponse)
                 .toList();
+    }
+
+    private boolean isAvailableForStay(Accommodation a, LocalDate checkIn, LocalDate checkOut) {
+        LocalDate today = LocalDate.now();
+
+        // 1. Advance notice days
+        if (a.getAdvanceNoticeDays() != null && a.getAdvanceNoticeDays() > 0) {
+            LocalDate earliestCheckIn = today.plusDays(a.getAdvanceNoticeDays());
+            if (checkIn.isBefore(earliestCheckIn)) {
+                return false;
+            }
+        }
+
+        // 2. Minimum and maximum stay nights
+        long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
+        if (a.getMinNights() != null && nights < a.getMinNights()) {
+            return false;
+        }
+        if (a.getMaxNights() != null && nights > a.getMaxNights()) {
+            return false;
+        }
+
+        // 3. Rolling availability window
+        if (a.getAvailabilityWindow() != null) {
+            switch (a.getAvailabilityWindow()) {
+                case MONTHS_3 -> {
+                    if (checkOut.isAfter(today.plusMonths(3))) return false;
+                }
+                case MONTHS_6 -> {
+                    if (checkOut.isAfter(today.plusMonths(6))) return false;
+                }
+                case MONTHS_9 -> {
+                    if (checkOut.isAfter(today.plusMonths(9))) return false;
+                }
+                case MONTHS_12 -> {
+                    if (checkOut.isAfter(today.plusMonths(12))) return false;
+                }
+                case UNAVAILABLE_BY_DEFAULT -> {
+                    // Handled in SQL query via existsOpenPeriodCovering check
+                }
+            }
+        }
+
+        return true;
     }
 
     // ──────────────────────── Helpers ────────────────────────
@@ -202,6 +255,9 @@ public class AccommodationService {
     }
 
     private AccommodationResponse toResponse(Accommodation a) {
+        Double avgRating = reviewRepository.findAverageRatingByAccommodationId(a.getId());
+        Double roundedAvg = avgRating != null ? Math.round(avgRating * 10.0) / 10.0 : null;
+
         return AccommodationResponse.builder()
                 .id(a.getId())
                 .hostId(a.getHost().getId())
@@ -228,7 +284,7 @@ public class AccommodationService {
                         .map(Photo::getUrl)
                         .toList())
                 .amenityNames(a.getAmenities().stream().map(Amenity::getName).toList())
-                .averageRating(null)
+                .averageRating(roundedAvg)
                 .build();
     }
 }
