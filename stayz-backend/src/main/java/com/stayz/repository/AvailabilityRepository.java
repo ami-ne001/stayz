@@ -15,20 +15,35 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
 
     List<Availability> findByAccommodationIdAndType(Long accommodationId, AvailabilityType type);
 
-    /** Periods to merge when saving a new OPEN/BLOCKED period. */
+    /** Find overlapping opposite-type intervals to carve out / rework */
     @Query("""
             SELECT a FROM Availability a
             WHERE a.accommodation.id = :accommodationId
               AND a.type = :type
               AND a.startDate <= :endDate
               AND a.endDate >= :startDate
+            """)
+    List<Availability> findOverlapping(
+            @Param("accommodationId") Long accommodationId,
+            @Param("type") AvailabilityType type,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
+
+    /** Periods to merge when saving a new OPEN/BLOCKED period (includes adjacent days). */
+    @Query("""
+            SELECT a FROM Availability a
+            WHERE a.accommodation.id = :accommodationId
+              AND a.type = :type
+              AND a.startDate <= :adjacentEnd
+              AND a.endDate >= :adjacentStart
               AND (:excludeId IS NULL OR a.id <> :excludeId)
             """)
     List<Availability> findOverlappingOrAdjacent(
             @Param("accommodationId") Long accommodationId,
             @Param("type") AvailabilityType type,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate,
+            @Param("adjacentStart") LocalDate adjacentStart,
+            @Param("adjacentEnd") LocalDate adjacentEnd,
             @Param("excludeId") Long excludeId
     );
 
@@ -38,7 +53,7 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
             WHERE a.accommodation.id = :accommodationId
               AND a.type = com.stayz.enums.AvailabilityType.BLOCKED
               AND a.startDate < :checkOut
-              AND a.endDate > :checkIn
+              AND a.endDate >= :checkIn
             """)
     boolean existsBlockedOverlap(
             @Param("accommodationId") Long accommodationId,

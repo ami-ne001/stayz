@@ -37,37 +37,22 @@ public class AvailabilityService {
 
         // Host cannot block dates covered by a confirmed booking
         if (request.getType() == AvailabilityType.BLOCKED &&
-                bookingRepository.existsConfirmedOverlap(accommodationId, request.getStartDate(), request.getEndDate(), null)) {
+                bookingRepository.existsConfirmedOverlap(
+                        accommodationId, request.getStartDate(), request.getEndDate().plusDays(1), null)) {
             throw new BadRequestException("Cannot block dates that overlap with a confirmed booking (RG-R01)");
         }
 
-        // Merge overlapping/adjacent periods of same type
-        List<Availability> overlapping = availabilityRepository.findOverlappingOrAdjacent(
-                accommodationId, request.getType(), request.getStartDate(), request.getEndDate(), null);
+        // 1. Carve out / rework overlapping intervals of OPPOSITE type
+        AvailabilityType oppositeType = (request.getType() == AvailabilityType.BLOCKED)
+                ? AvailabilityType.OPEN
+                : AvailabilityType.BLOCKED;
+        carveOutOppositeType(accommodation, oppositeType, request.getStartDate(), request.getEndDate());
 
-        LocalDate mergedStart = request.getStartDate();
-        LocalDate mergedEnd = request.getEndDate();
+        // 2. Merge overlapping / adjacent intervals of SAME type and save
+        Availability availability = mergeAndSaveSameType(
+                accommodation, request.getType(), request.getStartDate(), request.getEndDate(), null);
 
-        for (Availability existing : overlapping) {
-            if (existing.getStartDate().isBefore(mergedStart)) {
-                mergedStart = existing.getStartDate();
-            }
-            if (existing.getEndDate().isAfter(mergedEnd)) {
-                mergedEnd = existing.getEndDate();
-            }
-        }
-
-        // Delete the overlapping periods
-        availabilityRepository.deleteAll(overlapping);
-
-        Availability availability = Availability.builder()
-                .accommodation(accommodation)
-                .startDate(mergedStart)
-                .endDate(mergedEnd)
-                .type(request.getType())
-                .build();
-
-        return toResponse(availabilityRepository.save(availability));
+        return toResponse(availability);
     }
 
     @Transactional(readOnly = true)
@@ -157,37 +142,28 @@ public class AvailabilityService {
         accommodationService.checkOwnership(accommodation, host);
         validateDates(request.getStartDate(), request.getEndDate());
 
+        Availability availability = findAvailabilityOrThrow(availabilityId, accommodationId);
+
         // Host cannot block dates covered by a confirmed booking
         if (request.getType() == AvailabilityType.BLOCKED &&
-                bookingRepository.existsConfirmedOverlap(accommodationId, request.getStartDate(), request.getEndDate(), null)) {
+                bookingRepository.existsConfirmedOverlap(
+                        accommodationId, request.getStartDate(), request.getEndDate().plusDays(1), null)) {
             throw new BadRequestException("Cannot block dates that overlap with a confirmed booking");
         }
 
-        Availability availability = findAvailabilityOrThrow(availabilityId, accommodationId);
+        // 1. Carve out opposite type
+        AvailabilityType oppositeType = (request.getType() == AvailabilityType.BLOCKED)
+                ? AvailabilityType.OPEN
+                : AvailabilityType.BLOCKED;
+        carveOutOppositeType(accommodation, oppositeType, request.getStartDate(), request.getEndDate());
 
-        // Merge overlapping/adjacent periods of same type (excluding current)
-        List<Availability> overlapping = availabilityRepository.findOverlappingOrAdjacent(
-                accommodationId, request.getType(), request.getStartDate(), request.getEndDate(), availabilityId);
+        // 2. Delete current availability to merge fresh
+        availabilityRepository.delete(availability);
 
-        LocalDate mergedStart = request.getStartDate();
-        LocalDate mergedEnd = request.getEndDate();
+        Availability merged = mergeAndSaveSameType(
+                accommodation, request.getType(), request.getStartDate(), request.getEndDate(), null);
 
-        for (Availability existing : overlapping) {
-            if (existing.getStartDate().isBefore(mergedStart)) {
-                mergedStart = existing.getStartDate();
-            }
-            if (existing.getEndDate().isAfter(mergedEnd)) {
-                mergedEnd = existing.getEndDate();
-            }
-        }
-
-        availabilityRepository.deleteAll(overlapping);
-
-        availability.setStartDate(mergedStart);
-        availability.setEndDate(mergedEnd);
-        availability.setType(request.getType());
-
-        return toResponse(availabilityRepository.save(availability));
+        return toResponse(merged);
     }
 
     @Transactional
@@ -199,9 +175,80 @@ public class AvailabilityService {
         availabilityRepository.delete(availability);
     }
 
+    private void carveOutOppositeType(Accommodation accommodation, AvailabilityType oppositeType,
+                                      LocalDate S, LocalDate E) {
+        List<Availability> overlapping = availabilityRepository.findOverlapping(
+                accommodation.getId(), oppositeType, S, E);
+
+        for (Availability opp : overlapping) {
+            LocalDate oStart = opp.getStartDate();
+            LocalDate oEnd = opp.getEndDate();
+
+            boolean startsBefore = oStart.isBefore(S);
+            boolean endsAfter = oEnd.isAfter(E);
+
+            if (!startsBefore && !endsAfter) {
+                // Case 1: Fully enclosed by [S, E] -> delete completely
+                availabilityRepository.delete(opp);
+            } else if (startsBefore && endsAfter) {
+                // Case 2: Strictly enclosing [S, E] -> split into left piece & right piece
+                opp.setEndDate(S.minusDays(1));
+                availabilityRepository.save(opp);
+
+                Availability rightPiece = Availability.builder()
+                        .accommodation(accommodation)
+                        .startDate(E.plusDays(1))
+                        .endDate(oEnd)
+                        .type(oppositeType)
+                        .build();
+                availabilityRepository.save(rightPiece);
+            } else if (startsBefore) {
+                // Case 3: Overlaps left -> trim right
+                opp.setEndDate(S.minusDays(1));
+                availabilityRepository.save(opp);
+            } else {
+                // Case 4: Overlaps right -> trim left
+                opp.setStartDate(E.plusDays(1));
+                availabilityRepository.save(opp);
+            }
+        }
+    }
+
+    private Availability mergeAndSaveSameType(Accommodation accommodation, AvailabilityType type,
+                                              LocalDate S, LocalDate E, Long excludeId) {
+        LocalDate adjStart = S.minusDays(1);
+        LocalDate adjEnd = E.plusDays(1);
+
+        List<Availability> overlappingOrAdjacent = availabilityRepository.findOverlappingOrAdjacent(
+                accommodation.getId(), type, adjStart, adjEnd, excludeId);
+
+        LocalDate mergedStart = S;
+        LocalDate mergedEnd = E;
+
+        for (Availability existing : overlappingOrAdjacent) {
+            if (existing.getStartDate().isBefore(mergedStart)) {
+                mergedStart = existing.getStartDate();
+            }
+            if (existing.getEndDate().isAfter(mergedEnd)) {
+                mergedEnd = existing.getEndDate();
+            }
+        }
+
+        availabilityRepository.deleteAll(overlappingOrAdjacent);
+
+        Availability availability = Availability.builder()
+                .accommodation(accommodation)
+                .startDate(mergedStart)
+                .endDate(mergedEnd)
+                .type(type)
+                .build();
+
+        return availabilityRepository.save(availability);
+    }
+
     private void validateDates(LocalDate startDate, LocalDate endDate) {
-        if (!endDate.isAfter(startDate)) {
-            throw new BadRequestException("End date must be after start date");
+        if (endDate.isBefore(startDate)) {
+            throw new BadRequestException("End date must be on or after start date");
         }
     }
 
