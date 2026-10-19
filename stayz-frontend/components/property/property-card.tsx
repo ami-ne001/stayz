@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Zap } from 'lucide-react';
+import { Star, Zap, Heart } from 'lucide-react';
 import type { AccommodationResponse } from '@/types';
+import { useWishlist } from '@/components/wishlist/wishlist-context';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const FALLBACK_IMG =
@@ -17,9 +18,11 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export function PropertyCard({ item }: { item: AccommodationResponse }) {
+  const { isSaved, openWishlistModal } = useWishlist();
   const photo = item.photoUrls?.[0] ?? FALLBACK_IMG;
   const rating = item.averageRating;
   const typeLabel = TYPE_LABELS[item.propertyType] ?? item.propertyType;
+  const saved = isSaved(item.id);
 
   return (
     <Link href={`/accommodations/${item.id}`} className="group flex flex-col h-full">
@@ -39,6 +42,27 @@ export function PropertyCard({ item }: { item: AccommodationResponse }) {
               Instant
             </div>
           )}
+
+          {/* Heart / Wishlist button */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              openWishlistModal(item.id);
+            }}
+            className="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full flex items-center justify-center hover:scale-115 active:scale-90 transition-transform"
+            aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+          >
+            <Heart
+              size={19}
+              className={`transition-all duration-200 ${
+                saved
+                  ? 'fill-[#E11D48] text-[#E11D48] stroke-[#E11D48]'
+                  : 'fill-black/30 stroke-white text-black/30 stroke-[2px] hover:stroke-white hover:fill-black/45'
+              }`}
+            />
+          </button>
         </div>
 
         {/* Body */}

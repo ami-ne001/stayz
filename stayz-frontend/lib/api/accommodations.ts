@@ -3,6 +3,7 @@ import {
   AccommodationRequest,
   AccommodationResponse,
   AccommodationSearchParams,
+  AccommodationCalendarResponse,
 } from '@/types';
 
 export const accommodationsApi = {
@@ -13,6 +14,11 @@ export const accommodationsApi = {
 
   getById: async (id: number): Promise<AccommodationResponse> => {
     const response = await apiClient.get<AccommodationResponse>(`/accommodations/${id}`);
+    return response.data;
+  },
+
+  getCalendar: async (id: number): Promise<AccommodationCalendarResponse> => {
+    const response = await apiClient.get<AccommodationCalendarResponse>(`/accommodations/${id}/calendar`);
     return response.data;
   },
 

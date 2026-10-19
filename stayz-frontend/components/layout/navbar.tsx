@@ -178,6 +178,12 @@ function NavActions({ isHostMode }: { isHostMode: boolean }) {
             <>
               <DropdownMenuItem
                 className="cursor-pointer text-sm"
+                onClick={() => router.push('/wishlists')}
+              >
+                Wishlists
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer text-sm"
                 onClick={() => router.push('/bookings')}
               >
                 My Bookings
