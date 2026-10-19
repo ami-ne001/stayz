@@ -41,6 +41,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/accommodations/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/amenities/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/guests/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reviews/accommodation/**").permitAll()
+
+                        // Host-only review endpoint
+                        .requestMatchers(HttpMethod.POST, "/api/reviews/guest/**").hasRole("HOST")
 
                         // Amenity management (Admin only)
                         .requestMatchers("/api/amenities/**").hasRole("ADMIN")

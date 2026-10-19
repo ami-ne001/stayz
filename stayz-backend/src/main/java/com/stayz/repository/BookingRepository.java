@@ -47,4 +47,32 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("accommodationId") Long accommodationId,
             @Param("currentDate") LocalDate currentDate
     );
+
+    /**
+     * Confirmed bookings active on or after fromDate for calendar blocking.
+     */
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.accommodation.id = :accommodationId
+              AND b.status = com.stayz.enums.BookingStatus.CONFIRMED
+              AND b.checkOutDate >= :fromDate
+            ORDER BY b.checkInDate ASC
+            """)
+    List<Booking> findConfirmedBookingsFrom(
+            @Param("accommodationId") Long accommodationId,
+            @Param("fromDate") LocalDate fromDate
+    );
+
+    /**
+     * Checks if a host has received a booking request or booking from a specific guest (RG-V04).
+     */
+    @Query("""
+            SELECT COUNT(b) > 0 FROM Booking b
+            WHERE b.accommodation.host.id = :hostId
+              AND b.guest.id = :guestId
+            """)
+    boolean hasBookingFromGuest(
+            @Param("hostId") Long hostId,
+            @Param("guestId") Long guestId
+    );
 }

@@ -15,7 +15,7 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
 
     List<Availability> findByAccommodationIdAndType(Long accommodationId, AvailabilityType type);
 
-    /** RG-R10: periods to merge when saving a new OPEN/BLOCKED period. */
+    /** Periods to merge when saving a new OPEN/BLOCKED period. */
     @Query("""
             SELECT a FROM Availability a
             WHERE a.accommodation.id = :accommodationId
@@ -32,7 +32,7 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
             @Param("excludeId") Long excludeId
     );
 
-    /** RG-R01: true if a BLOCKED period overlaps the requested stay (checkOut exclusive). */
+    /** True if a BLOCKED period overlaps the requested stay (checkOut exclusive). */
     @Query("""
             SELECT COUNT(a) > 0 FROM Availability a
             WHERE a.accommodation.id = :accommodationId
@@ -58,5 +58,17 @@ public interface AvailabilityRepository extends JpaRepository<Availability, Long
             @Param("accommodationId") Long accommodationId,
             @Param("checkIn") LocalDate checkIn,
             @Param("checkOut") LocalDate checkOut
+    );
+
+    /** Active/future availabilities (BLOCKED or OPEN) on or after fromDate. */
+    @Query("""
+            SELECT a FROM Availability a
+            WHERE a.accommodation.id = :accommodationId
+              AND a.endDate >= :fromDate
+            ORDER BY a.startDate ASC
+            """)
+    List<Availability> findAvailabilitiesFrom(
+            @Param("accommodationId") Long accommodationId,
+            @Param("fromDate") LocalDate fromDate
     );
 }

@@ -1,9 +1,11 @@
 package com.stayz.controller;
 
 import com.stayz.dto.request.AccommodationRequest;
+import com.stayz.dto.response.AccommodationCalendarResponse;
 import com.stayz.dto.response.AccommodationResponse;
 import com.stayz.security.SecurityUser;
 import com.stayz.service.AccommodationService;
+import com.stayz.service.AvailabilityService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -23,6 +25,7 @@ import java.util.List;
 public class AccommodationController {
 
     private final AccommodationService accommodationService;
+    private final AvailabilityService availabilityService;
 
     // ──────────────── Public READ ────────────────
 
@@ -36,6 +39,11 @@ public class AccommodationController {
             @PathVariable Long id,
             @AuthenticationPrincipal SecurityUser principal) {
         return ResponseEntity.ok(accommodationService.getById(id, principal != null ? principal.getUser() : null));
+    }
+
+    @GetMapping("/{id}/calendar")
+    public ResponseEntity<AccommodationCalendarResponse> getCalendar(@PathVariable Long id) {
+        return ResponseEntity.ok(availabilityService.getCalendar(id));
     }
 
     @GetMapping("/search")
