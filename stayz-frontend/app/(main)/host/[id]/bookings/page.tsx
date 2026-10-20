@@ -23,7 +23,9 @@ import {
   Inbox,
   Check,
   X,
+  Star,
 } from 'lucide-react';
+import { WriteGuestReviewModal } from '@/components/reviews/write-guest-review-modal';
 
 type FilterTab = 'PENDING' | 'CONFIRMED' | 'ALL';
 
@@ -36,6 +38,8 @@ export default function HostPropertyBookingsPage() {
   const { isHost, isHydrated } = useAuth();
   const [activeTab, setActiveTab] = useState<FilterTab>('PENDING');
   const [actionId, setActionId] = useState<number | null>(null);
+  const [reviewGuestBooking, setReviewGuestBooking] = useState<{ id: number; guestName: string } | null>(null);
+  const today = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // Role guard: HOST only
   useEffect(() => {
@@ -342,10 +346,34 @@ export default function HostPropertyBookingsPage() {
                     </button>
                   </div>
                 )}
+
+                {/* Host Action Buttons for COMPLETED / Past */}
+                {(b.status === 'COMPLETED' || (b.status === 'CONFIRMED' && (b.checkOutDate || '') < today)) && (
+                  <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setReviewGuestBooking({ id: b.id, guestName: b.guestName })}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-[#6E1E2A] bg-[#6E1E2A]/10 hover:bg-[#6E1E2A]/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Star size={13} className="fill-[#E8A838] text-[#E8A838]" />
+                      Review Guest
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
+      )}
+
+      {/* Guest Review Modal */}
+      {reviewGuestBooking && (
+        <WriteGuestReviewModal
+          bookingId={reviewGuestBooking.id}
+          guestName={reviewGuestBooking.guestName}
+          isOpen={true}
+          onClose={() => setReviewGuestBooking(null)}
+        />
       )}
     </div>
   );

@@ -6,3 +6,4 @@ export * from './amenities';
 export * from './photos';
 export * from './availabilities';
 export * from './wishlists';
+export * from './reviews';

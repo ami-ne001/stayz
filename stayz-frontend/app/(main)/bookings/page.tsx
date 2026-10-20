@@ -20,7 +20,9 @@ import {
   XCircle,
   ChevronRight,
   Loader2,
+  Star,
 } from 'lucide-react';
+import { WriteAccommodationReviewModal } from '@/components/reviews/write-accommodation-review-modal';
 
 type TabFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'CANCELLED';
 
@@ -30,6 +32,7 @@ export default function BookingsPage() {
   const { isAuthenticated, isHydrated } = useAuth();
   const [activeTab, setActiveTab] = useState<TabFilter>('ALL');
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [reviewBooking, setReviewBooking] = useState<{ id: number; title: string } | null>(null);
 
   // Auth guard
   useEffect(() => {
@@ -317,6 +320,22 @@ export default function BookingsPage() {
                       </button>
                     )}
 
+                    {(b.status === 'COMPLETED' || (b.status === 'CONFIRMED' && (b.checkOutDate || '') < today)) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReviewBooking({
+                            id: b.id,
+                            title: b.accommodationTitle,
+                          })
+                        }
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#6E1E2A] bg-[#6E1E2A]/10 hover:bg-[#6E1E2A]/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Star size={13} className="fill-[#E8A838] text-[#E8A838]" />
+                        Write a Review
+                      </button>
+                    )}
+
                     <Link
                       href={`/accommodations/${b.accommodationId}`}
                       className="px-4 py-2 rounded-xl text-xs font-semibold text-charcoal bg-stone-100 hover:bg-stone-200 transition-colors"
@@ -329,6 +348,16 @@ export default function BookingsPage() {
             );
           })}
         </div>
+      )}
+
+      {/* Review Modal */}
+      {reviewBooking && (
+        <WriteAccommodationReviewModal
+          bookingId={reviewBooking.id}
+          accommodationTitle={reviewBooking.title}
+          isOpen={true}
+          onClose={() => setReviewBooking(null)}
+        />
       )}
     </div>
   );
