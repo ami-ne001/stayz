@@ -7,3 +7,4 @@ export * from './photo';
 export * from './api';
 export * from './wishlist';
 export * from './review';
+export * from './notification';

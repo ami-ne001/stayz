@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SearchBar } from '@/components/search/search-bar';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 
 // ── Stayz wordmark logo ───────────────────────────────────────────────────────
 function StayzLogo() {
@@ -134,6 +135,8 @@ function NavActions({ isHostMode }: { isHostMode: boolean }) {
           Become a Host
         </Link>
       )}
+
+      <NotificationBell />
 
       <DropdownMenu>
         <DropdownMenuTrigger

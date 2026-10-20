@@ -6,6 +6,7 @@ import com.stayz.entity.Accommodation;
 import com.stayz.entity.Booking;
 import com.stayz.entity.User;
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.NotificationType;
 import com.stayz.enums.PublicationStatus;
 import com.stayz.enums.Role;
 import com.stayz.exception.ApiException;
@@ -31,6 +32,7 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final AccommodationRepository accommodationRepository;
     private final AvailabilityRepository availabilityRepository;
+    private final NotificationService notificationService;
 
     // ──────────────────────── CREATE ────────────────────────
 
@@ -94,7 +96,31 @@ public class BookingService {
                 .status(initialStatus)
                 .build();
 
-        return toResponse(bookingRepository.save(booking));
+        Booking saved = bookingRepository.save(booking);
+
+        if (initialStatus == BookingStatus.CONFIRMED) {
+            notificationService.createNotification(
+                    accommodation.getHost(),
+                    NotificationType.BOOKING_CONFIRMED,
+                    "New instant booking confirmed for '" + accommodation.getTitle() + "' by " + guest.getFirstName() + " " + guest.getLastName() + ".",
+                    "/host/" + accommodation.getId() + "/bookings"
+            );
+            notificationService.createNotification(
+                    guest,
+                    NotificationType.BOOKING_CONFIRMED,
+                    "Your reservation at '" + accommodation.getTitle() + "' is confirmed!",
+                    "/bookings"
+            );
+        } else {
+            notificationService.createNotification(
+                    accommodation.getHost(),
+                    NotificationType.BOOKING_REQUEST,
+                    "New booking request received for '" + accommodation.getTitle() + "' from " + guest.getFirstName() + " " + guest.getLastName() + ".",
+                    "/host/" + accommodation.getId() + "/bookings"
+            );
+        }
+
+        return toResponse(saved);
     }
 
     // ──────────────────────── READ ────────────────────────
@@ -168,7 +194,16 @@ public class BookingService {
         }
 
         booking.setStatus(BookingStatus.CONFIRMED);
-        return toResponse(bookingRepository.save(booking));
+        Booking saved = bookingRepository.save(booking);
+
+        notificationService.createNotification(
+                booking.getGuest(),
+                NotificationType.BOOKING_CONFIRMED,
+                "Your booking request for '" + booking.getAccommodation().getTitle() + "' has been confirmed by the host!",
+                "/bookings"
+        );
+
+        return toResponse(saved);
     }
 
     @Transactional
@@ -184,7 +219,16 @@ public class BookingService {
         }
 
         booking.setStatus(BookingStatus.REJECTED);
-        return toResponse(bookingRepository.save(booking));
+        Booking saved = bookingRepository.save(booking);
+
+        notificationService.createNotification(
+                booking.getGuest(),
+                NotificationType.BOOKING_REJECTED,
+                "Your booking request for '" + booking.getAccommodation().getTitle() + "' was declined.",
+                "/bookings"
+        );
+
+        return toResponse(saved);
     }
 
     // ──────────────────────── CANCELLATION ────────────────────────
@@ -213,7 +257,25 @@ public class BookingService {
         }
 
         booking.setStatus(BookingStatus.CANCELLED);
-        return toResponse(bookingRepository.save(booking));
+        Booking saved = bookingRepository.save(booking);
+
+        if (isGuest) {
+            notificationService.createNotification(
+                    booking.getAccommodation().getHost(),
+                    NotificationType.BOOKING_CANCELLED,
+                    booking.getGuest().getFirstName() + " " + booking.getGuest().getLastName() + " cancelled their reservation for '" + booking.getAccommodation().getTitle() + "'.",
+                    "/host/" + booking.getAccommodation().getId() + "/bookings"
+            );
+        } else {
+            notificationService.createNotification(
+                    booking.getGuest(),
+                    NotificationType.BOOKING_CANCELLED,
+                    "Your reservation for '" + booking.getAccommodation().getTitle() + "' was cancelled by the host.",
+                    "/bookings"
+            );
+        }
+
+        return toResponse(saved);
     }
 
     // ──────────────────────── HELPERS ────────────────────────
