@@ -52,4 +52,29 @@ public class PhotoController {
         photoService.delete(accId, id, principal.getUser());
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/reorder")
+    public ResponseEntity<List<PhotoResponse>> reorder(
+            @PathVariable Long accId,
+            @RequestBody List<Long> photoIds,
+            @AuthenticationPrincipal SecurityUser principal) {
+        return ResponseEntity.ok(photoService.reorder(accId, photoIds, principal.getUser()));
+    }
+
+    @PutMapping("/sync")
+    public ResponseEntity<List<PhotoResponse>> sync(
+            @PathVariable Long accId,
+            @RequestBody List<String> urls,
+            @AuthenticationPrincipal SecurityUser principal) {
+        return ResponseEntity.ok(photoService.syncPhotos(accId, urls, principal.getUser()));
+    }
+
+    @PostMapping("/upload")
+    public ResponseEntity<List<PhotoResponse>> upload(
+            @PathVariable Long accId,
+            @RequestParam("files") List<org.springframework.web.multipart.MultipartFile> files,
+            @AuthenticationPrincipal SecurityUser principal) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(photoService.uploadPhotos(accId, files, principal.getUser()));
+    }
 }
