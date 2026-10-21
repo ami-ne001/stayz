@@ -92,15 +92,10 @@ export default function NewListingPage() {
 
       // 2. Attach photos if any
       if (photoUrls.length > 0) {
-        for (let i = 0; i < photoUrls.length; i++) {
-          try {
-            await photosApi.create(created.id, {
-              url: photoUrls[i],
-              displayOrder: i + 1,
-            });
-          } catch (e) {
-            console.error('Failed to attach photo:', e);
-          }
+        try {
+          await photosApi.sync(created.id, photoUrls);
+        } catch (e) {
+          console.error('Failed to attach photos:', e);
         }
       }
 

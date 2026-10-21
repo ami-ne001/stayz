@@ -24,6 +24,7 @@ import {
   MapPin,
   Loader2,
   AlertCircle,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 export default function HostDashboardPage() {

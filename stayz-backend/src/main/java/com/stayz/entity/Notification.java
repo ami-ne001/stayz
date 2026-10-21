@@ -30,6 +30,9 @@ public class Notification {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
 
+    @Column(length = 255)
+    private String link;
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean isRead = false;

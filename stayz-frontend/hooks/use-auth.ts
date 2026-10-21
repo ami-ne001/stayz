@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/lib/api';
 import {
   useAuthStore,
@@ -23,6 +24,7 @@ import type {
 //   - per-mutation loading/error state
 
 export function useAuth() {
+  const queryClient     = useQueryClient();
   const user            = useAuthStore(selectUser);
   const isAuthenticated = useAuthStore(selectIsAuthenticated);
   const isHydrated      = useAuthStore(selectIsHydrated);
@@ -55,20 +57,22 @@ export function useAuth() {
     (data: LoginRequest) =>
       wrap(async () => {
         const res = await authApi.login(data);
+        queryClient.clear();
         setAuth(res.user, res.token);
         return res;
       }),
-    [wrap, setAuth]
+    [wrap, setAuth, queryClient]
   );
 
   const register = useCallback(
     (data: RegisterRequest) =>
       wrap(async () => {
         const res = await authApi.register(data);
+        queryClient.clear();
         setAuth(res.user, res.token);
         return res;
       }),
-    [wrap, setAuth]
+    [wrap, setAuth, queryClient]
   );
 
   const logout = useCallback(
@@ -79,10 +83,11 @@ export function useAuth() {
         } catch {
           // always clear local state even if server call fails
         } finally {
+          queryClient.clear();
           clearAuth();
         }
       }),
-    [wrap, clearAuth]
+    [wrap, clearAuth, queryClient]
   );
 
   const updateProfile = useCallback(

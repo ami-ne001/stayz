@@ -7,6 +7,7 @@ import com.stayz.entity.Booking;
 import com.stayz.entity.Review;
 import com.stayz.entity.User;
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.NotificationType;
 import com.stayz.enums.Role;
 import com.stayz.exception.ApiException;
 import com.stayz.exception.BadRequestException;
@@ -30,6 +31,7 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // ──────────────────────── CREATE ACCOMMODATION REVIEW (GUEST) ────────────────────────
 
@@ -55,6 +57,14 @@ public class ReviewService {
         review.setComment(request.getComment() != null ? request.getComment().trim() : null);
 
         Review saved = reviewRepository.save(review);
+
+        notificationService.createNotification(
+                booking.getAccommodation().getHost(),
+                NotificationType.NEW_REVIEW,
+                booking.getGuest().getFirstName() + " left a " + request.getRating() + "-star review for '" + booking.getAccommodation().getTitle() + "'.",
+                "/accommodations/" + booking.getAccommodation().getId()
+        );
+
         return toAccommodationReviewResponse(saved);
     }
 
@@ -80,6 +90,13 @@ public class ReviewService {
         review.setGuestComment(request.getGuestComment() != null ? request.getGuestComment().trim() : null);
 
         reviewRepository.save(review);
+
+        notificationService.createNotification(
+                booking.getGuest(),
+                NotificationType.NEW_REVIEW,
+                "Your host evaluated your stay at '" + booking.getAccommodation().getTitle() + "' (" + request.getGuestRating() + "/5 stars).",
+                "/profile"
+        );
     }
 
     // ──────────────────────── READ ACCOMMODATION REVIEWS ────────────────────────

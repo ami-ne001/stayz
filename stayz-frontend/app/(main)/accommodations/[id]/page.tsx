@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks';
 import { useWishlist } from '@/components/wishlist/wishlist-context';
 import { getErrorMessage } from '@/lib/api/client';
 import { DateRangeCalendar } from '@/components/accommodation/date-range-calendar';
+import { ReviewsSection } from '@/components/property/reviews-section';
 import type { AccommodationCalendarResponse } from '@/types';
 
 const FALLBACK_IMG =
@@ -544,6 +545,9 @@ export default function AccommodationDetailPage({
           />
         </div>
       </div>
+
+      {/* ── Guest Reviews Section ── */}
+      <ReviewsSection accommodationId={acc.id} />
     </div>
   );
 }

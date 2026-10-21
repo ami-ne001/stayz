@@ -143,6 +143,11 @@ export default function EditListingPage() {
       };
 
       const updated = await accommodationsApi.update(accommodationId, payload);
+      try {
+        await photosApi.sync(accommodationId, photoUrls);
+      } catch (err) {
+        console.error('Failed to sync photos:', err);
+      }
       return updated;
     },
     onSuccess: () => {
