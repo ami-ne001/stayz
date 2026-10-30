@@ -28,10 +28,10 @@ export const authApi = {
   },
 
   verifyResetToken: async (token: string): Promise<boolean> => {
-    const response = await apiClient.get<boolean>('/auth/verify-reset-token', {
+    const response = await apiClient.get<{ valid: boolean }>('/auth/verify-reset-token', {
       params: { token },
     });
-    return response.data;
+    return Boolean(response.data?.valid);
   },
 
   resetPassword: async (data: ResetPasswordRequest): Promise<void> => {
