@@ -6,3 +6,10 @@ node_modules/
 shelf/
 uploads/
 stayz-backend/uploads/
+
+# Local Secrets
+application-secrets.properties
+application-local.properties
+*.secrets.properties
+.env
+.env.*

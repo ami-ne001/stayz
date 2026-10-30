@@ -27,7 +27,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private static final long RESET_TOKEN_VALIDITY_MINUTES = 60;
+    private static final long RESET_TOKEN_VALIDITY_MINUTES = 15;
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
