@@ -3,6 +3,8 @@ import {
   AuthResponse,
   LoginRequest,
   RegisterRequest,
+  RegisterResponse,
+  VerifyEmailRequest,
   UpdateProfileRequest,
   User,
   ResetPasswordRequest,
@@ -14,9 +16,18 @@ export const authApi = {
     return response.data;
   },
 
-  register: async (data: RegisterRequest): Promise<AuthResponse> => {
-    const response = await apiClient.post<AuthResponse>('/auth/register', data);
+  register: async (data: RegisterRequest): Promise<RegisterResponse> => {
+    const response = await apiClient.post<RegisterResponse>('/auth/register', data);
     return response.data;
+  },
+
+  verifyEmail: async (data: VerifyEmailRequest): Promise<AuthResponse> => {
+    const response = await apiClient.post<AuthResponse>('/auth/verify-email', data);
+    return response.data;
+  },
+
+  resendCode: async (email: string): Promise<void> => {
+    await apiClient.post('/auth/resend-code', { email });
   },
 
   logout: async (): Promise<void> => {

@@ -2,12 +2,15 @@ package com.stayz.controller;
 
 import com.stayz.dto.request.*;
 import com.stayz.dto.response.AuthResponse;
+import com.stayz.dto.response.RegisterResponse;
 import com.stayz.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -17,8 +20,19 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        return ResponseEntity.ok(authService.verifyEmail(request));
+    }
+
+    @PostMapping("/resend-code")
+    public ResponseEntity<Map<String, String>> resendVerificationCode(@Valid @RequestBody ResendCodeRequest request) {
+        authService.resendVerificationCode(request);
+        return ResponseEntity.ok(Map.of("message", "A new verification code has been sent."));
     }
 
     @PostMapping("/login")
@@ -39,14 +53,14 @@ public class AuthController {
     }
 
     @GetMapping("/verify-reset-token")
-    public ResponseEntity<java.util.Map<String, Boolean>> verifyResetToken(@RequestParam String token) {
+    public ResponseEntity<Map<String, Boolean>> verifyResetToken(@RequestParam String token) {
         boolean valid = authService.isResetTokenValid(token);
-        return ResponseEntity.ok(java.util.Map.of("valid", valid));
+        return ResponseEntity.ok(Map.of("valid", valid));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<java.util.Map<String, String>> logout() {
+    public ResponseEntity<Map<String, String>> logout() {
         SecurityContextHolder.clearContext();
-        return ResponseEntity.ok(java.util.Map.of("message", "Logged out successfully"));
+        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
     }
 }

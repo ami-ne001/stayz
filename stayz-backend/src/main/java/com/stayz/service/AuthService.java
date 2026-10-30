@@ -2,12 +2,16 @@ package com.stayz.service;
 
 import com.stayz.dto.request.*;
 import com.stayz.dto.response.AuthResponse;
+import com.stayz.dto.response.RegisterResponse;
 import com.stayz.dto.response.UserResponse;
+import com.stayz.entity.EmailVerificationCode;
 import com.stayz.entity.PasswordResetToken;
 import com.stayz.entity.User;
+import com.stayz.enums.AccountStatus;
 import com.stayz.enums.Role;
 import com.stayz.exception.BadRequestException;
 import com.stayz.exception.ResourceNotFoundException;
+import com.stayz.repository.EmailVerificationCodeRepository;
 import com.stayz.repository.PasswordResetTokenRepository;
 import com.stayz.repository.UserRepository;
 import com.stayz.security.JwtService;
@@ -15,12 +19,15 @@ import com.stayz.security.SecurityUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -28,35 +35,106 @@ import java.util.UUID;
 public class AuthService {
 
     private static final long RESET_TOKEN_VALIDITY_MINUTES = 15;
+    private static final long VERIFICATION_CODE_VALIDITY_MINUTES = 15;
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailVerificationCodeRepository emailVerificationCodeRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final EmailService emailService;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new BadRequestException("Email already in use");
-        }
-
+    public RegisterResponse register(RegisterRequest request) {
         validatePassword(request.getPassword());
 
-        User user = User.builder()
-                .firstName(request.getFirstName())
-                .lastName(request.getLastName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .phone(request.getPhone())
-                .role(request.isHost() ? Role.HOST : Role.GUEST)
-                .build();
+        Optional<User> existingUserOpt = userRepository.findByEmail(request.getEmail());
+        User user;
+        if (existingUserOpt.isPresent()) {
+            user = existingUserOpt.get();
+            if (user.getAccountStatus() == AccountStatus.ACTIVE) {
+                throw new BadRequestException("Email already in use");
+            }
+            user.setFirstName(request.getFirstName());
+            user.setLastName(request.getLastName());
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+            user.setPhone(request.getPhone());
+            user.setRole(request.isHost() ? Role.HOST : Role.GUEST);
+            user = userRepository.save(user);
+        } else {
+            user = User.builder()
+                    .firstName(request.getFirstName())
+                    .lastName(request.getLastName())
+                    .email(request.getEmail())
+                    .password(passwordEncoder.encode(request.getPassword()))
+                    .phone(request.getPhone())
+                    .role(request.isHost() ? Role.HOST : Role.GUEST)
+                    .accountStatus(AccountStatus.PENDING_VERIFICATION)
+                    .build();
+            user = userRepository.save(user);
+        }
 
-        user = userRepository.save(user);
+        issueAndSendVerificationCode(user);
+
+        return RegisterResponse.builder()
+                .email(user.getEmail())
+                .message("Verification code sent to your email")
+                .build();
+    }
+
+    @Transactional
+    public AuthResponse verifyEmail(VerifyEmailRequest request) {
+        EmailVerificationCode verificationCode = emailVerificationCodeRepository
+                .findTopByEmailAndCodeAndUsedFalseOrderByExpiryDateDesc(request.getEmail(), request.getCode())
+                .orElseThrow(() -> new BadRequestException("Invalid or expired verification code"));
+
+        if (verificationCode.getExpiryDate().isBefore(LocalDateTime.now())) {
+            throw new BadRequestException("Verification code has expired. Please request a new one.");
+        }
+
+        User user = verificationCode.getUser();
+        user.setAccountStatus(AccountStatus.ACTIVE);
+        userRepository.save(user);
+
+        verificationCode.setUsed(true);
+        emailVerificationCodeRepository.save(verificationCode);
 
         String token = jwtService.generateToken(new SecurityUser(user));
         return new AuthResponse(token, toResponse(user));
+    }
+
+    @Transactional
+    public void resendVerificationCode(ResendCodeRequest request) {
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new BadRequestException("No account found with this email"));
+
+        if (user.getAccountStatus() == AccountStatus.ACTIVE) {
+            throw new BadRequestException("Email is already verified. Please sign in.");
+        }
+
+        issueAndSendVerificationCode(user);
+    }
+
+    private void issueAndSendVerificationCode(User user) {
+        emailVerificationCodeRepository.findByUserAndUsedFalse(user).forEach(existing -> {
+            existing.setUsed(true);
+            emailVerificationCodeRepository.save(existing);
+        });
+
+        String code = String.format("%06d", secureRandom.nextInt(1_000_000));
+
+        EmailVerificationCode verificationCode = EmailVerificationCode.builder()
+                .user(user)
+                .email(user.getEmail())
+                .code(code)
+                .expiryDate(LocalDateTime.now().plusMinutes(VERIFICATION_CODE_VALIDITY_MINUTES))
+                .used(false)
+                .build();
+        emailVerificationCodeRepository.save(verificationCode);
+
+        emailService.sendVerificationCodeEmail(user.getEmail(), code);
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -64,6 +142,8 @@ public class AuthService {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
             );
+        } catch (DisabledException e) {
+            throw new BadRequestException("Your email is not verified yet. Please check your inbox for your 6-digit verification code.");
         } catch (BadCredentialsException e) {
             throw new BadRequestException("Invalid email or password");
         }

@@ -13,6 +13,7 @@ import type {
   LoginRequest,
   RegisterRequest,
   UpdateProfileRequest,
+  VerifyEmailRequest,
 } from '@/types/auth';
 
 // ─── useAuth ─────────────────────────────────────────────────────────────────
@@ -20,7 +21,7 @@ import type {
 // Centralises all auth logic so components never import the store directly.
 // Returns:
 //   - stable state slices  (user, isAuthenticated, isHydrated, role)
-//   - async mutations      (login, register, logout, updateProfile)
+//   - async mutations      (login, register, verifyEmail, resendCode, logout, updateProfile)
 //   - per-mutation loading/error state
 
 export function useAuth() {
@@ -67,12 +68,29 @@ export function useAuth() {
   const register = useCallback(
     (data: RegisterRequest) =>
       wrap(async () => {
-        const res = await authApi.register(data);
+        return await authApi.register(data);
+      }),
+    [wrap]
+  );
+
+  const verifyEmail = useCallback(
+    (data: VerifyEmailRequest) =>
+      wrap(async () => {
+        const res = await authApi.verifyEmail(data);
         queryClient.clear();
         setAuth(res.user, res.token);
         return res;
       }),
     [wrap, setAuth, queryClient]
+  );
+
+  const resendCode = useCallback(
+    (email: string) =>
+      wrap(async () => {
+        await authApi.resendCode(email);
+        return true;
+      }),
+    [wrap]
   );
 
   const logout = useCallback(
@@ -129,6 +147,8 @@ export function useAuth() {
     // async mutations
     login,
     register,
+    verifyEmail,
+    resendCode,
     logout,
     updateProfile,
     becomeHost,

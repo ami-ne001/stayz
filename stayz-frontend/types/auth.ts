@@ -1,5 +1,5 @@
 export type Role = 'GUEST' | 'HOST' | 'ADMIN';
-export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
+export type AccountStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
 
 export interface User {
   id: number;
@@ -29,6 +29,20 @@ export interface RegisterRequest {
   password: string;
   phone?: string;
   host?: boolean;
+}
+
+export interface RegisterResponse {
+  email: string;
+  message: string;
+}
+
+export interface VerifyEmailRequest {
+  email: string;
+  code: string;
+}
+
+export interface ResendCodeRequest {
+  email: string;
 }
 
 export interface UpdateProfileRequest {
