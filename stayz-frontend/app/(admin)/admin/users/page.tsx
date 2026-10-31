@@ -10,7 +10,6 @@ import {
   UserCheck,
   UserX,
   Archive,
-  Trash2,
   MoreHorizontal,
   Mail,
   Phone,
@@ -142,19 +141,6 @@ export default function AdminUsersPage() {
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => adminApi.deleteUser(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success('User deleted successfully');
-      setDialog(null);
-    },
-    onError: () => {
-      toast.error('Failed to delete user');
-      setDialog(null);
-    },
-  });
-
   // ── Action helpers ────────────────────────────────────────────
   const confirmStatusChange = (user: AdminUser, newStatus: string) => {
     const actionLabels: Record<string, string> = {
@@ -170,16 +156,6 @@ export default function AdminUsersPage() {
       confirmLabel: actionLabels[newStatus],
       destructive: newStatus === 'SUSPENDED' || newStatus === 'ARCHIVED',
       onConfirm: () => statusMutation.mutate({ id: user.id, status: newStatus }),
-    });
-  };
-
-  const confirmDelete = (user: AdminUser) => {
-    setDialog({
-      title: `Delete ${user.firstName} ${user.lastName}?`,
-      description: 'This action cannot be undone. The user and all associated data will be permanently deleted.',
-      confirmLabel: 'Delete',
-      destructive: true,
-      onConfirm: () => deleteMutation.mutate(user.id),
     });
   };
 
@@ -341,13 +317,7 @@ export default function AdminUsersPage() {
                               <Archive size={16} />
                             </button>
                           )}
-                          <button
-                            onClick={() => confirmDelete(user)}
-                            title="Delete"
-                            className="p-1.5 rounded-lg hover:bg-red-50 text-[#999] hover:text-red-600 transition-colors"
-                          >
-                            <Trash2 size={16} />
-                          </button>
+
                         </div>
                       )}
                     </td>
@@ -414,3 +384,4 @@ export default function AdminUsersPage() {
     </div>
   );
 }
+

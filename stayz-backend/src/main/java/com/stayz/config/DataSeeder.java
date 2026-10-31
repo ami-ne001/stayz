@@ -32,7 +32,7 @@ public class DataSeeder implements CommandLineRunner {
         }
 
         User admin = User.builder()
-                .firstName("Admin")
+                .firstName("Administrator")
                 .lastName("Stayz")
                 .email(adminEmail)
                 .password(passwordEncoder.encode("admin123"))
