@@ -8,3 +8,4 @@ export * from './availabilities';
 export * from './wishlists';
 export * from './reviews';
 export * from './notifications';
+export * from './admin';

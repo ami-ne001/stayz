@@ -1,10 +1,12 @@
 package com.stayz.repository;
 
 import com.stayz.entity.Booking;
+import com.stayz.enums.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -15,6 +17,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByAccommodationHostIdOrderByCreationDateDesc(Long hostId);
 
     List<Booking> findByAccommodationIdOrderByCheckInDateDesc(Long accommodationId);
+
+    long countByStatus(BookingStatus status);
+
+    @Query("SELECT COALESCE(SUM(b.totalPrice), 0) FROM Booking b WHERE b.status = com.stayz.enums.BookingStatus.CONFIRMED")
+    BigDecimal sumConfirmedRevenue();
 
     /**
      * Checks if a CONFIRMED booking overlaps the given date interval (checkOut exclusive).
