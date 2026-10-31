@@ -14,4 +14,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
     List<Report> findByTargetTypeAndTargetId(ReportTargetType targetType, Long targetId);
 
     List<Report> findByReporterId(Long reporterId);
+
+    long countByStatus(ReportStatus status);
+
+    List<Report> findAllByOrderByCreationDateDesc();
 }

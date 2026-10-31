@@ -69,7 +69,7 @@ export default function LoginPage() {
     const result = await login(data);
     if (result) {
       toast.success(`Welcome back, ${result.user.firstName}!`);
-      router.push('/');
+      router.push(result.user.role === 'ADMIN' ? '/admin' : '/');
     }
   };
 

@@ -16,6 +16,8 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, Lo
 
     List<Accommodation> findByPublicationStatus(PublicationStatus status);
 
+    long countByPublicationStatus(PublicationStatus status);
+
     @Query("""
             SELECT a FROM Accommodation a
             WHERE a.publicationStatus = com.stayz.enums.PublicationStatus.PUBLISHED

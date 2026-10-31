@@ -1,0 +1,121 @@
+package com.stayz.controller;
+
+import com.stayz.dto.request.AdminStatusRequest;
+import com.stayz.dto.response.AdminStatsResponse;
+import com.stayz.dto.response.ReportResponse;
+import com.stayz.dto.response.UserResponse;
+import com.stayz.enums.AccountStatus;
+import com.stayz.enums.ReportStatus;
+import com.stayz.enums.Role;
+import com.stayz.service.AdminService;
+import com.stayz.service.ReportService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+public class AdminController {
+
+    private final AdminService adminService;
+    private final ReportService reportService;
+
+    // ══════════════════════════════════════════════════════════════
+    //  STATS
+    // ══════════════════════════════════════════════════════════════
+
+    @GetMapping("/stats")
+    public ResponseEntity<AdminStatsResponse> getStats() {
+        return ResponseEntity.ok(adminService.getStats());
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  USER MANAGEMENT
+    // ══════════════════════════════════════════════════════════════
+
+    @GetMapping("/users")
+    public ResponseEntity<Page<UserResponse>> getUsers(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) AccountStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100));
+        return ResponseEntity.ok(adminService.getUsers(search, role, status, pageable));
+    }
+
+    @GetMapping("/users/{id}")
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.getUserById(id));
+    }
+
+    @PutMapping("/users/{id}/status")
+    public ResponseEntity<UserResponse> updateUserStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminStatusRequest request) {
+        return ResponseEntity.ok(adminService.updateUserStatus(id, request.getStatus()));
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        adminService.deleteUser(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  REPORT MODERATION
+    // ══════════════════════════════════════════════════════════════
+
+    @GetMapping("/reports")
+    public ResponseEntity<List<ReportResponse>> getReports(
+            @RequestParam(required = false) ReportStatus status) {
+        if (status != null) {
+            return ResponseEntity.ok(reportService.getByStatus(status));
+        }
+        return ResponseEntity.ok(reportService.getAll());
+    }
+
+    @PutMapping("/reports/{id}/resolve")
+    public ResponseEntity<ReportResponse> resolveReport(@PathVariable Long id) {
+        return ResponseEntity.ok(reportService.resolve(id));
+    }
+
+    @PutMapping("/reports/{id}/dismiss")
+    public ResponseEntity<ReportResponse> dismissReport(@PathVariable Long id) {
+        return ResponseEntity.ok(reportService.dismiss(id));
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  ACCOMMODATION MODERATION
+    // ══════════════════════════════════════════════════════════════
+
+    @PutMapping("/accommodations/{id}/suspend")
+    public ResponseEntity<Void> suspendAccommodation(@PathVariable Long id) {
+        adminService.suspendAccommodation(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/accommodations/{id}/restore")
+    public ResponseEntity<Void> restoreAccommodation(@PathVariable Long id) {
+        adminService.restoreAccommodation(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  REVIEW MODERATION
+    // ══════════════════════════════════════════════════════════════
+
+    @DeleteMapping("/reviews/{id}")
+    public ResponseEntity<Void> deleteReview(@PathVariable Long id) {
+        adminService.deleteReview(id);
+        return ResponseEntity.noContent().build();
+    }
+}
+
