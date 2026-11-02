@@ -44,6 +44,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.push('/login');
   };
 
+  const adminDisplayName =
+    user?.role === 'ADMIN'
+      ? 'Admin'
+      : user?.firstName === 'System'
+      ? 'Admin'
+      : `${user?.firstName} ${user?.lastName}`;
+
   return (
     <div className="min-h-screen flex bg-[#FAFAF9]">
       {/* ── Sidebar ──────────────────────────────────────────────── */}
@@ -92,11 +99,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="border-t border-[#E8E4DE] p-4">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-9 h-9 rounded-full bg-[#6E1E2A] flex items-center justify-center text-white text-[12px] font-bold">
-              {user?.firstName?.[0]}{user?.lastName?.[0]}
+              {user?.role === 'ADMIN' ? 'A' : `${user?.firstName?.[0] || 'U'}`}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[13px] font-semibold text-[#1E1E1E] truncate">
-                {user?.firstName} {user?.lastName}
+                {adminDisplayName}
               </p>
               <p className="text-[11px] text-[#999] truncate">{user?.email}</p>
             </div>
@@ -118,4 +125,3 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     </div>
   );
 }
-

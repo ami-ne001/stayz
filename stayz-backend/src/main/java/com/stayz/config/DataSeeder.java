@@ -26,23 +26,26 @@ public class DataSeeder implements CommandLineRunner {
     private void seedAdminAccount() {
         String adminEmail = "admin@stayz.com";
 
-        if (userRepository.existsByEmail(adminEmail)) {
-            log.info("Admin account already exists: {}", adminEmail);
-            return;
-        }
+        userRepository.findByEmail(adminEmail).ifPresentOrElse(existingAdmin -> {
+            if (!"Admin".equals(existingAdmin.getFirstName())) {
+                existingAdmin.setFirstName("Admin");
+                existingAdmin.setLastName("Stayz");
+                userRepository.save(existingAdmin);
+                log.info("Updated existing admin account firstName to Admin");
+            }
+        }, () -> {
+            User admin = User.builder()
+                    .firstName("Admin")
+                    .lastName("Stayz")
+                    .email(adminEmail)
+                    .password(passwordEncoder.encode("admin123"))
+                    .phone(null)
+                    .role(Role.ADMIN)
+                    .accountStatus(AccountStatus.ACTIVE)
+                    .build();
 
-        User admin = User.builder()
-                .firstName("Administrator")
-                .lastName("Stayz")
-                .email(adminEmail)
-                .password(passwordEncoder.encode("admin123"))
-                .phone(null)
-                .role(Role.ADMIN)
-                .accountStatus(AccountStatus.ACTIVE)
-                .build();
-
-        userRepository.save(admin);
-        log.info("Created default admin account: {} / admin123", adminEmail);
+            userRepository.save(admin);
+            log.info("Created default admin account: {} / admin123", adminEmail);
+        });
     }
 }
-

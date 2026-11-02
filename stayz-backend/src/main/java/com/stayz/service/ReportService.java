@@ -31,8 +31,15 @@ public class ReportService {
 
     @Transactional
     public ReportResponse create(ReportRequest request, User reporter) {
-        // Validate the target exists
-        validateTarget(request.getTargetType(), request.getTargetId());
+        // Validate target existence & ownership
+        validateTargetAndOwnership(request.getTargetType(), request.getTargetId(), reporter.getId());
+
+        // Check if this user already has an OPEN report on this target
+        if (reportRepository.existsByReporterIdAndTargetTypeAndTargetIdAndStatus(
+                reporter.getId(), request.getTargetType(), request.getTargetId(), ReportStatus.OPEN)) {
+            throw new BadRequestException("You have already submitted a pending report for this "
+                    + request.getTargetType().name().toLowerCase() + ".");
+        }
 
         Report report = Report.builder()
                 .reporter(reporter)
@@ -43,6 +50,16 @@ public class ReportService {
                 .build();
 
         return toResponse(reportRepository.save(report));
+    }
+
+    // ── USER: Get current user's reports ────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<ReportResponse> getMyReports(User reporter) {
+        return reportRepository.findByReporterId(reporter.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     // ── ADMIN: Get all reports ──────────────────────────────────
@@ -100,34 +117,28 @@ public class ReportService {
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + id));
     }
 
-    private void validateTarget(ReportTargetType type, Long targetId) {
+    private void validateTargetAndOwnership(ReportTargetType type, Long targetId, Long reporterId) {
         switch (type) {
             case ACCOMMODATION -> {
-                if (!accommodationRepository.existsById(targetId)) {
-                    throw new ResourceNotFoundException("Accommodation not found: " + targetId);
+                Accommodation acc = accommodationRepository.findById(targetId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Accommodation not found: " + targetId));
+                if (acc.getHost() != null && acc.getHost().getId().equals(reporterId)) {
+                    throw new BadRequestException("You cannot report your own accommodation.");
                 }
             }
             case REVIEW -> {
-                if (!reviewRepository.existsById(targetId)) {
-                    throw new ResourceNotFoundException("Review not found: " + targetId);
+                Review rev = reviewRepository.findById(targetId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Review not found: " + targetId));
+                if (rev.getBooking() != null && rev.getBooking().getGuest() != null
+                        && rev.getBooking().getGuest().getId().equals(reporterId)) {
+                    throw new BadRequestException("You cannot report your own review.");
                 }
             }
         }
     }
 
-    private String resolveTargetTitle(ReportTargetType type, Long targetId) {
-        return switch (type) {
-            case ACCOMMODATION -> accommodationRepository.findById(targetId)
-                    .map(Accommodation::getTitle)
-                    .orElse("Deleted accommodation #" + targetId);
-            case REVIEW -> reviewRepository.findById(targetId)
-                    .map(r -> "Review #" + r.getId() + " on booking #" + r.getBooking().getId())
-                    .orElse("Deleted review #" + targetId);
-        };
-    }
-
     private ReportResponse toResponse(Report r) {
-        return ReportResponse.builder()
+        ReportResponse.ReportResponseBuilder builder = ReportResponse.builder()
                 .id(r.getId())
                 .reporterId(r.getReporter().getId())
                 .reporterFirstName(r.getReporter().getFirstName())
@@ -135,11 +146,44 @@ public class ReportService {
                 .reporterEmail(r.getReporter().getEmail())
                 .targetType(r.getTargetType())
                 .targetId(r.getTargetId())
-                .targetTitle(resolveTargetTitle(r.getTargetType(), r.getTargetId()))
                 .reason(r.getReason())
                 .status(r.getStatus())
-                .creationDate(r.getCreationDate())
-                .build();
+                .creationDate(r.getCreationDate());
+
+        if (r.getTargetType() == ReportTargetType.ACCOMMODATION) {
+            accommodationRepository.findById(r.getTargetId()).ifPresentOrElse(acc -> {
+                builder.targetTitle(acc.getTitle());
+                if (acc.getHost() != null) {
+                    builder.targetAuthor(acc.getHost().getFirstName() + " " + acc.getHost().getLastName()
+                            + " (" + acc.getHost().getEmail() + ")");
+                }
+                builder.targetSubtitle(acc.getCity() + ", " + acc.getCountry() + " • $" + acc.getPricePerNight() + "/night");
+                builder.targetContent(acc.getDescription());
+            }, () -> {
+                builder.targetTitle("Deleted Accommodation #" + r.getTargetId());
+            });
+        } else if (r.getTargetType() == ReportTargetType.REVIEW) {
+            reviewRepository.findById(r.getTargetId()).ifPresentOrElse(rev -> {
+                String accTitle = (rev.getBooking() != null && rev.getBooking().getAccommodation() != null)
+                        ? rev.getBooking().getAccommodation().getTitle()
+                        : "Property";
+
+                String authorName = (rev.getBooking() != null && rev.getBooking().getGuest() != null)
+                        ? rev.getBooking().getGuest().getFirstName() + " " + rev.getBooking().getGuest().getLastName()
+                        : "Guest";
+
+                builder.targetTitle("Review on \"" + accTitle + "\"");
+                builder.targetSubtitle("Listing: " + accTitle);
+                builder.targetAuthor(authorName);
+                builder.targetRating(rev.getRating());
+                builder.targetContent(rev.getComment() != null && !rev.getComment().isBlank()
+                        ? rev.getComment()
+                        : "(No text comment provided, rating only)");
+            }, () -> {
+                builder.targetTitle("Deleted Review #" + r.getTargetId());
+            });
+        }
+
+        return builder.build();
     }
 }
-
