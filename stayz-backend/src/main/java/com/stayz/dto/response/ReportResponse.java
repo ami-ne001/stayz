@@ -27,10 +27,13 @@ public class ReportResponse {
     private ReportTargetType targetType;
     private Long targetId;
     private String targetTitle;
+    private String targetAuthor;
+    private String targetSubtitle;
+    private String targetContent;
+    private Integer targetRating;
 
     // Report details
     private String reason;
     private ReportStatus status;
     private LocalDateTime creationDate;
 }
-

@@ -44,7 +44,7 @@ function AuthLogo() {
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function LoginPage() {
   const router = useRouter();
-  const { login, isAuthenticated, isLoading, error, clearError } = useAuth();
+  const { login, isAuthenticated, isAdmin, isLoading, error, clearError } = useAuth();
 
   const {
     register,
@@ -52,10 +52,12 @@ export default function LoginPage() {
     formState: { errors },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  // Redirect if already logged in
+  // Redirect if already logged in (send admin to /admin, others to /)
   useEffect(() => {
-    if (isAuthenticated) router.replace('/');
-  }, [isAuthenticated, router]);
+    if (isAuthenticated) {
+      router.replace(isAdmin ? '/admin' : '/');
+    }
+  }, [isAuthenticated, isAdmin, router]);
 
   // Show server error as toast
   useEffect(() => {
@@ -68,7 +70,14 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginRequest) => {
     const result = await login(data);
     if (result) {
-      toast.success(`Welcome back, ${result.user.firstName}!`);
+      const displayName =
+        result.user.role === 'ADMIN'
+          ? 'Admin'
+          : result.user.firstName === 'System'
+          ? 'Admin'
+          : result.user.firstName;
+
+      toast.success(`Welcome back, ${displayName}!`);
       router.push(result.user.role === 'ADMIN' ? '/admin' : '/');
     }
   };

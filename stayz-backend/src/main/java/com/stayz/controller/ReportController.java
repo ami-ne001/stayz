@@ -11,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/reports")
 @RequiredArgsConstructor
@@ -25,5 +27,10 @@ public class ReportController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reportService.create(request, principal.getUser()));
     }
-}
 
+    @GetMapping("/my-reports")
+    public ResponseEntity<List<ReportResponse>> getMyReports(
+            @AuthenticationPrincipal SecurityUser principal) {
+        return ResponseEntity.ok(reportService.getMyReports(principal.getUser()));
+    }
+}

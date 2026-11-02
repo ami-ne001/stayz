@@ -4,7 +4,7 @@ import { useState, use, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, X, Calendar as CalendarIcon
+  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, X, Calendar as CalendarIcon, Flag
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { accommodationsApi, bookingsApi } from '@/lib/api';
@@ -13,6 +13,7 @@ import { useWishlist } from '@/components/wishlist/wishlist-context';
 import { getErrorMessage } from '@/lib/api/client';
 import { DateRangeCalendar } from '@/components/accommodation/date-range-calendar';
 import { ReviewsSection } from '@/components/property/reviews-section';
+import { ReportModal } from '@/components/report/report-modal';
 import type { AccommodationCalendarResponse } from '@/types';
 
 const FALLBACK_IMG =
@@ -348,6 +349,7 @@ export default function AccommodationDetailPage({
   const [galleryIdx, setGalleryIdx] = useState(0);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const { isSaved, openWishlistModal } = useWishlist();
 
   const { data: acc, isLoading, error } = useQuery({
@@ -402,16 +404,26 @@ export default function AccommodationDetailPage({
         >
           {acc.title}
         </h1>
-        <button
-          onClick={() => openWishlistModal(acc.id)}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-semibold text-[#1E1E1E] transition-colors flex-shrink-0"
-        >
-          <Heart
-            size={16}
-            className={saved ? 'fill-[#E11D48] text-[#E11D48]' : 'text-[#555]'}
-          />
-          <span>{saved ? 'Saved' : 'Save'}</span>
-        </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button
+            onClick={() => setIsReportOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-medium text-[#777] hover:text-[#6E1E2A] transition-colors"
+            title="Report this listing"
+          >
+            <Flag size={15} />
+            <span className="hidden sm:inline">Report</span>
+          </button>
+          <button
+            onClick={() => openWishlistModal(acc.id)}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-semibold text-[#1E1E1E] transition-colors"
+          >
+            <Heart
+              size={16}
+              className={saved ? 'fill-[#E11D48] text-[#E11D48]' : 'text-[#555]'}
+            />
+            <span>{saved ? 'Saved' : 'Save'}</span>
+          </button>
+        </div>
       </div>
       <div className="flex items-center gap-4 text-[13px] text-[#777] mb-6 flex-wrap">
         {acc.averageRating != null && (
@@ -548,6 +560,13 @@ export default function AccommodationDetailPage({
 
       {/* ── Guest Reviews Section ── */}
       <ReviewsSection accommodationId={acc.id} />
+      <ReportModal
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        targetType="ACCOMMODATION"
+        targetId={acc.id}
+        targetTitle={acc.title}
+      />
     </div>
   );
 }

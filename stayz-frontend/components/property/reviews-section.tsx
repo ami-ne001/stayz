@@ -1,14 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { reviewsApi } from '@/lib/api';
-import { Star, MessageSquare, AlertCircle } from 'lucide-react';
+import { Star, MessageSquare, AlertCircle, Flag } from 'lucide-react';
+import { ReportModal } from '@/components/report/report-modal';
 
 interface ReviewsSectionProps {
   accommodationId: number;
 }
 
 export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
+  const [reportingReview, setReportingReview] = useState<{ id: number; title: string } | null>(null);
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ['accommodation-reviews', accommodationId],
     queryFn: () => reviewsApi.getAccommodationReviews(accommodationId),
@@ -104,22 +108,31 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
               return (
                 <div
                   key={r.id}
-                  className="bg-white border border-[#E8E4DE] rounded-2xl p-5 shadow-xs flex flex-col justify-between"
+                  className="bg-white border border-[#E8E4DE] rounded-2xl p-5 shadow-xs flex flex-col justify-between group"
                 >
                   <div>
-                    {/* Guest identity & rating */}
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-full bg-[#6E1E2A]/10 text-[#6E1E2A] font-bold text-[13px] flex items-center justify-center flex-shrink-0">
-                        {initials}
+                    {/* Guest identity, rating & report button */}
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#6E1E2A]/10 text-[#6E1E2A] font-bold text-[13px] flex items-center justify-center flex-shrink-0">
+                          {initials}
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-[14px] text-[#1E1E1E] leading-tight">
+                            {r.guestName}
+                          </h4>
+                          <span className="text-[11px] text-[#999] block mt-0.5">
+                            {formatDate(r.creationDate)}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <h4 className="font-bold text-[14px] text-[#1E1E1E] leading-tight">
-                          {r.guestName}
-                        </h4>
-                        <span className="text-[11px] text-[#999] block mt-0.5">
-                          {formatDate(r.creationDate)}
-                        </span>
-                      </div>
+                      <button
+                        onClick={() => setReportingReview({ id: r.id, title: `Review by ${r.guestName}` })}
+                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-[#aaa] hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+                        title="Report this review"
+                      >
+                        <Flag size={13} />
+                      </button>
                     </div>
 
                     {/* Star score */}
@@ -153,6 +166,17 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
             })}
           </div>
         </div>
+      )}
+
+      {/* Review Report Modal */}
+      {reportingReview && (
+        <ReportModal
+          isOpen={!!reportingReview}
+          onClose={() => setReportingReview(null)}
+          targetType="REVIEW"
+          targetId={reportingReview.id}
+          targetTitle={reportingReview.title}
+        />
       )}
     </div>
   );

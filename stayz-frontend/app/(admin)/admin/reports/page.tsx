@@ -12,6 +12,8 @@ import {
   Clock,
   AlertCircle,
   User,
+  MessageSquare,
+  Trash2,
 } from 'lucide-react';
 import { adminApi, type AdminReport } from '@/lib/api';
 
@@ -24,14 +26,14 @@ const tabs = [
 ];
 
 const statusStyles: Record<string, { bg: string; text: string; icon: React.ElementType }> = {
-  OPEN:     { bg: 'bg-amber-50',   text: 'text-amber-700',   icon: Clock },
-  RESOLVED: { bg: 'bg-emerald-50', text: 'text-emerald-700', icon: CheckCircle2 },
-  DISMISSED:{ bg: 'bg-gray-100',   text: 'text-gray-500',    icon: XCircle },
+  OPEN:      { bg: 'bg-amber-50',   text: 'text-amber-700',   icon: Clock },
+  RESOLVED:  { bg: 'bg-emerald-50', text: 'text-emerald-700', icon: CheckCircle2 },
+  DISMISSED: { bg: 'bg-gray-100',   text: 'text-gray-500',    icon: XCircle },
 };
 
 const targetIcons: Record<string, React.ElementType> = {
   ACCOMMODATION: Home,
-  REVIEW: Star,
+  REVIEW: MessageSquare,
 };
 
 // ── Page ─────────────────────────────────────────────────────────────────
@@ -75,7 +77,7 @@ export default function AdminReportsPage() {
     mutationFn: (id: number) => adminApi.deleteReview(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success('Review deleted');
+      toast.success('Reported review deleted successfully');
     },
     onError: () => toast.error('Failed to delete review'),
   });
@@ -90,17 +92,17 @@ export default function AdminReportsPage() {
     });
 
   return (
-    <div className="p-8 max-w-[1200px]">
+    <div className="p-8 max-w-[1250px]">
       {/* Header */}
       <div className="mb-6">
         <h1
           className="text-[1.8rem] font-black tracking-tight text-[#1E1E1E]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Reports
+          Reports & Moderation
         </h1>
         <p className="text-[13px] text-[#999] mt-1">
-          Review and moderate user-submitted reports
+          Review community reports on accommodations and guest reviews
         </p>
       </div>
 
@@ -112,7 +114,7 @@ export default function AdminReportsPage() {
             onClick={() => setStatusFilter(tab.value)}
             className={`px-4 py-2 rounded-md text-[13px] font-medium transition-colors ${
               statusFilter === tab.value
-                ? 'bg-[#6E1E2A] text-white'
+                ? 'bg-[#6E1E2A] text-white shadow-xs'
                 : 'text-[#777] hover:bg-[#F5F3F0]'
             }`}
           >
@@ -125,7 +127,7 @@ export default function AdminReportsPage() {
       {isLoading ? (
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 skeleton-shimmer rounded-xl" />
+            <div key={i} className="h-36 skeleton-shimmer rounded-xl" />
           ))}
         </div>
       ) : !reports?.length ? (
@@ -133,7 +135,7 @@ export default function AdminReportsPage() {
           <Flag size={40} className="text-[#ddd] mx-auto mb-3" />
           <p className="text-[14px] font-semibold text-[#999]">No reports found</p>
           <p className="text-[12px] text-[#bbb] mt-1">
-            {statusFilter ? 'Try a different filter' : 'No reports have been submitted yet'}
+            {statusFilter ? 'Try a different status filter' : 'No reports have been submitted yet'}
           </p>
         </div>
       ) : (
@@ -147,85 +149,148 @@ export default function AdminReportsPage() {
             return (
               <div
                 key={report.id}
-                className="bg-white border border-[#E8E4DE] rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow"
+                className="bg-white border border-[#E8E4DE] rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow"
               >
-                <div className="flex items-start justify-between gap-4">
-                  {/* Left */}
+                <div className="flex flex-col lg:flex-row items-start justify-between gap-6">
+                  {/* Left: Target details & Reported content */}
                   <div className="flex-1 min-w-0">
-                    {/* Target */}
+                    {/* Target Header */}
                     <div className="flex items-center gap-2 mb-2">
-                      <div className="w-7 h-7 rounded-lg bg-[#F5F3F0] flex items-center justify-center">
-                        <TargetIcon size={14} className="text-[#777]" />
+                      <div className="w-8 h-8 rounded-lg bg-[#6E1E2A]/10 text-[#6E1E2A] flex items-center justify-center shrink-0">
+                        <TargetIcon size={16} />
                       </div>
-                      <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#999]">
-                          {report.targetType}
-                        </span>
-                        <p className="text-[13px] font-semibold text-[#1E1E1E]">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6E1E2A] bg-[#6E1E2A]/8 px-2 py-0.5 rounded">
+                            {report.targetType}
+                          </span>
+                          {report.targetSubtitle && (
+                            <span className="text-[12px] text-[#888] truncate">
+                              {report.targetSubtitle}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-[15px] font-bold text-[#1E1E1E] leading-snug mt-0.5">
                           {report.targetTitle}
-                        </p>
+                        </h3>
                       </div>
                     </div>
 
-                    {/* Reason */}
-                    <p className="text-[13px] text-[#555] mt-2 leading-relaxed">
-                      {report.reason}
-                    </p>
+                    {/* Author & Star score if review */}
+                    {(report.targetAuthor || report.targetRating != null) && (
+                      <div className="flex items-center gap-3 text-[12px] text-[#666] mb-3 ml-10 flex-wrap">
+                        {report.targetAuthor && (
+                          <span className="font-semibold text-[#444]">
+                            Author: {report.targetAuthor}
+                          </span>
+                        )}
+                        {report.targetRating != null && (
+                          <div className="flex items-center gap-1 text-[#E8A838]">
+                            <div className="flex items-center">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star
+                                  key={s}
+                                  size={12}
+                                  className={
+                                    s <= (report.targetRating || 0)
+                                      ? 'fill-[#E8A838] text-[#E8A838]'
+                                      : 'text-stone-300'
+                                  }
+                                />
+                              ))}
+                            </div>
+                            <span className="font-bold text-[12px] text-[#1E1E1E]">
+                              ({report.targetRating}/5)
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                    {/* Reporter */}
-                    <div className="flex items-center gap-2 mt-3 text-[11px] text-[#999]">
-                      <User size={12} />
+                    {/* Reported Content Box (The real text of the review or listing) */}
+                    {report.targetContent && (
+                      <div className="mt-2 ml-1 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE6DF]">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#888] block mb-1">
+                          {report.targetType === 'REVIEW'
+                            ? 'Reported Review Text'
+                            : 'Listing Description'}
+                        </span>
+                        <p className="text-[13px] text-[#222] italic leading-relaxed whitespace-pre-line">
+                          &ldquo;{report.targetContent}&rdquo;
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Reason given by Reporter */}
+                    <div className="mt-3 ml-1 p-3 rounded-xl bg-rose-50/70 border border-rose-200/70">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-rose-800 block mb-1">
+                        Reason for Report
+                      </span>
+                      <p className="text-[13px] text-rose-950 font-medium leading-relaxed">
+                        {report.reason}
+                      </p>
+                    </div>
+
+                    {/* Reporter info footer */}
+                    <div className="flex items-center gap-2 mt-4 ml-1 text-[11px] text-[#999] flex-wrap">
+                      <User size={13} className="text-[#aaa]" />
                       <span>
-                        Reported by <strong className="text-[#777]">{report.reporterFirstName} {report.reporterLastName}</strong>
-                        {' '}({report.reporterEmail})
+                        Flagged by{' '}
+                        <strong className="text-[#555]">
+                          {report.reporterFirstName} {report.reporterLastName}
+                        </strong>{' '}
+                        ({report.reporterEmail})
                       </span>
                       <span className="text-[#ddd]">•</span>
                       <span>{fmtDate(report.creationDate)}</span>
                     </div>
                   </div>
 
-                  {/* Right: Status + Actions */}
-                  <div className="flex flex-col items-end gap-3 shrink-0">
+                  {/* Right: Status badge & Moderation Actions */}
+                  <div className="flex lg:flex-col items-end justify-between w-full lg:w-auto shrink-0 gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-[#F0EDE9]">
                     {/* Status badge */}
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${sStyle.bg} ${sStyle.text}`}>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${sStyle.bg} ${sStyle.text}`}
+                    >
                       <StatusIcon size={12} />
                       {report.status}
                     </span>
 
                     {/* Actions for OPEN reports */}
                     {isOpen && (
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-col gap-2 w-full sm:w-auto">
                         <button
                           onClick={() => resolveMutation.mutate(report.id)}
                           disabled={resolveMutation.isPending}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50"
+                          className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50 cursor-pointer"
                         >
-                          <CheckCircle2 size={13} /> Resolve
+                          <CheckCircle2 size={14} /> Mark Resolved
                         </button>
                         <button
                           onClick={() => dismissMutation.mutate(report.id)}
                           disabled={dismissMutation.isPending}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors disabled:opacity-50"
+                          className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
                         >
-                          <XCircle size={13} /> Dismiss
+                          <XCircle size={14} /> Dismiss
                         </button>
+
                         {/* Quick action based on target type */}
                         {report.targetType === 'ACCOMMODATION' && (
                           <button
                             onClick={() => suspendAccMutation.mutate(report.targetId)}
                             disabled={suspendAccMutation.isPending}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50"
+                            className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer"
                           >
-                            <AlertCircle size={13} /> Suspend Listing
+                            <AlertCircle size={14} /> Suspend Listing
                           </button>
                         )}
                         {report.targetType === 'REVIEW' && (
                           <button
                             onClick={() => deleteReviewMutation.mutate(report.targetId)}
                             disabled={deleteReviewMutation.isPending}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50"
+                            className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer"
                           >
-                            <AlertCircle size={13} /> Delete Review
+                            <Trash2 size={14} /> Delete Review
                           </button>
                         )}
                       </div>
@@ -240,4 +305,3 @@ export default function AdminReportsPage() {
     </div>
   );
 }
-

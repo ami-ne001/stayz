@@ -54,6 +54,10 @@ export interface AdminReport {
   targetType: 'ACCOMMODATION' | 'REVIEW';
   targetId: number;
   targetTitle: string;
+  targetAuthor?: string;
+  targetSubtitle?: string;
+  targetContent?: string;
+  targetRating?: number;
   reason: string;
   status: 'OPEN' | 'RESOLVED' | 'DISMISSED';
   creationDate: string;
@@ -125,4 +129,3 @@ export const adminApi = {
     await apiClient.delete(`/admin/reviews/${id}`);
   },
 };
-
