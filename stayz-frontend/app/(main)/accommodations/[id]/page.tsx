@@ -4,7 +4,7 @@ import { useState, use, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, X, Calendar as CalendarIcon, Flag
+  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, Calendar as CalendarIcon, Flag
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { accommodationsApi, bookingsApi } from '@/lib/api';
@@ -178,7 +178,7 @@ function BookingPanel({
         checkOutDate: checkOut,
         numberOfGuests: guests,
       }),
-    onSuccess: (booking) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['accommodation-calendar', accommodation.id] });
       toast.success(
@@ -350,7 +350,9 @@ export default function AccommodationDetailPage({
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isReportHostOpen, setIsReportHostOpen] = useState(false);
   const { isSaved, openWishlistModal } = useWishlist();
+  const { user, isAuthenticated } = useAuth();
 
   const { data: acc, isLoading, error } = useQuery({
     queryKey: ['accommodation', id],
@@ -393,10 +395,11 @@ export default function AccommodationDetailPage({
 
   const photos = acc.photoUrls?.length > 0 ? acc.photoUrls : [FALLBACK_IMG];
   const saved = isSaved(acc.id);
+  const isOwner = isAuthenticated && !!acc.hostId && user?.id === acc.hostId;
 
   return (
     <div className="max-w-[1360px] mx-auto px-6 py-8">
-      {/* ── Title + Save action ── */}
+      {/* ── Title + Actions ── */}
       <div className="flex items-start justify-between gap-4 mb-2 flex-wrap sm:flex-nowrap">
         <h1
           className="text-[clamp(1.4rem,3vw,2rem)] font-black text-[#1E1E1E]"
@@ -405,17 +408,31 @@ export default function AccommodationDetailPage({
           {acc.title}
         </h1>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button
-            onClick={() => setIsReportOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-medium text-[#777] hover:text-[#6E1E2A] transition-colors"
-            title="Report this listing"
-          >
-            <Flag size={15} />
-            <span className="hidden sm:inline">Report</span>
-          </button>
+          {!isOwner && (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setIsReportOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-medium text-[#777] hover:text-[#6E1E2A] transition-colors cursor-pointer"
+                title="Report this listing"
+              >
+                <Flag size={14} />
+                <span className="hidden sm:inline">Report Listing</span>
+              </button>
+              {acc.hostId && (
+                <button
+                  onClick={() => setIsReportHostOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-medium text-[#777] hover:text-[#6E1E2A] transition-colors cursor-pointer"
+                  title="Report host profile"
+                >
+                  <Flag size={14} />
+                  <span className="hidden sm:inline">Report Host</span>
+                </button>
+              )}
+            </div>
+          )}
           <button
             onClick={() => openWishlistModal(acc.id)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-semibold text-[#1E1E1E] transition-colors"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E0DBD4] hover:bg-[#F5F4F2] text-[13px] font-semibold text-[#1E1E1E] transition-colors cursor-pointer"
           >
             <Heart
               size={16}
@@ -559,7 +576,9 @@ export default function AccommodationDetailPage({
       </div>
 
       {/* ── Guest Reviews Section ── */}
-      <ReviewsSection accommodationId={acc.id} />
+      <ReviewsSection accommodationId={acc.id} hostId={acc.hostId} />
+
+      {/* Listing Report Modal */}
       <ReportModal
         isOpen={isReportOpen}
         onClose={() => setIsReportOpen(false)}
@@ -567,6 +586,18 @@ export default function AccommodationDetailPage({
         targetId={acc.id}
         targetTitle={acc.title}
       />
+
+      {/* Host Profile Report Modal */}
+      {acc.hostId && (
+        <ReportModal
+          isOpen={isReportHostOpen}
+          onClose={() => setIsReportHostOpen(false)}
+          targetType="USER_PROFILE"
+          targetId={acc.hostId}
+          targetTitle={`Host of "${acc.title}"`}
+          userRole="HOST"
+        />
+      )}
     </div>
   );
 }

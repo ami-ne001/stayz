@@ -3,15 +3,20 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { reviewsApi } from '@/lib/api';
+import { useAuth } from '@/hooks';
 import { Star, MessageSquare, AlertCircle, Flag } from 'lucide-react';
 import { ReportModal } from '@/components/report/report-modal';
 
 interface ReviewsSectionProps {
   accommodationId: number;
+  hostId?: number;
 }
 
-export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
+export function ReviewsSection({ accommodationId, hostId }: ReviewsSectionProps) {
+  const { user, isAuthenticated } = useAuth();
   const [reportingReview, setReportingReview] = useState<{ id: number; title: string } | null>(null);
+
+  const isListingOwner = isAuthenticated && !!hostId && user?.id === hostId;
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['accommodation-reviews', accommodationId],
@@ -41,22 +46,10 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
 
   return (
     <div id="reviews-section" className="pt-8 border-t border-[#E8E4DE] mb-12">
-      {/* ── Section Header ── */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="flex items-center gap-1.5 text-[22px] font-black text-[#1E1E1E]" style={{ fontFamily: 'var(--font-display)' }}>
-          <Star size={22} className="fill-[#E8A838] text-[#E8A838]" />
-          <span>{avg != null ? avg.toFixed(2) : 'No ratings yet'}</span>
-        </div>
-        <span className="text-[#999] text-[20px]">·</span>
-        <span className="text-[16px] font-bold text-[#1E1E1E]" style={{ fontFamily: 'var(--font-display)' }}>
-          {total} {total === 1 ? 'review' : 'reviews'}
-        </span>
-      </div>
-
       {isLoading ? (
         <div className="space-y-4">
-          <div className="h-20 rounded-2xl border border-stone-200 skeleton-shimmer" />
-          <div className="h-28 rounded-2xl border border-stone-200 skeleton-shimmer" />
+          <div className="h-10 w-48 rounded-xl border border-stone-200 skeleton-shimmer" />
+          <div className="h-20 w-full rounded-2xl border border-stone-200 skeleton-shimmer" />
         </div>
       ) : isError ? (
         <div className="p-5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-[13px] flex items-center gap-2">
@@ -64,33 +57,59 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
           <span>Failed to load guest reviews.</span>
         </div>
       ) : total === 0 ? (
-        <div className="p-8 rounded-2xl bg-[#FAFAF9] border border-[#E8E4DE] text-center">
-          <MessageSquare size={32} className="mx-auto text-stone-300 mb-2" />
-          <p className="text-[14px] font-semibold text-[#1E1E1E]">No reviews yet</p>
-          <p className="text-[13px] text-[#777] mt-1">
-            Guests who complete a verified stay at this property will be able to share their experience.
+        <div className="bg-white border border-[#E8E4DE] rounded-2xl p-8 text-center">
+          <MessageSquare size={32} className="text-[#bbb] mx-auto mb-2" />
+          <p className="text-[14px] font-semibold text-[#666]">No reviews yet</p>
+          <p className="text-[12px] text-[#999] mt-0.5">
+            Be among the first guests to review this stay after your checkout!
           </p>
         </div>
       ) : (
-        <div>
-          {/* ── Rating distribution bars ── */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 mb-8 max-w-xl">
-            {[5, 4, 3, 2, 1].map((stars) => {
-              const count = starCounts[stars] || 0;
-              const pct = total > 0 ? (count / total) * 100 : 0;
-              return (
-                <div key={stars} className="flex items-center gap-3 text-[12px] text-[#555]">
-                  <span className="w-3 font-semibold">{stars}</span>
-                  <div className="flex-1 h-2 bg-[#EAE7E1] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#6E1E2A] rounded-full transition-all duration-500"
-                      style={{ width: `${pct}%` }}
-                    />
+        <div className="space-y-8">
+          {/* ── Summary Card with Border (Row 1: Average, Row 2: Breakdown) ── */}
+          <div className="bg-white border border-[#E8E4DE] rounded-2xl p-6 sm:p-7 shadow-xs space-y-5">
+            {/* ── Row 1: Average Rating ── */}
+            <div className="flex items-center gap-2.5">
+              <Star size={26} className="fill-[#E8A838] text-[#E8A838]" />
+              <span
+                className="text-[26px] font-black tracking-tight text-[#1E1E1E]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {avg != null ? avg.toFixed(2) : '5.00'}
+              </span>
+              <span className="text-[#999] text-[20px]">·</span>
+              <span
+                className="text-[17px] font-bold text-[#1E1E1E]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {total} {total === 1 ? 'review' : 'reviews'}
+              </span>
+            </div>
+
+            {/* ── Row 2: All review counts in one line (1.5x bigger bars) ── */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+              {[5, 4, 3, 2, 1].map((stars) => {
+                const count = starCounts[stars] || 0;
+                const pct = total > 0 ? (count / total) * 100 : 0;
+                return (
+                  <div
+                    key={stars}
+                    className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#FAFAF9] border border-[#E8E4DE] text-[13px]"
+                  >
+                    <span className="font-bold text-[#1E1E1E] flex items-center gap-1">
+                      {stars} <Star size={12} className="fill-[#E8A838] text-[#E8A838]" />
+                    </span>
+                    <div className="w-20 sm:w-24 h-2.5 bg-[#EAE6DF] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#6E1E2A] rounded-full transition-all duration-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="font-semibold text-[#666] text-[12px]">{count}</span>
                   </div>
-                  <span className="w-8 text-right text-[11px] text-[#888]">{count}</span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           {/* ── Reviews list ── */}
@@ -111,7 +130,7 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
                   className="bg-white border border-[#E8E4DE] rounded-2xl p-5 shadow-xs flex flex-col justify-between group"
                 >
                   <div>
-                    {/* Guest identity, rating & report button */}
+                    {/* Guest identity, rating & report/dispute button */}
                     <div className="flex items-center justify-between gap-3 mb-3">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-[#6E1E2A]/10 text-[#6E1E2A] font-bold text-[13px] flex items-center justify-center flex-shrink-0">
@@ -126,13 +145,18 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
                           </span>
                         </div>
                       </div>
-                      <button
-                        onClick={() => setReportingReview({ id: r.id, title: `Review by ${r.guestName}` })}
-                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-[#aaa] hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-                        title="Report this review"
-                      >
-                        <Flag size={13} />
-                      </button>
+
+                      {/* Dispute button: ONLY visible to the listing owner */}
+                      {isListingOwner && (
+                        <button
+                          onClick={() => setReportingReview({ id: r.id, title: `Review by ${r.guestName}` })}
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-stone-500 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer text-[12px] font-semibold border border-transparent hover:border-rose-200"
+                          title="Dispute this guest review for removal"
+                        >
+                          <Flag size={12} />
+                          <span>Dispute</span>
+                        </button>
+                      )}
                     </div>
 
                     {/* Star score */}
@@ -168,7 +192,7 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
         </div>
       )}
 
-      {/* Review Report Modal */}
+      {/* Review Dispute Modal */}
       {reportingReview && (
         <ReportModal
           isOpen={!!reportingReview}
@@ -176,6 +200,7 @@ export function ReviewsSection({ accommodationId }: ReviewsSectionProps) {
           targetType="REVIEW"
           targetId={reportingReview.id}
           targetTitle={reportingReview.title}
+          isDispute={true}
         />
       )}
     </div>
