@@ -24,8 +24,10 @@ import {
   Check,
   X,
   Star,
+  Flag,
 } from 'lucide-react';
 import { WriteGuestReviewModal } from '@/components/reviews/write-guest-review-modal';
+import { ReportModal } from '@/components/report/report-modal';
 
 type FilterTab = 'PENDING' | 'CONFIRMED' | 'ALL';
 
@@ -39,6 +41,7 @@ export default function HostPropertyBookingsPage() {
   const [activeTab, setActiveTab] = useState<FilterTab>('PENDING');
   const [actionId, setActionId] = useState<number | null>(null);
   const [reviewGuestBooking, setReviewGuestBooking] = useState<{ id: number; guestName: string } | null>(null);
+  const [reportingGuest, setReportingGuest] = useState<{ guestId: number; guestName: string } | null>(null);
   const today = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // Role guard: HOST only
@@ -273,14 +276,26 @@ export default function HostPropertyBookingsPage() {
                       <div className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-600 text-xs font-bold">
                         <User className="w-4 h-4" />
                       </div>
-                      <div>
-                        <span className="font-display font-bold text-base text-charcoal block">
-                          {b.guestName}
-                        </span>
-                        <span className="text-xs text-stone-400 flex items-center gap-1">
-                          <Mail className="w-3 h-3" />
-                          {b.guestEmail}
-                        </span>
+                      <div className="flex items-center gap-3">
+                        <div>
+                          <span className="font-display font-bold text-base text-charcoal block">
+                            {b.guestName}
+                          </span>
+                          <span className="text-xs text-stone-400 flex items-center gap-1">
+                            <Mail className="w-3 h-3" />
+                            {b.guestEmail}
+                          </span>
+                        </div>
+                        {b.guestId && (
+                          <button
+                            type="button"
+                            onClick={() => setReportingGuest({ guestId: b.guestId, guestName: b.guestName })}
+                            className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            title={`Report ${b.guestName} for misconduct or rule violations`}
+                          >
+                            <Flag size={14} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -373,6 +388,18 @@ export default function HostPropertyBookingsPage() {
           guestName={reviewGuestBooking.guestName}
           isOpen={true}
           onClose={() => setReviewGuestBooking(null)}
+        />
+      )}
+
+      {/* Report Guest Profile Modal */}
+      {reportingGuest && (
+        <ReportModal
+          isOpen={true}
+          onClose={() => setReportingGuest(null)}
+          targetType="USER_PROFILE"
+          targetId={reportingGuest.guestId}
+          targetTitle={`Guest: ${reportingGuest.guestName}`}
+          userRole="GUEST"
         />
       )}
     </div>

@@ -12,6 +12,7 @@ import {
   Clock,
   AlertCircle,
   User,
+  UserX,
   MessageSquare,
   Trash2,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ const statusStyles: Record<string, { bg: string; text: string; icon: React.Eleme
 const targetIcons: Record<string, React.ElementType> = {
   ACCOMMODATION: Home,
   REVIEW: MessageSquare,
+  USER_PROFILE: User,
 };
 
 // ── Page ─────────────────────────────────────────────────────────────────
@@ -73,6 +75,15 @@ export default function AdminReportsPage() {
     onError: () => toast.error('Failed to suspend accommodation'),
   });
 
+  const suspendUserMutation = useMutation({
+    mutationFn: (userId: number) => adminApi.updateUserStatus(userId, 'SUSPENDED'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      toast.success('User account suspended');
+    },
+    onError: () => toast.error('Failed to suspend user'),
+  });
+
   const deleteReviewMutation = useMutation({
     mutationFn: (id: number) => adminApi.deleteReview(id),
     onSuccess: () => {
@@ -102,7 +113,7 @@ export default function AdminReportsPage() {
           Reports & Moderation
         </h1>
         <p className="text-[13px] text-[#999] mt-1">
-          Review community reports on accommodations and guest reviews
+          Review community reports on accommodations, user profiles, and reviews
         </p>
       </div>
 
@@ -162,7 +173,7 @@ export default function AdminReportsPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6E1E2A] bg-[#6E1E2A]/8 px-2 py-0.5 rounded">
-                            {report.targetType}
+                            {report.targetType.replace('_', ' ')}
                           </span>
                           {report.targetSubtitle && (
                             <span className="text-[12px] text-[#888] truncate">
@@ -181,7 +192,7 @@ export default function AdminReportsPage() {
                       <div className="flex items-center gap-3 text-[12px] text-[#666] mb-3 ml-10 flex-wrap">
                         {report.targetAuthor && (
                           <span className="font-semibold text-[#444]">
-                            Author: {report.targetAuthor}
+                            {report.targetType === 'USER_PROFILE' ? 'Account:' : 'Author:'} {report.targetAuthor}
                           </span>
                         )}
                         {report.targetRating != null && (
@@ -207,16 +218,18 @@ export default function AdminReportsPage() {
                       </div>
                     )}
 
-                    {/* Reported Content Box (The real text of the review or listing) */}
+                    {/* Reported Content Box */}
                     {report.targetContent && (
                       <div className="mt-2 ml-1 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE6DF]">
                         <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#888] block mb-1">
                           {report.targetType === 'REVIEW'
                             ? 'Reported Review Text'
+                            : report.targetType === 'USER_PROFILE'
+                            ? 'Account Details'
                             : 'Listing Description'}
                         </span>
                         <p className="text-[13px] text-[#222] italic leading-relaxed whitespace-pre-line">
-                          &ldquo;{report.targetContent}&rdquo;
+                          {report.targetType === 'USER_PROFILE' ? report.targetContent : `“${report.targetContent}”`}
                         </p>
                       </div>
                     )}
@@ -291,6 +304,15 @@ export default function AdminReportsPage() {
                             className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer"
                           >
                             <Trash2 size={14} /> Delete Review
+                          </button>
+                        )}
+                        {report.targetType === 'USER_PROFILE' && (
+                          <button
+                            onClick={() => suspendUserMutation.mutate(report.targetId)}
+                            disabled={suspendUserMutation.isPending}
+                            className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer"
+                          >
+                            <UserX size={14} /> Suspend User
                           </button>
                         )}
                       </div>

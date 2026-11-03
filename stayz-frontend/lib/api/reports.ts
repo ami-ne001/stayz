@@ -1,7 +1,7 @@
 import { apiClient } from './client';
 
 export interface CreateReportRequest {
-  targetType: 'ACCOMMODATION' | 'REVIEW';
+  targetType: 'ACCOMMODATION' | 'REVIEW' | 'USER_PROFILE';
   targetId: number;
   reason: string;
 }
@@ -12,7 +12,7 @@ export interface ReportItem {
   reporterFirstName: string;
   reporterLastName: string;
   reporterEmail: string;
-  targetType: 'ACCOMMODATION' | 'REVIEW';
+  targetType: 'ACCOMMODATION' | 'REVIEW' | 'USER_PROFILE';
   targetId: number;
   targetTitle: string;
   targetAuthor?: string;

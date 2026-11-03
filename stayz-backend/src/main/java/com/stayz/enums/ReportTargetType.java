@@ -1,5 +1,5 @@
 package com.stayz.enums;
 
 public enum ReportTargetType {
-    ACCOMMODATION, REVIEW
+    ACCOMMODATION, REVIEW, USER_PROFILE
 }

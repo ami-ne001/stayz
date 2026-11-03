@@ -9,17 +9,20 @@ import { useAuth } from '@/hooks';
 import { useRouter } from 'next/navigation';
 import { getErrorMessage } from '@/lib/api/client';
 
-interface ReportModalProps {
+export interface ReportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  targetType: 'ACCOMMODATION' | 'REVIEW';
+  targetType: 'ACCOMMODATION' | 'REVIEW' | 'USER_PROFILE';
   targetId: number;
   targetTitle?: string;
+  userRole?: 'HOST' | 'GUEST';
+  isDispute?: boolean;
 }
 
 const ACCOMMODATION_REASONS = [
   'Inaccurate or misleading listing description',
   'Photos do not represent reality',
+  'Inaccurate or missing amenities',
   'Safety, hygiene or security concern',
   'Suspected fraud or scam',
   'Discriminatory or offensive content',
@@ -27,13 +30,31 @@ const ACCOMMODATION_REASONS = [
   'Other issue',
 ];
 
-const REVIEW_REASONS = [
-  'Harassment, offensive or inappropriate language',
-  'Fake review or spam',
-  'Extortion or conflict of interest',
-  'Contains personal contact information',
-  'Irrelevant to the stay or property',
+const HOST_PROFILE_REASONS = [
+  'Abusive, threatening or disrespectful interactions',
+  'Extortion or coercive behavior',
+  'Discriminatory or offensive behavior',
+  'Suspected fraudulent or impersonating profile',
+  'Pressure for off-platform payment or communication',
   'Other issue',
+];
+
+const GUEST_PROFILE_REASONS = [
+  'Abusive or disrespectful behavior',
+  'Severe breach of house rules',
+  'Attempted fraud, scam or extortion',
+  'Unauthorized guests, parties, or noise violation',
+  'Property damage or security concerns',
+  'Other issue',
+];
+
+const REVIEW_REASONS = [
+  'Factually inaccurate or misleading claims',
+  'Harassment, hate speech, or offensive language',
+  'Retaliation, blackmail or extortion',
+  'Contains personal contact or confidential information',
+  'Irrelevant to the reservation or property',
+  'Other policy violation',
 ];
 
 export function ReportModal({
@@ -42,6 +63,8 @@ export function ReportModal({
   targetType,
   targetId,
   targetTitle,
+  userRole = 'HOST',
+  isDispute = false,
 }: ReportModalProps) {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
@@ -51,12 +74,30 @@ export function ReportModal({
   const [details, setDetails] = useState<string>('');
 
   const reasonOptions =
-    targetType === 'ACCOMMODATION' ? ACCOMMODATION_REASONS : REVIEW_REASONS;
+    targetType === 'ACCOMMODATION'
+      ? ACCOMMODATION_REASONS
+      : targetType === 'USER_PROFILE'
+      ? userRole === 'GUEST'
+        ? GUEST_PROFILE_REASONS
+        : HOST_PROFILE_REASONS
+      : REVIEW_REASONS;
+
+  const getHeading = () => {
+    if (targetType === 'ACCOMMODATION') return 'Report this Listing';
+    if (targetType === 'USER_PROFILE') {
+      return userRole === 'GUEST' ? 'Report Guest Profile' : 'Report Host Profile';
+    }
+    return isDispute ? 'Dispute this Review' : 'Report this Review';
+  };
 
   const mutation = useMutation({
     mutationFn: (data: CreateReportRequest) => reportsApi.create(data),
     onSuccess: () => {
-      toast.success('Thank you. Your report has been submitted for review.');
+      toast.success(
+        isDispute
+          ? 'Your review dispute has been submitted for moderation review.'
+          : 'Thank you. Your report has been submitted for review.'
+      );
       queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
       handleClose();
     },
@@ -83,7 +124,7 @@ export function ReportModal({
     }
 
     if (!selectedCategory) {
-      toast.error('Please select a reason for this report.');
+      toast.error('Please select a reason.');
       return;
     }
 
@@ -99,26 +140,25 @@ export function ReportModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-      onClick={handleClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200">
+      <div className="absolute inset-0" onClick={handleClose} />
+
       <div
-        className="relative w-full max-w-lg bg-white rounded-2xl shadow-xl border border-[#E8E4DE] overflow-hidden"
+        className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[#E8E4DE] overflow-hidden z-10 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8E4DE]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
               <Flag size={16} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3
                 className="text-[16px] font-bold text-[#1E1E1E]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Report this {targetType === 'ACCOMMODATION' ? 'Listing' : 'Review'}
+                {getHeading()}
               </h3>
               {targetTitle && (
                 <p className="text-[12px] text-[#888] truncate max-w-[280px]">
@@ -129,7 +169,7 @@ export function ReportModal({
           </div>
           <button
             onClick={handleClose}
-            className="p-1.5 rounded-lg text-[#999] hover:text-[#1E1E1E] hover:bg-[#F5F3F0] transition-colors"
+            className="p-1.5 rounded-lg text-[#999] hover:text-[#1E1E1E] hover:bg-[#F5F3F0] transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -174,7 +214,7 @@ export function ReportModal({
               onChange={(e) => setDetails(e.target.value)}
               maxLength={1500}
               rows={3}
-              placeholder="Provide any specific details that will help our moderation team investigate..."
+              placeholder="Provide specific context that will help our moderation team investigate..."
               className="w-full px-3 py-2 rounded-xl border border-[#E0DBD4] bg-white text-[13px] text-[#1E1E1E] placeholder:text-[#bbb] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] transition resize-none"
             />
             <div className="flex justify-between items-center mt-1 text-[11px] text-[#aaa]">
@@ -196,17 +236,21 @@ export function ReportModal({
               type="button"
               onClick={handleClose}
               disabled={mutation.isPending}
-              className="px-4 py-2 rounded-lg text-[13px] font-medium text-[#666] hover:bg-[#F5F3F0] transition-colors"
+              className="px-4 py-2 rounded-lg text-[13px] font-medium text-[#666] hover:bg-[#F5F3F0] transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={mutation.isPending || !selectedCategory}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold hover:bg-[#5a1822] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[2px_2px_0_#E8A838]"
+              className="flex items-center gap-2 px-5 py-2 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold hover:bg-[#5a1822] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[2px_2px_0_#E8A838] cursor-pointer"
             >
               {mutation.isPending && <Loader2 size={14} className="animate-spin" />}
-              {mutation.isPending ? 'Submitting…' : 'Submit Report'}
+              {mutation.isPending
+                ? 'Submitting…'
+                : isDispute
+                ? 'Submit Dispute'
+                : 'Submit Report'}
             </button>
           </div>
         </form>
@@ -214,4 +258,3 @@ export function ReportModal({
     </div>
   );
 }
-

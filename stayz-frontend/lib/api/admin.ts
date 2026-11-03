@@ -51,7 +51,7 @@ export interface AdminReport {
   reporterFirstName: string;
   reporterLastName: string;
   reporterEmail: string;
-  targetType: 'ACCOMMODATION' | 'REVIEW';
+  targetType: 'ACCOMMODATION' | 'REVIEW' | 'USER_PROFILE';
   targetId: number;
   targetTitle: string;
   targetAuthor?: string;
