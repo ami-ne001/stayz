@@ -15,6 +15,11 @@ public class UserResponse {
     private String lastName;
     private String email;
     private String phone;
+    private String avatarUrl;
+    private String bio;
+    private String location;
+    private String occupation;
+    private String languages;
     private Role role;
     private AccountStatus accountStatus;
     private LocalDateTime registrationDate;

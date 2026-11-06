@@ -10,6 +10,11 @@ export interface User {
   role: Role;
   accountStatus: AccountStatus;
   registrationDate: string;
+  avatarUrl?: string;
+  bio?: string;
+  location?: string;
+  occupation?: string;
+  languages?: string;
 }
 
 export interface AuthResponse {
@@ -49,6 +54,11 @@ export interface UpdateProfileRequest {
   firstName: string;
   lastName: string;
   phone?: string;
+  avatarUrl?: string;
+  bio?: string;
+  location?: string;
+  occupation?: string;
+  languages?: string;
   currentPassword?: string;
   newPassword?: string;
 }

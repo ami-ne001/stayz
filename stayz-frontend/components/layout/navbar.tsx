@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { SearchBar } from '@/components/search/search-bar';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 
@@ -46,62 +46,44 @@ function StayzLogo() {
   );
 }
 
-// ── Host navigation links (Hosting mode) ──────────────────────────────────────
-function HostNavLinks({ pathname }: { pathname: string }) {
-  const isListings =
-    pathname === '/host/dashboard' || (pathname.startsWith('/host') && !pathname.startsWith('/host/new'));
-  const isCreate = pathname.startsWith('/host/new');
-
-  return (
-    <div className="flex-1 flex justify-center items-center gap-1">
-      <Link
-        href="/host/dashboard"
-        className={`px-3 py-1.5 rounded-md text-[13px] font-semibold text-[#1E1E1E] hover:bg-[#F5F4F2] transition-colors ${
-          isListings ? 'underline underline-offset-6 decoration-2 decoration-[#1E1E1E]' : ''
-        }`}
-      >
-        Listings
-      </Link>
-      <Link
-        href="/host/new"
-        className={`px-3 py-1.5 rounded-md text-[13px] font-semibold text-[#1E1E1E] hover:bg-[#F5F4F2] transition-colors ${
-          isCreate ? 'underline underline-offset-6 decoration-2 decoration-[#1E1E1E]' : ''
-        }`}
-      >
-        Create Listing
-      </Link>
-    </div>
-  );
-}
-
-// ── Nav actions ───────────────────────────────────────────────────────────────
-function NavActions({ isHostMode }: { isHostMode: boolean }) {
-  const { user, isAuthenticated, isHost, logout, isHydrated } = useAuth();
+// ── Auth / User controls (right side) ─────────────────────────────────────────
+function UserMenu() {
   const router = useRouter();
+  const pathname = usePathname();
+  const { user, isAuthenticated, isHydrated, isHost, logout } = useAuth();
 
+  // Route-based hosting mode detection
+  const isHostMode = pathname.startsWith('/host');
+
+  // Compute initials for the avatar fallback
+  const initials = user
+    ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase()
+    : 'U';
+
+  // Render a skeleton placeholder during rehydration to prevent hydration flicker
   if (!isHydrated) {
-    return <div className="w-24 h-8 flex-shrink-0" />;
+    return (
+      <div className="flex items-center gap-2">
+        <div className="w-8 h-8 rounded-full bg-[#EDE9E4] animate-pulse" />
+      </div>
+    );
   }
 
-  const initials = user
-    ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() || 'U'
-    : '?';
-
-  // Case 1: Non-auth guests
+  // Case 1: Unauthenticated
   if (!isAuthenticated) {
     return (
-      <div className="flex items-center gap-3 flex-shrink-0">
-        <Link
-          href="/login?redirect=/profile"
-          className="text-[13px] font-semibold text-[#1E1E1E] px-2.5 py-1.5 rounded-md hover:bg-[#F5F4F2] transition-colors hidden sm:block"
-        >
-          Become a Host
-        </Link>
+      <div className="flex items-center gap-2 flex-shrink-0">
         <Link
           href="/login"
-          className="text-[13px] font-semibold px-4 py-1.5 rounded-md border-[1.5px] border-[#1E1E1E] bg-[#1E1E1E] text-white hover:bg-[#383838] hover:border-[#383838] transition-colors"
+          className="text-[13px] font-semibold text-[#1E1E1E] px-3 py-2 rounded-md hover:bg-[#F5F4F2] transition-colors"
         >
           Sign in
+        </Link>
+        <Link
+          href="/register"
+          className="text-[13px] font-semibold bg-[#6E1E2A] text-white px-3.5 py-2 rounded-md hover:bg-[#581822] transition-colors shadow-xs"
+        >
+          Register
         </Link>
       </div>
     );
@@ -143,6 +125,7 @@ function NavActions({ isHostMode }: { isHostMode: boolean }) {
           className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1E2A] focus-visible:ring-offset-2"
         >
           <Avatar className="w-8 h-8 cursor-pointer">
+            {user?.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user?.firstName} />}
             <AvatarFallback className="bg-[#6E1E2A] text-white text-[11px] font-bold">
               {initials}
             </AvatarFallback>
@@ -172,9 +155,15 @@ function NavActions({ isHostMode }: { isHostMode: boolean }) {
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-sm"
+                onClick={() => router.push(`/users/${user?.id}`)}
+              >
+                Public Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer text-sm"
                 onClick={() => router.push('/profile')}
               >
-                Profile
+                Account Settings
               </DropdownMenuItem>
             </>
           ) : (
@@ -193,9 +182,15 @@ function NavActions({ isHostMode }: { isHostMode: boolean }) {
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-sm"
+                onClick={() => router.push(`/users/${user?.id}`)}
+              >
+                Public Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer text-sm"
                 onClick={() => router.push('/profile')}
               >
-                Profile
+                Account Settings
               </DropdownMenuItem>
             </>
           )}
@@ -218,23 +213,33 @@ function NavActions({ isHostMode }: { isHostMode: boolean }) {
 // ── Main Navbar ───────────────────────────────────────────────────────────────
 export function Navbar() {
   const pathname = usePathname();
-  const isHostMode = pathname.startsWith('/host');
-  const showSearchBar = pathname === '/' || pathname.startsWith('/search');
+
+  // Hide SearchBar on non-explore pages to reduce visual clutter
+  const showSearchBar = pathname === '/' || pathname === '/search';
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-[#EBEBEB]">
-      <div className="max-w-[1360px] mx-auto px-6 h-16 flex items-center gap-6">
-        <StayzLogo />
-        {isHostMode ? (
-          <HostNavLinks pathname={pathname} />
-        ) : showSearchBar ? (
-          <Suspense fallback={<div className="flex-1 max-w-[620px]" />}>
-            <SearchBar />
-          </Suspense>
-        ) : (
-          <div className="flex-1" />
-        )}
-        <NavActions isHostMode={isHostMode} />
+    <header className="sticky top-0 z-40 bg-white border-b border-[#E8E4DE]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-4">
+          {/* Left: Brand */}
+          <StayzLogo />
+
+          {/* Center: Search pill */}
+          <div className="flex-1 max-w-xl mx-auto hidden md:flex justify-center">
+            {showSearchBar ? (
+              <Suspense
+                fallback={
+                  <div className="h-10 w-full max-w-md bg-[#EDE9E4] rounded-full animate-pulse" />
+                }
+              >
+                <SearchBar />
+              </Suspense>
+            ) : null}
+          </div>
+
+          {/* Right: Auth controls */}
+          <UserMenu />
+        </div>
       </div>
     </header>
   );

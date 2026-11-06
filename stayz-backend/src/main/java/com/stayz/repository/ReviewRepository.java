@@ -58,4 +58,16 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             ORDER BY r.creationDate DESC
             """)
     java.util.List<Review> findHostReviewsForGuest(@Param("guestId") Long guestId);
+
+    @Query("""
+            SELECT AVG(r.rating) FROM Review r
+            WHERE r.booking.accommodation.host.id = :hostId AND r.rating IS NOT NULL
+            """)
+    Double findAverageRatingByHostId(@Param("hostId") Long hostId);
+
+    @Query("""
+            SELECT COUNT(r) FROM Review r
+            WHERE r.booking.accommodation.host.id = :hostId AND r.rating IS NOT NULL
+            """)
+    int countReviewsByHostId(@Param("hostId") Long hostId);
 }

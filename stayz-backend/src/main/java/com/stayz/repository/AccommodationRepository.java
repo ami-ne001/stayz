@@ -14,6 +14,8 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, Lo
 
     List<Accommodation> findByHostId(Long hostId);
 
+    List<Accommodation> findByHostIdAndPublicationStatus(Long hostId, PublicationStatus status);
+
     List<Accommodation> findByPublicationStatus(PublicationStatus status);
 
     long countByPublicationStatus(PublicationStatus status);
@@ -45,16 +47,16 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, Lo
                     AND NOT EXISTS (
                         SELECT 1 FROM Availability blocked
                         WHERE blocked.accommodation = a
-                          AND blocked.type = com.stayz.enums.AvailabilityType.BLOCKED
-                          AND blocked.startDate < :checkOut
-                          AND blocked.endDate >= :checkIn
+                        AND blocked.type = com.stayz.enums.AvailabilityType.BLOCKED
+                        AND blocked.startDate < :checkOut
+                        AND blocked.endDate >= :checkIn
                     )
                     AND NOT EXISTS (
                         SELECT 1 FROM Booking b
                         WHERE b.accommodation = a
-                          AND b.status = com.stayz.enums.BookingStatus.CONFIRMED
-                          AND b.checkInDate < :checkOut
-                          AND b.checkOutDate > :checkIn
+                        AND b.status = com.stayz.enums.BookingStatus.CONFIRMED
+                        AND b.checkInDate < :checkOut
+                        AND b.checkOutDate > :checkIn
                     )
               )
             """)
