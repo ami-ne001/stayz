@@ -2,9 +2,11 @@ package com.stayz.controller;
 
 import com.stayz.dto.request.UpdateProfileRequest;
 import com.stayz.dto.response.AuthResponse;
+import com.stayz.dto.response.PublicProfileResponse;
 import com.stayz.dto.response.UserResponse;
 import com.stayz.security.SecurityUser;
 import com.stayz.service.AuthService;
+import com.stayz.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final AuthService authService;
+    private final UserService userService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getOwnProfile(
@@ -38,5 +41,13 @@ public class UserController {
             @AuthenticationPrincipal SecurityUser currentUser
     ) {
         return ResponseEntity.ok(authService.becomeHost(currentUser.getUser().getId()));
+    }
+
+    @GetMapping("/{id}/public-profile")
+    public ResponseEntity<PublicProfileResponse> getPublicProfile(
+            @PathVariable Long id,
+            @AuthenticationPrincipal SecurityUser principal
+    ) {
+        return ResponseEntity.ok(userService.getPublicProfile(id, principal != null ? principal.getUser() : null));
     }
 }

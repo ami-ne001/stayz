@@ -168,13 +168,28 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (request.getFirstName() != null && !request.getFirstName().isBlank()) {
-            user.setFirstName(request.getFirstName());
+            user.setFirstName(request.getFirstName().trim());
         }
         if (request.getLastName() != null && !request.getLastName().isBlank()) {
-            user.setLastName(request.getLastName());
+            user.setLastName(request.getLastName().trim());
         }
         if (request.getPhone() != null) {
-            user.setPhone(request.getPhone());
+            user.setPhone(request.getPhone().trim());
+        }
+        if (request.getAvatarUrl() != null) {
+            user.setAvatarUrl(request.getAvatarUrl().isBlank() ? null : request.getAvatarUrl().trim());
+        }
+        if (request.getBio() != null) {
+            user.setBio(request.getBio().isBlank() ? null : request.getBio().trim());
+        }
+        if (request.getLocation() != null) {
+            user.setLocation(request.getLocation().isBlank() ? null : request.getLocation().trim());
+        }
+        if (request.getOccupation() != null) {
+            user.setOccupation(request.getOccupation().isBlank() ? null : request.getOccupation().trim());
+        }
+        if (request.getLanguages() != null) {
+            user.setLanguages(request.getLanguages().isBlank() ? null : request.getLanguages().trim());
         }
         if (request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
             if (request.getCurrentPassword() == null
@@ -266,6 +281,11 @@ public class AuthService {
                 .lastName(user.getLastName())
                 .email(user.getEmail())
                 .phone(user.getPhone())
+                .avatarUrl(user.getAvatarUrl())
+                .bio(user.getBio())
+                .location(user.getLocation())
+                .occupation(user.getOccupation())
+                .languages(user.getLanguages())
                 .role(user.getRole())
                 .accountStatus(user.getAccountStatus())
                 .registrationDate(user.getRegistrationDate())

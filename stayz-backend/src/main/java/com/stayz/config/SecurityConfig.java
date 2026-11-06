@@ -43,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/amenities/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/guests/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reviews/accommodation/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/users/*/public-profile").permitAll()
 
                         // Host-only review endpoint
                         .requestMatchers(HttpMethod.POST, "/api/reviews/guest/**").hasRole("HOST")

@@ -192,10 +192,14 @@ public class AdminService {
                 .lastName(user.getLastName())
                 .email(user.getEmail())
                 .phone(user.getPhone())
+                .avatarUrl(user.getAvatarUrl())
+                .bio(user.getBio())
+                .location(user.getLocation())
+                .occupation(user.getOccupation())
+                .languages(user.getLanguages())
                 .role(user.getRole())
                 .accountStatus(user.getAccountStatus())
                 .registrationDate(user.getRegistrationDate())
                 .build();
     }
 }
-

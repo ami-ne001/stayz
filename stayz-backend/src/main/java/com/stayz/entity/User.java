@@ -36,6 +36,18 @@ public class User {
 
     private String phone;
 
+    @Column(length = 1000)
+    private String avatarUrl;
+
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+
+    private String location;
+
+    private String occupation;
+
+    private String languages;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default
