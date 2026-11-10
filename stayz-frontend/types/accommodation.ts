@@ -67,8 +67,8 @@ export interface AccommodationRequest {
 }
 
 export interface AccommodationSearchParams {
-  city: string;
-  guests: number;
+  city?: string;
+  guests?: number;
   checkIn?: string;
   checkOut?: string;
   minPrice?: number;
