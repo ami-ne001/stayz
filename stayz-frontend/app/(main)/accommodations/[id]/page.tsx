@@ -16,6 +16,7 @@ import { DateRangeCalendar } from '@/components/accommodation/date-range-calenda
 import { ReviewsSection } from '@/components/property/reviews-section';
 import { ReportModal } from '@/components/report/report-modal';
 import type { AccommodationCalendarResponse } from '@/types';
+import { PropertyMap } from '@/components/map/property-map';
 
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&h=800&fit=crop&auto=format';
@@ -657,15 +658,24 @@ export default function AccommodationDetailPage({
             </div>
           )}
 
-          {/* Address */}
-          <div className="bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl p-5">
-            <h2 className="text-[15px] font-bold text-[#1E1E1E] mb-2" style={{ fontFamily: 'var(--font-display)' }}>
-              Location
-            </h2>
-            <p className="text-[13px] text-[#777]">
-              {acc.address}, {acc.city}, {acc.country}
-              {acc.postalCode ? ` ${acc.postalCode}` : ''}
-            </p>
+          {/* Location + Map */}
+          <div className="bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl overflow-hidden">
+            <div className="px-5 pt-5 pb-3">
+              <h2 className="text-[15px] font-bold text-[#1E1E1E] mb-1" style={{ fontFamily: 'var(--font-display)' }}>
+                Location
+              </h2>
+              <p className="text-[13px] text-[#777]">
+                {acc.address}, {acc.city}, {acc.country}
+                {acc.postalCode ? ` ${acc.postalCode}` : ''}
+              </p>
+            </div>
+            <PropertyMap
+              lat={acc.latitude}
+              lon={acc.longitude}
+              address={acc.address}
+              city={acc.city}
+              country={acc.country}
+            />
           </div>
         </div>
 

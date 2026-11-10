@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { Search, MapPin, ChevronLeft, ChevronRight, X, Calendar } from 'lucide-react';
+import { Search, MapPin, ChevronLeft, ChevronRight, X, Calendar, Loader2 } from 'lucide-react';
+import { nominatimSearch, extractCity, type NominatimPlace } from '@/lib/nominatim';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatToYMD(date: Date): string {
@@ -21,6 +22,14 @@ function formatDisplayDate(str: string): string {
   if (!str) return '';
   const date = parseYMD(str);
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function debounce<T extends (...args: any[]) => void>(fn: T, ms: number) {
+  let timer: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
 }
 
 const POPULAR_DESTINATIONS = [
@@ -58,143 +67,122 @@ export function SearchBar() {
   const [hoverDate, setHoverDate] = useState<string | null>(null);
   const [guests, setGuests] = useState(0);
 
-  // Sync state with URL search params (or reset when navigating back to home '/')
+  // Nominatim suggestions
+  const [suggestions, setSuggestions] = useState<NominatimPlace[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+
+  // Sync state with URL search params
   useEffect(() => {
     if (pathname === '/') {
-      setCity('');
-      setCheckIn('');
-      setCheckOut('');
-      setGuests(0);
-      setActiveTab(null);
+      setCity(''); setCheckIn(''); setCheckOut(''); setGuests(0); setActiveTab(null);
     } else if (pathname.startsWith('/search')) {
-      const urlCity = searchParams?.get('city');
-      const urlCheckIn = searchParams?.get('checkIn');
-      const urlCheckOut = searchParams?.get('checkOut');
-      const urlGuests = searchParams?.get('guests');
-
-      setCity(urlCity ?? '');
-      setCheckIn(urlCheckIn ?? '');
-      setCheckOut(urlCheckOut ?? '');
-      setGuests(Number(urlGuests) || 0);
+      setCity(searchParams?.get('city') ?? '');
+      setCheckIn(searchParams?.get('checkIn') ?? '');
+      setCheckOut(searchParams?.get('checkOut') ?? '');
+      setGuests(Number(searchParams?.get('guests')) || 0);
     }
   }, [pathname, searchParams]);
 
-  // Listen for reset events (e.g. clicking the Stayz logo)
+  // Listen for reset events
   useEffect(() => {
     const handleReset = () => {
-      setCity('');
-      setCheckIn('');
-      setCheckOut('');
-      setGuests(0);
-      setActiveTab(null);
+      setCity(''); setCheckIn(''); setCheckOut(''); setGuests(0); setActiveTab(null);
     };
     window.addEventListener('reset-search-bar', handleReset);
     return () => window.removeEventListener('reset-search-bar', handleReset);
   }, []);
 
-  // Calendar month view (starts at current month)
+  // Calendar month view
   const today = new Date();
   const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
-
   const todayStr = formatToYMD(today);
 
-  // Focus destination input when 'where' tab opens
   useEffect(() => {
-    if (activeTab === 'where') {
-      setTimeout(() => {
-        whereInputRef.current?.focus();
-      }, 50);
-    }
+    if (activeTab === 'where') setTimeout(() => whereInputRef.current?.focus(), 50);
   }, [activeTab]);
 
-  // Click outside listener
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setActiveTab(null);
       }
     }
-    if (activeTab) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
+    if (activeTab) document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [activeTab]);
 
-  // Handle Search Submission
+  // ── Nominatim autocomplete (debounced 350ms) ──────────────────────────────
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fetchSuggestions = useCallback(
+    debounce(async (q: string) => {
+      if (q.trim().length < 2) {
+        setSuggestions([]);
+        setSuggestionsLoading(false);
+        return;
+      }
+      setSuggestionsLoading(true);
+      try {
+        const results = await nominatimSearch(q, 6);
+        setSuggestions(results);
+      } catch {
+        setSuggestions([]);
+      }
+      setSuggestionsLoading(false);
+    }, 350),
+    []
+  );
+
+  useEffect(() => {
+    if (activeTab === 'where' && city.trim().length >= 2) {
+      fetchSuggestions(city);
+    } else {
+      setSuggestions([]);
+    }
+  }, [city, activeTab, fetchSuggestions]);
+
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (city.trim()) params.set('city', city.trim());
     if (checkIn) params.set('checkIn', checkIn);
     if (checkOut) params.set('checkOut', checkOut);
     if (guests > 0) params.set('guests', String(guests));
-
     router.push(`/search?${params.toString()}`);
     setActiveTab(null);
   };
 
-  // Calendar Day Click Logic — stays in 'when' tab without auto-switching
   const handleDayClick = (dateStr: string) => {
     if (!checkIn || (checkIn && checkOut)) {
-      setCheckIn(dateStr);
-      setCheckOut('');
+      setCheckIn(dateStr); setCheckOut('');
     } else if (checkIn && !checkOut) {
-      if (dateStr >= checkIn) {
-        setCheckOut(dateStr);
-      } else {
-        setCheckIn(dateStr);
-        setCheckOut('');
-      }
+      if (dateStr >= checkIn) setCheckOut(dateStr);
+      else { setCheckIn(dateStr); setCheckOut(''); }
     }
   };
 
-  // Filtered destination suggestions
-  const suggestions = city.trim()
-    ? POPULAR_DESTINATIONS.filter(
-        (d) =>
-          d.city.toLowerCase().includes(city.toLowerCase()) ||
-          d.country.toLowerCase().includes(city.toLowerCase())
-      )
-    : POPULAR_DESTINATIONS;
-
-  // Calendar Navigation
-  const prevMonth = () => {
-    setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1));
-  };
-
-  const nextMonth = () => {
-    setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1));
-  };
-
+  const prevMonth = () => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1));
+  const nextMonth = () => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1));
   const canGoPrev =
     viewDate.getFullYear() > today.getFullYear() ||
     (viewDate.getFullYear() === today.getFullYear() && viewDate.getMonth() > today.getMonth());
 
-  // Generate Month Days Helper
   const getMonthDays = (year: number, month: number) => {
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-
     const days: ({ dateStr: string; dayNum: number; isPast: boolean } | null)[] = [];
-    for (let i = 0; i < firstDay; i++) {
-      days.push(null);
-    }
+    for (let i = 0; i < firstDay; i++) days.push(null);
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = formatToYMD(new Date(year, month, d));
-      days.push({
-        dateStr,
-        dayNum: d,
-        isPast: dateStr < todayStr,
-      });
+      days.push({ dateStr, dayNum: d, isPast: dateStr < todayStr });
     }
     return days;
   };
 
-  // Second month for dual view
   const secondMonthDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+
+  const showNominatimSuggestions = city.trim().length >= 2 && (suggestionsLoading || suggestions.length > 0);
 
   return (
     <>
-      {/* Background dimming overlay when active — below navbar with no blur */}
       {activeTab && (
         <div
           className="fixed top-16 inset-x-0 bottom-0 bg-black/20 z-40 transition-opacity duration-200"
@@ -204,7 +192,7 @@ export function SearchBar() {
 
       <div className="flex-1 flex justify-center z-50">
         <div ref={containerRef} className="relative max-w-[620px] w-full">
-          {/* Main Search Bar Shell — 3 strictly equal columns */}
+          {/* Main Search Bar Shell */}
           <div
             className={`grid grid-cols-3 items-stretch w-full border rounded-xl transition-all duration-200 ${
               activeTab
@@ -212,248 +200,249 @@ export function SearchBar() {
                 : 'bg-white border-[#E0DBD4] shadow-xs hover:shadow-md'
             }`}
           >
-          {/* 1. WHERE (1/3 of total width) */}
-          <div
-            onClick={() => setActiveTab('where')}
-            className={`relative min-w-0 px-4 py-2 cursor-pointer transition-all flex flex-col justify-center ${
-              activeTab === 'where'
-                ? 'bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] rounded-lg z-10'
-                : 'hover:bg-[#F7F5F2] rounded-l-xl'
-            }`}
-          >
-            <div className="text-[9px] font-bold tracking-[0.12em] uppercase text-[#999]">Where</div>
-            {activeTab === 'where' ? (
-              <div className="flex items-center gap-1 mt-0.5">
-                <input
-                  ref={whereInputRef}
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="Search destinations"
-                  className="w-full text-[13px] font-semibold text-[#1E1E1E] placeholder:text-[#aaa] focus:outline-none bg-transparent"
-                />
-                {city && (
+            {/* 1. WHERE */}
+            <div
+              onClick={() => setActiveTab('where')}
+              className={`relative min-w-0 px-4 py-2 cursor-pointer transition-all flex flex-col justify-center ${
+                activeTab === 'where'
+                  ? 'bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] rounded-lg z-10'
+                  : 'hover:bg-[#F7F5F2] rounded-l-xl'
+              }`}
+            >
+              <div className="text-[9px] font-bold tracking-[0.12em] uppercase text-[#999]">Where</div>
+              {activeTab === 'where' ? (
+                <div className="flex items-center gap-1 mt-0.5">
+                  <input
+                    ref={whereInputRef}
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Search destinations"
+                    className="w-full text-[13px] font-semibold text-[#1E1E1E] placeholder:text-[#aaa] focus:outline-none bg-transparent"
+                  />
+                  {city && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setCity(''); setSuggestions([]); }}
+                      className="w-4 h-4 rounded-full bg-[#E0DBD4] hover:bg-[#bbb] flex items-center justify-center text-[#555] shrink-0"
+                    >
+                      <X size={10} />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="text-[13px] font-semibold text-[#1E1E1E] mt-0.5 truncate">
+                  {city || 'Search destinations'}
+                </div>
+              )}
+              {!activeTab && <div className="absolute right-0 top-2 bottom-2 w-[1px] bg-[#E0DBD4]" />}
+            </div>
+
+            {/* 2. WHEN */}
+            <div
+              onClick={() => setActiveTab('when')}
+              className={`relative min-w-0 px-4 py-2 cursor-pointer transition-all flex flex-col justify-center ${
+                activeTab === 'when'
+                  ? 'bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] rounded-lg z-10'
+                  : 'hover:bg-[#F7F5F2]'
+              }`}
+            >
+              <div className="text-[9px] font-bold tracking-[0.12em] uppercase text-[#999]">When</div>
+              <div className="text-[13px] font-semibold text-[#1E1E1E] mt-0.5 truncate">
+                {checkIn && checkOut
+                  ? `${formatDisplayDate(checkIn)} – ${formatDisplayDate(checkOut)}`
+                  : checkIn
+                  ? `${formatDisplayDate(checkIn)} – ...`
+                  : 'Add dates'}
+              </div>
+              {!activeTab && <div className="absolute right-0 top-2 bottom-2 w-[1px] bg-[#E0DBD4]" />}
+            </div>
+
+            {/* 3. WHO */}
+            <div
+              onClick={() => setActiveTab('who')}
+              className={`relative min-w-0 pl-4 pr-1.5 py-1.5 cursor-pointer transition-all flex items-center justify-between gap-1.5 ${
+                activeTab === 'who'
+                  ? 'bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] rounded-lg z-10'
+                  : 'hover:bg-[#F7F5F2] rounded-r-xl'
+              }`}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="text-[9px] font-bold tracking-[0.12em] uppercase text-[#999]">Who</div>
+                <div className="text-[13px] font-semibold text-[#1E1E1E] mt-0.5 truncate">
+                  {guests > 1 ? `${guests} guests` : guests === 1 ? '1 guest' : 'Add guests'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); handleSearch(); }}
+                className={`bg-[#6E1E2A] text-white h-9 rounded-lg flex items-center justify-center transition-all shrink-0 font-semibold text-[13px] shadow-xs hover:bg-[#5a1822] ${
+                  activeTab ? 'px-3.5 gap-1.5' : 'w-9'
+                }`}
+              >
+                <Search size={14} strokeWidth={2.5} />
+                {activeTab && <span className="hidden md:inline">Search</span>}
+              </button>
+            </div>
+          </div>
+
+          {/* ── DROPDOWN: WHERE ── */}
+          {activeTab === 'where' && (
+            <div className="absolute top-[calc(100%+8px)] left-0 w-80 bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+
+              {/* Nominatim live suggestions */}
+              {showNominatimSuggestions && (
+                <>
+                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#999] flex items-center gap-2">
+                    Suggestions
+                    {suggestionsLoading && <Loader2 className="w-3 h-3 animate-spin text-[#6E1E2A]" />}
+                  </div>
+                  <div className="space-y-0.5">
+                    {suggestions.slice(0, 6).map((place) => {
+                      const cityName = extractCity(place);
+                      const country = place.address.country || '';
+                      const label = place.display_name.split(',')[0];
+                      return (
+                        <button
+                          key={place.place_id}
+                          onClick={() => {
+                            setCity(cityName || label);
+                            setSuggestions([]);
+                            setActiveTab('when');
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-[#EDE9E4] flex items-center justify-center shrink-0 text-[#6E1E2A]">
+                            <MapPin size={16} />
+                          </div>
+                          <div>
+                            <div className="text-[13px] font-bold text-[#1E1E1E]">{label}</div>
+                            <div className="text-[11px] text-[#888]">{[cityName, country].filter(Boolean).join(', ')}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {/* Popular destinations fallback */}
+              {!showNominatimSuggestions && (
+                <>
+                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#999]">
+                    {city.trim() ? 'Matching destinations' : 'Popular destinations'}
+                  </div>
+                  {city.trim() && (
+                    <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#F5F4F2] text-left">
+                      <div className="w-8 h-8 rounded-lg bg-[#6E1E2A]/10 flex items-center justify-center shrink-0 text-[#6E1E2A]">
+                        <Search size={15} />
+                      </div>
+                      <div>
+                        <div className="text-[13px] font-bold text-[#1E1E1E]">Search &quot;{city.trim()}&quot;</div>
+                        <div className="text-[11px] text-[#888]">Anywhere in {city.trim()}</div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="space-y-0.5 mt-1">
+                    {POPULAR_DESTINATIONS.filter(
+                      (d) =>
+                        !city.trim() ||
+                        d.city.toLowerCase().includes(city.toLowerCase()) ||
+                        d.country.toLowerCase().includes(city.toLowerCase())
+                    ).slice(0, 6).map((dest) => (
+                      <button
+                        key={`${dest.city}-${dest.country}`}
+                        onClick={() => setCity(dest.city)}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-[#EDE9E4] flex items-center justify-center shrink-0 text-[#6E1E2A]">
+                          <MapPin size={16} />
+                        </div>
+                        <div>
+                          <div className="text-[13px] font-bold text-[#1E1E1E]">{dest.city}</div>
+                          <div className="text-[11px] text-[#888]">{dest.country}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* ── DROPDOWN: WHEN ── */}
+          {activeTab === 'when' && (
+            <div className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-[95vw] max-w-[680px] bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-5 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#F0EDE9]">
+                <div className="flex items-center gap-2">
+                  <Calendar size={16} className="text-[#6E1E2A]" />
+                  <span className="text-[13px] font-bold text-[#1E1E1E]">
+                    {checkIn && checkOut
+                      ? `${formatDisplayDate(checkIn)} – ${formatDisplayDate(checkOut)}`
+                      : checkIn ? 'Select check-out date' : 'Select check-in date'}
+                  </span>
+                </div>
+                {(checkIn || checkOut) && (
                   <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setCity('');
-                    }}
-                    className="w-4 h-4 rounded-full bg-[#E0DBD4] hover:bg-[#bbb] flex items-center justify-center text-[#555] shrink-0"
+                    onClick={() => { setCheckIn(''); setCheckOut(''); }}
+                    className="text-[12px] font-semibold text-[#6E1E2A] hover:underline"
                   >
-                    <X size={10} />
+                    Clear dates
                   </button>
                 )}
               </div>
-            ) : (
-              <div className="text-[13px] font-semibold text-[#1E1E1E] mt-0.5 truncate">
-                {city || 'Search destinations'}
-              </div>
-            )}
-            {/* Divider */}
-            {!activeTab && <div className="absolute right-0 top-2 bottom-2 w-[1px] bg-[#E0DBD4]" />}
-          </div>
-
-          {/* 2. WHEN (1/3 of total width) */}
-          <div
-            onClick={() => setActiveTab('when')}
-            className={`relative min-w-0 px-4 py-2 cursor-pointer transition-all flex flex-col justify-center ${
-              activeTab === 'when'
-                ? 'bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] rounded-lg z-10'
-                : 'hover:bg-[#F7F5F2]'
-            }`}
-          >
-            <div className="text-[9px] font-bold tracking-[0.12em] uppercase text-[#999]">When</div>
-            <div className="text-[13px] font-semibold text-[#1E1E1E] mt-0.5 truncate">
-              {checkIn && checkOut
-                ? `${formatDisplayDate(checkIn)} – ${formatDisplayDate(checkOut)}`
-                : checkIn
-                ? `${formatDisplayDate(checkIn)} – ...`
-                : 'Add dates'}
-            </div>
-            {/* Divider */}
-            {!activeTab && <div className="absolute right-0 top-2 bottom-2 w-[1px] bg-[#E0DBD4]" />}
-          </div>
-
-          {/* 3. WHO (1/3 of total width — contains Search button) */}
-          <div
-            onClick={() => setActiveTab('who')}
-            className={`relative min-w-0 pl-4 pr-1.5 py-1.5 cursor-pointer transition-all flex items-center justify-between gap-1.5 ${
-              activeTab === 'who'
-                ? 'bg-white shadow-[0_2px_10px_rgba(0,0,0,0.12)] rounded-lg z-10'
-                : 'hover:bg-[#F7F5F2] rounded-r-xl'
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <div className="text-[9px] font-bold tracking-[0.12em] uppercase text-[#999]">Who</div>
-              <div className="text-[13px] font-semibold text-[#1E1E1E] mt-0.5 truncate">
-                {guests > 1 ? `${guests} guests` : guests === 1 ? '1 guest' : 'Add guests'}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 relative">
+                <button
+                  disabled={!canGoPrev}
+                  onClick={prevMonth}
+                  className="absolute -top-1 left-0 w-8 h-8 rounded-full border border-[#E0DBD4] flex items-center justify-center hover:bg-[#F5F4F2] disabled:opacity-30 disabled:cursor-not-allowed transition-colors z-10"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  onClick={nextMonth}
+                  className="absolute -top-1 right-0 w-8 h-8 rounded-full border border-[#E0DBD4] flex items-center justify-center hover:bg-[#F5F4F2] transition-colors z-10"
+                >
+                  <ChevronRight size={16} />
+                </button>
+                <MonthGrid
+                  year={viewDate.getFullYear()} month={viewDate.getMonth()}
+                  checkIn={checkIn} checkOut={checkOut} hoverDate={hoverDate}
+                  onDayClick={handleDayClick} onDayHover={setHoverDate} getMonthDays={getMonthDays}
+                />
+                <MonthGrid
+                  year={secondMonthDate.getFullYear()} month={secondMonthDate.getMonth()}
+                  checkIn={checkIn} checkOut={checkOut} hoverDate={hoverDate}
+                  onDayClick={handleDayClick} onDayHover={setHoverDate} getMonthDays={getMonthDays}
+                />
               </div>
             </div>
+          )}
 
-            {/* SEARCH BUTTON inside WHO section */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleSearch();
-              }}
-              className={`bg-[#6E1E2A] text-white h-9 rounded-lg flex items-center justify-center transition-all shrink-0 font-semibold text-[13px] shadow-xs hover:bg-[#5a1822] ${
-                activeTab ? 'px-3.5 gap-1.5' : 'w-9'
-              }`}
-            >
-              <Search size={14} strokeWidth={2.5} />
-              {activeTab && <span className="hidden md:inline">Search</span>}
-            </button>
-          </div>
-        </div>
-
-        {/* ── DROPDOWN POPOVER: WHERE ── */}
-        {activeTab === 'where' && (
-          <div className="absolute top-[calc(100%+8px)] left-0 w-80 bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#999]">
-              {city.trim() ? 'Matching destinations' : 'Popular destinations'}
-            </div>
-
-            {/* Custom search item if user typed something */}
-            {city.trim() && (
-              <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#F5F4F2] text-left">
-                <div className="w-8 h-8 rounded-lg bg-[#6E1E2A]/10 flex items-center justify-center shrink-0 text-[#6E1E2A]">
-                  <Search size={15} />
-                </div>
+          {/* ── DROPDOWN: WHO ── */}
+          {activeTab === 'who' && (
+            <div className="absolute top-[calc(100%+8px)] right-0 w-72 bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="flex items-center justify-between py-1">
                 <div>
-                  <div className="text-[13px] font-bold text-[#1E1E1E]">Search &quot;{city.trim()}&quot;</div>
-                  <div className="text-[11px] text-[#888]">Anywhere in {city.trim()}</div>
+                  <div className="text-[14px] font-bold text-[#1E1E1E]">Guests</div>
+                  <div className="text-[11px] text-[#888]">Number of guests staying</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button" disabled={guests <= 0}
+                    onClick={() => setGuests((g) => Math.max(0, g - 1))}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[16px] font-semibold"
+                  >−</button>
+                  <span className="text-[14px] font-bold text-[#1E1E1E] w-4 text-center">{guests}</span>
+                  <button
+                    type="button" disabled={guests >= 16}
+                    onClick={() => setGuests((g) => Math.min(16, g + 1))}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[16px] font-semibold"
+                  >+</button>
                 </div>
               </div>
-            )}
-
-            <div className="space-y-0.5 mt-1">
-              {suggestions.slice(0, 6).map((dest) => (
-                <button
-                  key={`${dest.city}-${dest.country}`}
-                  onClick={() => {
-                    setCity(dest.city);
-                  }}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-[#EDE9E4] flex items-center justify-center shrink-0 text-[#6E1E2A]">
-                    <MapPin size={16} />
-                  </div>
-                  <div>
-                    <div className="text-[13px] font-bold text-[#1E1E1E]">{dest.city}</div>
-                    <div className="text-[11px] text-[#888]">{dest.country}</div>
-                  </div>
-                </button>
-              ))}
             </div>
-          </div>
-        )}
-
-        {/* ── DROPDOWN POPOVER: WHEN (CALENDAR RANGE) ── */}
-        {activeTab === 'when' && (
-          <div className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 w-[95vw] max-w-[680px] bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-5 z-50 animate-in fade-in zoom-in-95 duration-150">
-            {/* Header info bar */}
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#F0EDE9]">
-              <div className="flex items-center gap-2">
-                <Calendar size={16} className="text-[#6E1E2A]" />
-                <span className="text-[13px] font-bold text-[#1E1E1E]">
-                  {checkIn && checkOut
-                    ? `${formatDisplayDate(checkIn)} – ${formatDisplayDate(checkOut)}`
-                    : checkIn
-                    ? 'Select check-out date'
-                    : 'Select check-in date'}
-                </span>
-              </div>
-              {(checkIn || checkOut) && (
-                <button
-                  onClick={() => {
-                    setCheckIn('');
-                    setCheckOut('');
-                  }}
-                  className="text-[12px] font-semibold text-[#6E1E2A] hover:underline"
-                >
-                  Clear dates
-                </button>
-              )}
-            </div>
-
-            {/* Dual month grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 relative">
-              {/* Prev / Next buttons */}
-              <button
-                disabled={!canGoPrev}
-                onClick={prevMonth}
-                className="absolute -top-1 left-0 w-8 h-8 rounded-full border border-[#E0DBD4] flex items-center justify-center hover:bg-[#F5F4F2] disabled:opacity-30 disabled:cursor-not-allowed transition-colors z-10"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                onClick={nextMonth}
-                className="absolute -top-1 right-0 w-8 h-8 rounded-full border border-[#E0DBD4] flex items-center justify-center hover:bg-[#F5F4F2] transition-colors z-10"
-              >
-                <ChevronRight size={16} />
-              </button>
-
-              {/* Month 1 */}
-              <MonthGrid
-                year={viewDate.getFullYear()}
-                month={viewDate.getMonth()}
-                checkIn={checkIn}
-                checkOut={checkOut}
-                hoverDate={hoverDate}
-                onDayClick={handleDayClick}
-                onDayHover={setHoverDate}
-                getMonthDays={getMonthDays}
-              />
-
-              {/* Month 2 */}
-              <MonthGrid
-                year={secondMonthDate.getFullYear()}
-                month={secondMonthDate.getMonth()}
-                checkIn={checkIn}
-                checkOut={checkOut}
-                hoverDate={hoverDate}
-                onDayClick={handleDayClick}
-                onDayHover={setHoverDate}
-                getMonthDays={getMonthDays}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* ── DROPDOWN POPOVER: WHO (GUESTS COUNTER) ── */}
-        {activeTab === 'who' && (
-          <div className="absolute top-[calc(100%+8px)] right-0 w-72 bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between py-1">
-              <div>
-                <div className="text-[14px] font-bold text-[#1E1E1E]">Guests</div>
-                <div className="text-[11px] text-[#888]">Number of guests staying</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={guests <= 0}
-                  onClick={() => setGuests((g) => Math.max(0, g - 1))}
-                  className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[16px] font-semibold"
-                >
-                  −
-                </button>
-                <span className="text-[14px] font-bold text-[#1E1E1E] w-4 text-center">
-                  {guests}
-                </span>
-                <button
-                  type="button"
-                  disabled={guests >= 16}
-                  onClick={() => setGuests((g) => Math.min(16, g + 1))}
-                  className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[16px] font-semibold"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+          )}
         </div>
       </div>
     </>
@@ -462,107 +451,52 @@ export function SearchBar() {
 
 // ── Subcomponent: Month Grid ──────────────────────────────────────────────────
 function MonthGrid({
-  year,
-  month,
-  checkIn,
-  checkOut,
-  hoverDate,
-  onDayClick,
-  onDayHover,
-  getMonthDays,
+  year, month, checkIn, checkOut, hoverDate, onDayClick, onDayHover, getMonthDays,
 }: {
-  year: number;
-  month: number;
-  checkIn: string;
-  checkOut: string;
-  hoverDate: string | null;
-  onDayClick: (d: string) => void;
-  onDayHover: (d: string | null) => void;
+  year: number; month: number; checkIn: string; checkOut: string; hoverDate: string | null;
+  onDayClick: (d: string) => void; onDayHover: (d: string | null) => void;
   getMonthDays: (y: number, m: number) => ({ dateStr: string; dayNum: number; isPast: boolean } | null)[];
 }) {
   const days = getMonthDays(year, month);
-
   return (
     <div>
       <div className="text-center font-bold text-[14px] text-[#1E1E1E] mb-3">
         {MONTH_NAMES[month]} {year}
       </div>
-
-      {/* Weekday initials */}
       <div className="grid grid-cols-7 text-center mb-1">
         {DAY_LABELS.map((d, i) => (
-          <span key={i} className="text-[11px] font-semibold text-[#aaa] py-1">
-            {d}
-          </span>
+          <span key={i} className="text-[11px] font-semibold text-[#aaa] py-1">{d}</span>
         ))}
       </div>
-
-      {/* Days grid */}
       <div className="grid grid-cols-7 gap-y-1">
         {days.map((day, idx) => {
-          if (!day) {
-            return <div key={`empty-${idx}`} className="h-9 w-9" />;
-          }
-
+          if (!day) return <div key={`empty-${idx}`} className="h-9 w-9" />;
           const isCheckIn = day.dateStr === checkIn;
           const isCheckOut = day.dateStr === checkOut;
-
-          // Prospective checkout date during hover
-          const isHoverEnd = Boolean(
-            checkIn && !checkOut && hoverDate && day.dateStr === hoverDate && hoverDate > checkIn
-          );
-
+          const isHoverEnd = Boolean(checkIn && !checkOut && hoverDate && day.dateStr === hoverDate && hoverDate > checkIn);
           const isExactEndpoint = isCheckIn || isCheckOut || isHoverEnd;
-
-          // Strictly intermediate days (confirmed range)
           const inRange = Boolean(checkIn && checkOut && day.dateStr > checkIn && day.dateStr < checkOut);
-
-          // Strictly intermediate days (hover preview — stops before hoverDate)
-          const inHoverRange = Boolean(
-            checkIn && !checkOut && hoverDate && day.dateStr > checkIn && day.dateStr < hoverDate
-          );
-
+          const inHoverRange = Boolean(checkIn && !checkOut && hoverDate && day.dateStr > checkIn && day.dateStr < hoverDate);
           const isMiddleDay = inRange || inHoverRange;
-
           return (
-            <div
-              key={day.dateStr}
-              onMouseEnter={() => onDayHover(day.dateStr)}
-              onMouseLeave={() => onDayHover(null)}
-              className="h-9 flex items-center justify-center relative"
-            >
-              {/* Range background strips */}
-              {/* 1. Full strip for strictly intermediate days */}
+            <div key={day.dateStr} onMouseEnter={() => onDayHover(day.dateStr)} onMouseLeave={() => onDayHover(null)} className="h-9 flex items-center justify-center relative">
               {isMiddleDay && (
-                <div
-                  className={`absolute inset-y-0 inset-x-0 bg-[#6E1E2A]/10 ${
-                    idx % 7 === 0 ? 'rounded-l-full' : ''
-                  } ${idx % 7 === 6 ? 'rounded-r-full' : ''}`}
-                />
+                <div className={`absolute inset-y-0 inset-x-0 bg-[#6E1E2A]/10 ${idx % 7 === 0 ? 'rounded-l-full' : ''} ${idx % 7 === 6 ? 'rounded-r-full' : ''}`} />
               )}
-
-              {/* 2. Right-half strip for check-in endpoint */}
               {isCheckIn && (checkOut || (hoverDate && hoverDate > checkIn)) && (
                 <div className="absolute inset-y-0 left-1/2 right-0 bg-[#6E1E2A]/10" />
               )}
-
-              {/* 3. Left-half strip for check-out endpoint or hovered prospective checkout */}
               {((isCheckOut && checkIn && checkIn !== checkOut) || isHoverEnd) && (
                 <div className="absolute inset-y-0 left-0 right-1/2 bg-[#6E1E2A]/10" />
               )}
-
               <button
-                type="button"
-                disabled={day.isPast}
+                type="button" disabled={day.isPast}
                 onClick={() => onDayClick(day.dateStr)}
                 className={`relative z-10 h-9 w-9 flex items-center justify-center rounded-full text-[12px] font-semibold transition-all ${
-                  isExactEndpoint
-                    ? 'bg-[#6E1E2A] text-white shadow-xs font-bold'
-                    : inRange || inHoverRange
-                    ? 'text-[#6E1E2A] font-bold hover:bg-[#6E1E2A] hover:text-white'
-                    : day.isPast
-                    ? 'text-[#ccc] cursor-not-allowed'
-                    : 'text-[#1E1E1E] hover:bg-[#F2ECE4]'
+                  isExactEndpoint ? 'bg-[#6E1E2A] text-white shadow-xs font-bold'
+                  : inRange || inHoverRange ? 'text-[#6E1E2A] font-bold hover:bg-[#6E1E2A] hover:text-white'
+                  : day.isPast ? 'text-[#ccc] cursor-not-allowed'
+                  : 'text-[#1E1E1E] hover:bg-[#F2ECE4]'
                 }`}
               >
                 {day.dayNum}
