@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -15,21 +16,52 @@ import {
   UserX,
   MessageSquare,
   Trash2,
+  ExternalLink,
+  Search,
+  RotateCcw,
+  AlertTriangle,
+  X,
+  ShieldAlert,
 } from 'lucide-react';
 import { adminApi, type AdminReport } from '@/lib/api';
 
-// ── Status tabs ──────────────────────────────────────────────────────────
-const tabs = [
-  { label: 'All', value: '' },
-  { label: 'Open', value: 'OPEN' },
+// ── Status Tabs Config ────────────────────────────────────────────────────────
+const STATUS_TABS = [
+  { label: 'All Reports', value: '' },
+  { label: 'Pending Review', value: 'OPEN' },
   { label: 'Resolved', value: 'RESOLVED' },
   { label: 'Dismissed', value: 'DISMISSED' },
 ];
 
-const statusStyles: Record<string, { bg: string; text: string; icon: React.ElementType }> = {
-  OPEN:      { bg: 'bg-amber-50',   text: 'text-amber-700',   icon: Clock },
-  RESOLVED:  { bg: 'bg-emerald-50', text: 'text-emerald-700', icon: CheckCircle2 },
-  DISMISSED: { bg: 'bg-gray-100',   text: 'text-gray-500',    icon: XCircle },
+const TARGET_TYPES = [
+  { label: 'All Targets', value: '' },
+  { label: 'Accommodations', value: 'ACCOMMODATION', icon: Home },
+  { label: 'Reviews', value: 'REVIEW', icon: MessageSquare },
+  { label: 'User Profiles', value: 'USER_PROFILE', icon: User },
+];
+
+const statusStyles: Record<string, { bg: string; text: string; border: string; dot: string; label: string }> = {
+  OPEN: {
+    bg: 'bg-amber-50',
+    text: 'text-amber-800',
+    border: 'border-amber-200',
+    dot: 'bg-amber-500',
+    label: 'Pending Review',
+  },
+  RESOLVED: {
+    bg: 'bg-emerald-50',
+    text: 'text-emerald-800',
+    border: 'border-emerald-200',
+    dot: 'bg-emerald-500',
+    label: 'Resolved',
+  },
+  DISMISSED: {
+    bg: 'bg-stone-100',
+    text: 'text-stone-600',
+    border: 'border-stone-200',
+    dot: 'bg-stone-400',
+    label: 'Dismissed',
+  },
 };
 
 const targetIcons: Record<string, React.ElementType> = {
@@ -38,21 +70,132 @@ const targetIcons: Record<string, React.ElementType> = {
   USER_PROFILE: User,
 };
 
-// ── Page ─────────────────────────────────────────────────────────────────
+// ── Confirmation Modal ────────────────────────────────────────────────────────
+function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel,
+  destructive,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200">
+      <div className="absolute inset-0" onClick={onCancel} />
+
+      <div
+        className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-stone-200 p-6 z-10 animate-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3.5 mb-4">
+          <div
+            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+              destructive ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-700'
+            }`}
+          >
+            <AlertTriangle size={20} />
+          </div>
+          <div>
+            <h3 className="text-base font-display font-bold text-charcoal leading-snug">
+              {title}
+            </h3>
+            <p className="text-xs text-stone-500 mt-1 leading-relaxed">{description}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5 justify-end pt-3 border-t border-stone-100">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className={`px-5 py-2 rounded-xl text-xs font-semibold text-white shadow-xs transition-all cursor-pointer ${
+              destructive
+                ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-200'
+                : 'bg-burgundy hover:bg-burgundy/90 shadow-[2px_2px_0_#E8A838]'
+            }`}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Admin Reports Page Component ──────────────────────────────────────────────
 export default function AdminReportsPage() {
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState('');
 
-  const { data: reports, isLoading } = useQuery<AdminReport[]>({
+  // Filters
+  const [statusFilter, setStatusFilter] = useState('');
+  const [targetTypeFilter, setTargetTypeFilter] = useState('');
+  const [search, setSearch] = useState('');
+
+  // Confirmation dialog state
+  const [dialog, setDialog] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    destructive?: boolean;
+    onConfirm: () => void;
+  } | null>(null);
+
+  // ── Query ───────────────────────────────────────────────────────────────────
+  const { data: reports = [], isLoading } = useQuery<AdminReport[]>({
     queryKey: ['admin', 'reports', statusFilter],
     queryFn: () => adminApi.getReports(statusFilter || undefined),
   });
 
+  // Client-side filtering by Target Type and Search
+  const filteredReports = useMemo(() => {
+    return reports.filter((r) => {
+      if (targetTypeFilter && r.targetType !== targetTypeFilter) {
+        return false;
+      }
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const matchesTitle = r.targetTitle?.toLowerCase().includes(q);
+        const matchesReason = r.reason?.toLowerCase().includes(q);
+        const matchesReporter = `${r.reporterFirstName} ${r.reporterLastName} ${r.reporterEmail}`
+          .toLowerCase()
+          .includes(q);
+        const matchesContent = r.targetContent?.toLowerCase().includes(q);
+        if (!matchesTitle && !matchesReason && !matchesReporter && !matchesContent) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [reports, targetTypeFilter, search]);
+
+  // Open reports count
+  const openCount = useMemo(() => {
+    return reports.filter((r) => r.status === 'OPEN').length;
+  }, [reports]);
+
+  // ── Moderation Mutations ────────────────────────────────────────────────────
   const resolveMutation = useMutation({
     mutationFn: (id: number) => adminApi.resolveReport(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
       toast.success('Report marked as resolved');
+      setDialog(null);
     },
     onError: () => toast.error('Failed to resolve report'),
   });
@@ -62,6 +205,7 @@ export default function AdminReportsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
       toast.success('Report dismissed');
+      setDialog(null);
     },
     onError: () => toast.error('Failed to dismiss report'),
   });
@@ -70,7 +214,8 @@ export default function AdminReportsPage() {
     mutationFn: (id: number) => adminApi.suspendAccommodation(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success('Accommodation suspended');
+      toast.success('Accommodation suspended successfully');
+      setDialog(null);
     },
     onError: () => toast.error('Failed to suspend accommodation'),
   });
@@ -79,7 +224,8 @@ export default function AdminReportsPage() {
     mutationFn: (userId: number) => adminApi.updateUserStatus(userId, 'SUSPENDED'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success('User account suspended');
+      toast.success('User account suspended successfully');
+      setDialog(null);
     },
     onError: () => toast.error('Failed to suspend user'),
   });
@@ -89,6 +235,7 @@ export default function AdminReportsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
       toast.success('Reported review deleted successfully');
+      setDialog(null);
     },
     onError: () => toast.error('Failed to delete review'),
   });
@@ -102,101 +249,223 @@ export default function AdminReportsPage() {
       minute: '2-digit',
     });
 
+  const handleResetFilters = () => {
+    setStatusFilter('');
+    setTargetTypeFilter('');
+    setSearch('');
+  };
+
+  const hasFilters = Boolean(statusFilter || targetTypeFilter || search);
+
   return (
-    <div className="p-8 max-w-[1250px]">
-      {/* Header */}
-      <div className="mb-6">
-        <h1
-          className="text-[1.8rem] font-black tracking-tight text-[#1E1E1E]"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          Reports & Moderation
-        </h1>
-        <p className="text-[13px] text-[#999] mt-1">
-          Review community reports on accommodations, user profiles, and reviews
-        </p>
+    <div className="p-6 sm:p-8 space-y-6 max-w-[1300px]">
+      {/* ── Page Header ─────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-display font-black tracking-tight text-charcoal">
+            Reports & Moderation
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-500 mt-1">
+            Review community flags, investigate violations, and enforce Stayz quality standards
+          </p>
+        </div>
       </div>
 
-      {/* ── Tabs ────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-1 mb-6 bg-white border border-[#E8E4DE] rounded-lg p-1 w-fit">
-        {tabs.map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => setStatusFilter(tab.value)}
-            className={`px-4 py-2 rounded-md text-[13px] font-medium transition-colors ${
-              statusFilter === tab.value
-                ? 'bg-[#6E1E2A] text-white shadow-xs'
-                : 'text-[#777] hover:bg-[#F5F3F0]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* ── Status Tabs & Filter Toolbar ─────────────────────────── */}
+      <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-3.5">
+        {/* Status Tabs Bar */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          {STATUS_TABS.map((tab) => {
+            const isActive = statusFilter === tab.value;
+            const showBadge = tab.value === 'OPEN' && openCount > 0;
+
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setStatusFilter(tab.value)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-burgundy text-white shadow-xs'
+                    : 'text-stone-600 hover:bg-stone-100 hover:text-charcoal'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {showBadge && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive ? 'bg-[#E8A838] text-charcoal' : 'bg-rose-100 text-rose-700'
+                    }`}
+                  >
+                    {openCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Target Type & Search Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
+            {/* Search */}
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+              <input
+                type="text"
+                placeholder="Search reports or reasons…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-8 py-2 rounded-xl border border-stone-200 text-xs text-charcoal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            {/* Target Type Filter */}
+            <select
+              value={targetTypeFilter}
+              onChange={(e) => setTargetTypeFilter(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-burgundy/30 cursor-pointer shadow-2xs"
+            >
+              {TARGET_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Reset */}
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-stone-500 hover:text-burgundy hover:bg-stone-50 transition-colors cursor-pointer"
+              >
+                <RotateCcw size={12} />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+
+          <span className="text-xs font-semibold text-stone-400">
+            {filteredReports.length} report{filteredReports.length !== 1 ? 's' : ''} listed
+          </span>
+        </div>
       </div>
 
-      {/* ── Reports List ────────────────────────────────────────── */}
+      {/* ── Reports List ─────────────────────────────────────────── */}
       {isLoading ? (
         <div className="space-y-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-36 skeleton-shimmer rounded-xl" />
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-44 rounded-3xl bg-stone-200 animate-pulse" />
           ))}
         </div>
-      ) : !reports?.length ? (
-        <div className="bg-white border border-[#E8E4DE] rounded-xl p-12 text-center">
-          <Flag size={40} className="text-[#ddd] mx-auto mb-3" />
-          <p className="text-[14px] font-semibold text-[#999]">No reports found</p>
-          <p className="text-[12px] text-[#bbb] mt-1">
-            {statusFilter ? 'Try a different status filter' : 'No reports have been submitted yet'}
+      ) : !filteredReports.length ? (
+        <div className="bg-white border border-stone-200 rounded-3xl p-16 text-center shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center mx-auto mb-3">
+            <Flag size={26} />
+          </div>
+          <p className="text-base font-bold text-charcoal font-display">No reports found</p>
+          <p className="text-xs text-stone-400 mt-1 max-w-sm mx-auto">
+            {hasFilters
+              ? 'No reports match your active filter combination. Try resetting your filters.'
+              : 'The platform is healthy! No community flags or violations have been submitted.'}
           </p>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-burgundy text-white text-xs font-semibold shadow-xs"
+            >
+              <RotateCcw size={13} />
+              <span>Reset Filters</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
-          {reports.map((report) => {
+          {filteredReports.map((report) => {
             const sStyle = statusStyles[report.status] || statusStyles.OPEN;
-            const StatusIcon = sStyle.icon;
             const TargetIcon = targetIcons[report.targetType] || AlertCircle;
             const isOpen = report.status === 'OPEN';
+
+            // Direct link to target
+            const targetHref =
+              report.targetType === 'ACCOMMODATION'
+                ? `/accommodations/${report.targetId}`
+                : report.targetType === 'USER_PROFILE'
+                ? `/users/${report.targetId}`
+                : null;
 
             return (
               <div
                 key={report.id}
-                className="bg-white border border-[#E8E4DE] rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow"
+                className="bg-white border border-stone-200 rounded-3xl p-6 shadow-xs hover:shadow-md transition-shadow"
               >
                 <div className="flex flex-col lg:flex-row items-start justify-between gap-6">
-                  {/* Left: Target details & Reported content */}
-                  <div className="flex-1 min-w-0">
-                    {/* Target Header */}
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 rounded-lg bg-[#6E1E2A]/10 text-[#6E1E2A] flex items-center justify-center shrink-0">
-                        <TargetIcon size={16} />
+                  {/* Left: Content Details */}
+                  <div className="flex-1 min-w-0 space-y-3.5">
+                    {/* Header info */}
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-burgundy/10 text-burgundy border border-burgundy/20 flex items-center justify-center shrink-0">
+                        <TargetIcon size={18} />
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6E1E2A] bg-[#6E1E2A]/8 px-2 py-0.5 rounded">
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-burgundy/10 text-burgundy border border-burgundy/20">
                             {report.targetType.replace('_', ' ')}
                           </span>
+
                           {report.targetSubtitle && (
-                            <span className="text-[12px] text-[#888] truncate">
+                            <span className="text-xs text-stone-500 font-medium truncate">
                               {report.targetSubtitle}
                             </span>
                           )}
                         </div>
-                        <h3 className="text-[15px] font-bold text-[#1E1E1E] leading-snug mt-0.5">
-                          {report.targetTitle}
-                        </h3>
+
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-base font-display font-bold text-charcoal">
+                            {report.targetTitle}
+                          </h3>
+
+                          {targetHref && (
+                            <Link
+                              href={targetHref}
+                              target="_blank"
+                              className="text-stone-400 hover:text-burgundy inline-flex items-center gap-1 text-xs font-semibold transition-colors"
+                              title="Open in new tab"
+                            >
+                              <ExternalLink size={13} />
+                              <span>View Item</span>
+                            </Link>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Author & Star score if review */}
+                    {/* Author & Review Rating */}
                     {(report.targetAuthor || report.targetRating != null) && (
-                      <div className="flex items-center gap-3 text-[12px] text-[#666] mb-3 ml-10 flex-wrap">
+                      <div className="flex items-center gap-3 text-xs text-stone-600 pl-1">
                         {report.targetAuthor && (
-                          <span className="font-semibold text-[#444]">
-                            {report.targetType === 'USER_PROFILE' ? 'Account:' : 'Author:'} {report.targetAuthor}
+                          <span className="font-medium">
+                            <strong className="text-stone-400 font-normal">
+                              {report.targetType === 'USER_PROFILE' ? 'Account:' : 'Author:'}{' '}
+                            </strong>
+                            {report.targetAuthor}
                           </span>
                         )}
+
                         {report.targetRating != null && (
-                          <div className="flex items-center gap-1 text-[#E8A838]">
+                          <div className="flex items-center gap-1.5">
                             <div className="flex items-center">
                               {[1, 2, 3, 4, 5].map((s) => (
                                 <Star
@@ -205,12 +474,12 @@ export default function AdminReportsPage() {
                                   className={
                                     s <= (report.targetRating || 0)
                                       ? 'fill-[#E8A838] text-[#E8A838]'
-                                      : 'text-stone-300'
+                                      : 'text-stone-200'
                                   }
                                 />
                               ))}
                             </div>
-                            <span className="font-bold text-[12px] text-[#1E1E1E]">
+                            <span className="font-bold text-charcoal">
                               ({report.targetRating}/5)
                             </span>
                           </div>
@@ -220,99 +489,155 @@ export default function AdminReportsPage() {
 
                     {/* Reported Content Box */}
                     {report.targetContent && (
-                      <div className="mt-2 ml-1 p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EAE6DF]">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#888] block mb-1">
+                      <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-stone-200/80">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block mb-1">
                           {report.targetType === 'REVIEW'
                             ? 'Reported Review Text'
                             : report.targetType === 'USER_PROFILE'
-                            ? 'Account Details'
-                            : 'Listing Description'}
+                            ? 'Account Details / Bio'
+                            : 'Listing Description Snippet'}
                         </span>
-                        <p className="text-[13px] text-[#222] italic leading-relaxed whitespace-pre-line">
-                          {report.targetType === 'USER_PROFILE' ? report.targetContent : `“${report.targetContent}”`}
+                        <p className="text-xs text-stone-700 italic leading-relaxed whitespace-pre-line">
+                          {report.targetType === 'USER_PROFILE'
+                            ? report.targetContent
+                            : `“${report.targetContent}”`}
                         </p>
                       </div>
                     )}
 
-                    {/* Reason given by Reporter */}
-                    <div className="mt-3 ml-1 p-3 rounded-xl bg-rose-50/70 border border-rose-200/70">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-rose-800 block mb-1">
+                    {/* Reason given by reporter */}
+                    <div className="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200/80">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-800 block mb-1 flex items-center gap-1.5">
+                        <AlertCircle size={12} />
                         Reason for Report
                       </span>
-                      <p className="text-[13px] text-rose-950 font-medium leading-relaxed">
+                      <p className="text-xs font-semibold text-rose-950 leading-relaxed">
                         {report.reason}
                       </p>
                     </div>
 
                     {/* Reporter info footer */}
-                    <div className="flex items-center gap-2 mt-4 ml-1 text-[11px] text-[#999] flex-wrap">
-                      <User size={13} className="text-[#aaa]" />
+                    <div className="flex items-center gap-2 text-xs text-stone-400 pt-1">
+                      <User size={13} className="text-stone-400" />
                       <span>
                         Flagged by{' '}
-                        <strong className="text-[#555]">
+                        <strong className="text-charcoal font-semibold">
                           {report.reporterFirstName} {report.reporterLastName}
                         </strong>{' '}
                         ({report.reporterEmail})
                       </span>
-                      <span className="text-[#ddd]">•</span>
+                      <span>•</span>
                       <span>{fmtDate(report.creationDate)}</span>
                     </div>
                   </div>
 
-                  {/* Right: Status badge & Moderation Actions */}
-                  <div className="flex lg:flex-col items-end justify-between w-full lg:w-auto shrink-0 gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-[#F0EDE9]">
-                    {/* Status badge */}
+                  {/* Right: Status Pill & Moderation Actions */}
+                  <div className="flex lg:flex-col items-end justify-between w-full lg:w-auto shrink-0 gap-3 border-t lg:border-t-0 pt-4 lg:pt-0 border-stone-100">
+                    {/* Status Pill */}
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${sStyle.bg} ${sStyle.text}`}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${sStyle.bg} ${sStyle.text} ${sStyle.border}`}
                     >
-                      <StatusIcon size={12} />
-                      {report.status}
+                      <span className={`w-1.5 h-1.5 rounded-full ${sStyle.dot}`} />
+                      <span>{sStyle.label}</span>
                     </span>
 
-                    {/* Actions for OPEN reports */}
+                    {/* Moderation Controls (only for OPEN reports) */}
                     {isOpen && (
-                      <div className="flex flex-col gap-2 w-full sm:w-auto">
+                      <div className="flex flex-col gap-2 w-full sm:w-auto min-w-[150px]">
+                        {/* Resolve */}
                         <button
-                          onClick={() => resolveMutation.mutate(report.id)}
-                          disabled={resolveMutation.isPending}
-                          className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50 cursor-pointer"
+                          type="button"
+                          onClick={() =>
+                            setDialog({
+                              title: 'Mark Report as Resolved?',
+                              description:
+                                'This will mark the issue as investigated and resolved without taking further platform enforcement.',
+                              confirmLabel: 'Mark Resolved',
+                              onConfirm: () => resolveMutation.mutate(report.id),
+                            })
+                          }
+                          className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer"
                         >
-                          <CheckCircle2 size={14} /> Mark Resolved
-                        </button>
-                        <button
-                          onClick={() => dismissMutation.mutate(report.id)}
-                          disabled={dismissMutation.isPending}
-                          className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
-                        >
-                          <XCircle size={14} /> Dismiss
+                          <CheckCircle2 size={13} />
+                          <span>Mark Resolved</span>
                         </button>
 
-                        {/* Quick action based on target type */}
+                        {/* Dismiss */}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDialog({
+                              title: 'Dismiss Community Report?',
+                              description:
+                                'This will dismiss the report as not violating platform policies.',
+                              confirmLabel: 'Dismiss Report',
+                              onConfirm: () => dismissMutation.mutate(report.id),
+                            })
+                          }
+                          className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 border border-stone-200 hover:bg-stone-200 transition-colors cursor-pointer"
+                        >
+                          <XCircle size={13} />
+                          <span>Dismiss</span>
+                        </button>
+
+                        {/* Targeted Enforcement Actions */}
                         {report.targetType === 'ACCOMMODATION' && (
                           <button
-                            onClick={() => suspendAccMutation.mutate(report.targetId)}
-                            disabled={suspendAccMutation.isPending}
-                            className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer"
+                            type="button"
+                            onClick={() =>
+                              setDialog({
+                                title: `Suspend Listing "${report.targetTitle}"?`,
+                                description:
+                                  'This accommodation will immediately be unpublished and removed from search results.',
+                                confirmLabel: 'Suspend Listing',
+                                destructive: true,
+                                onConfirm: () => suspendAccMutation.mutate(report.targetId),
+                              })
+                            }
+                            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
                           >
-                            <AlertCircle size={14} /> Suspend Listing
+                            <ShieldAlert size={13} />
+                            <span>Suspend Listing</span>
                           </button>
                         )}
+
                         {report.targetType === 'REVIEW' && (
                           <button
-                            onClick={() => deleteReviewMutation.mutate(report.targetId)}
-                            disabled={deleteReviewMutation.isPending}
-                            className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer"
+                            type="button"
+                            onClick={() =>
+                              setDialog({
+                                title: 'Delete Reported Review?',
+                                description:
+                                  'The review and score will be permanently deleted from the accommodation record.',
+                                confirmLabel: 'Delete Review',
+                                destructive: true,
+                                onConfirm: () => deleteReviewMutation.mutate(report.targetId),
+                              })
+                            }
+                            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
                           >
-                            <Trash2 size={14} /> Delete Review
+                            <Trash2 size={13} />
+                            <span>Delete Review</span>
                           </button>
                         )}
+
                         {report.targetType === 'USER_PROFILE' && (
                           <button
-                            onClick={() => suspendUserMutation.mutate(report.targetId)}
-                            disabled={suspendUserMutation.isPending}
-                            className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer"
+                            type="button"
+                            onClick={() =>
+                              setDialog({
+                                title: `Suspend Account for "${report.targetTitle}"?`,
+                                description:
+                                  'The user will be immediately logged out and blocked from logging into Stayz until reactivated.',
+                                confirmLabel: 'Suspend Account',
+                                destructive: true,
+                                onConfirm: () => suspendUserMutation.mutate(report.targetId),
+                              })
+                            }
+                            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
                           >
-                            <UserX size={14} /> Suspend User
+                            <UserX size={13} />
+                            <span>Suspend User</span>
                           </button>
                         )}
                       </div>
@@ -324,6 +649,17 @@ export default function AdminReportsPage() {
           })}
         </div>
       )}
+
+      {/* ── Confirmation Modal ────────────────────────────────────── */}
+      <ConfirmDialog
+        open={!!dialog}
+        title={dialog?.title || ''}
+        description={dialog?.description || ''}
+        confirmLabel={dialog?.confirmLabel || ''}
+        destructive={dialog?.destructive}
+        onConfirm={dialog?.onConfirm || (() => {})}
+        onCancel={() => setDialog(null)}
+      />
     </div>
   );
 }
