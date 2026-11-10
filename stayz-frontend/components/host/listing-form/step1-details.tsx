@@ -2,6 +2,7 @@
 
 import { PropertyType, AvailabilityWindow } from '@/types';
 import { Home, Building2, Palmtree, Hotel, Sparkles } from 'lucide-react';
+import { AddressAutocomplete, type AddressResult } from '@/components/map/address-autocomplete';
 
 interface Step1DetailsProps {
   formData: {
@@ -12,6 +13,8 @@ interface Step1DetailsProps {
     city: string;
     postalCode: string;
     country: string;
+    latitude?: number;
+    longitude?: number;
     maxCapacity: number;
     pricePerNight: number;
     instantBook: boolean;
@@ -96,6 +99,29 @@ export function Step1Details({ formData, onChange }: Step1DetailsProps) {
       </div>
 
       {/* Location fields */}
+      <div className="space-y-3">
+        <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">
+          Location <span className="text-rose-500">*</span>
+        </label>
+        {/* Address autocomplete */}
+        <AddressAutocomplete
+          placeholder="Search address, street, or city…"
+          onSelect={(result: AddressResult) => {
+            onChange({
+              address: result.address,
+              city: result.city,
+              postalCode: result.postalCode,
+              country: result.country,
+              latitude: result.lat,
+              longitude: result.lon,
+            });
+          }}
+        />
+        <p className="text-[11px] text-stone-400">
+          Or fill in the fields manually below if the autocomplete doesn&apos;t find your address.
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1.5">
