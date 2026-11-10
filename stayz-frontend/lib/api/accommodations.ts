@@ -23,8 +23,11 @@ export const accommodationsApi = {
   },
 
   search: async (params: AccommodationSearchParams): Promise<AccommodationResponse[]> => {
+    const cleanParams = Object.fromEntries(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== '' && v !== null)
+    );
     const response = await apiClient.get<AccommodationResponse[]>('/accommodations/search', {
-      params,
+      params: cleanParams,
     });
     return response.data;
   },

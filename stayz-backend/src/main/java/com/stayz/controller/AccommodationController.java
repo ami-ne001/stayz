@@ -48,8 +48,8 @@ public class AccommodationController {
 
     @GetMapping("/search")
     public ResponseEntity<List<AccommodationResponse>> search(
-            @RequestParam String city,
-            @RequestParam Integer guests,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false, defaultValue = "1") Integer guests,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
             @RequestParam(required = false) BigDecimal minPrice,

@@ -168,7 +168,10 @@ public class AccommodationService {
             }
         }
 
-        return accommodationRepository.search(city, guests, minPrice, maxPrice, instantBook, checkIn, checkOut)
+        String trimmedCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
+        Integer effectiveGuests = (guests != null && guests > 0) ? guests : null;
+
+        return accommodationRepository.search(trimmedCity, effectiveGuests, minPrice, maxPrice, instantBook, checkIn, checkOut)
                 .stream()
                 .filter(a -> checkIn == null || checkOut == null || isAvailableForStay(a, checkIn, checkOut))
                 .map(this::toResponse)

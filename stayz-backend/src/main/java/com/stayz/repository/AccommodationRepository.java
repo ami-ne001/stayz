@@ -23,8 +23,8 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, Lo
     @Query("""
             SELECT a FROM Accommodation a
             WHERE a.publicationStatus = com.stayz.enums.PublicationStatus.PUBLISHED
-              AND LOWER(a.city) = LOWER(:city)
-              AND a.maxCapacity >= :numberOfGuests
+              AND (:city IS NULL OR :city = '' OR LOWER(a.city) = LOWER(:city) OR LOWER(a.city) LIKE LOWER(CONCAT('%', :city, '%')))
+              AND (:numberOfGuests IS NULL OR a.maxCapacity >= :numberOfGuests)
               AND (:minPrice IS NULL OR a.pricePerNight >= :minPrice)
               AND (:maxPrice IS NULL OR a.pricePerNight <= :maxPrice)
               AND (:instantBook IS NULL OR a.instantBook = :instantBook)
