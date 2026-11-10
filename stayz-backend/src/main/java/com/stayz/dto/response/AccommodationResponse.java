@@ -15,6 +15,16 @@ import java.util.List;
 public class AccommodationResponse {
     private Long id;
     private Long hostId;
+    private String hostFirstName;
+    private String hostLastName;
+    private String hostAvatarUrl;
+    private String hostBio;
+    private String hostLocation;
+    private String hostOccupation;
+    private String hostLanguages;
+    private String hostMemberSince;
+    private Double hostAverageRating;
+    private Integer hostTotalReviews;
     private String title;
     private String description;
     private PropertyType propertyType;

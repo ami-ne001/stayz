@@ -70,4 +70,15 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             WHERE r.booking.accommodation.host.id = :hostId AND r.rating IS NOT NULL
             """)
     int countReviewsByHostId(@Param("hostId") Long hostId);
+
+    @Query("""
+            SELECT r FROM Review r
+            JOIN FETCH r.booking b
+            JOIN FETCH b.guest g
+            JOIN FETCH b.accommodation a
+            WHERE a.host.id = :hostId
+              AND r.rating IS NOT NULL
+            ORDER BY r.creationDate DESC
+            """)
+    java.util.List<Review> findGuestReviewsForHost(@Param("hostId") Long hostId);
 }

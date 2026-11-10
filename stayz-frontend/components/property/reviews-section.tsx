@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { reviewsApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
@@ -45,7 +46,7 @@ export function ReviewsSection({ accommodationId, hostId }: ReviewsSectionProps)
   };
 
   return (
-    <div id="reviews-section" className="pt-8 border-t border-[#E8E4DE] mb-12">
+    <div id="reviews-section" className="pt-8 mb-12">
       {isLoading ? (
         <div className="space-y-4">
           <div className="h-10 w-48 rounded-xl border border-stone-200 skeleton-shimmer" />
@@ -58,62 +59,55 @@ export function ReviewsSection({ accommodationId, hostId }: ReviewsSectionProps)
         </div>
       ) : total === 0 ? (
         <div className="bg-white border border-[#E8E4DE] rounded-2xl p-8 text-center">
-          <MessageSquare size={32} className="text-[#bbb] mx-auto mb-2" />
-          <p className="text-[14px] font-semibold text-[#666]">No reviews yet</p>
-          <p className="text-[12px] text-[#999] mt-0.5">
-            Be among the first guests to review this stay after your checkout!
+          <div className="w-12 h-12 rounded-full bg-[#FAFAF9] border border-[#E8E4DE] flex items-center justify-center mx-auto mb-3 text-stone-400">
+            <MessageSquare size={20} />
+          </div>
+          <h3 className="font-display font-bold text-base text-[#1E1E1E]">No reviews yet</h3>
+          <p className="text-xs text-[#777] mt-1 max-w-sm mx-auto">
+            This property hasn&apos;t received guest reviews yet. Bookings completed by guests will appear here.
           </p>
         </div>
       ) : (
-        <div className="space-y-8">
-          {/* ── Summary Card with Border (Row 1: Average, Row 2: Breakdown) ── */}
-          <div className="bg-white border border-[#E8E4DE] rounded-2xl p-6 sm:p-7 shadow-xs space-y-5">
-            {/* ── Row 1: Average Rating ── */}
-            <div className="flex items-center gap-2.5">
-              <Star size={26} className="fill-[#E8A838] text-[#E8A838]" />
-              <span
-                className="text-[26px] font-black tracking-tight text-[#1E1E1E]"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {avg != null ? avg.toFixed(2) : '5.00'}
+        <div>
+          {/* Header & Overall Rating */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5 text-2xl font-bold font-display text-[#1E1E1E]">
+                <Star size={24} className="fill-[#E8A838] text-[#E8A838]" />
+                <span>{avg ? avg.toFixed(2) : '—'}</span>
+              </div>
+              <span className="text-[#999] text-xl">·</span>
+              <span className="text-base font-semibold text-[#1E1E1E]">
+                {total} review{total !== 1 ? 's' : ''}
               </span>
-              <span className="text-[#999] text-[20px]">·</span>
-              <span
-                className="text-[17px] font-bold text-[#1E1E1E]"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {total} {total === 1 ? 'review' : 'reviews'}
-              </span>
-            </div>
-
-            {/* ── Row 2: All review counts in one line (1.5x bigger bars) ── */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
-              {[5, 4, 3, 2, 1].map((stars) => {
-                const count = starCounts[stars] || 0;
-                const pct = total > 0 ? (count / total) * 100 : 0;
-                return (
-                  <div
-                    key={stars}
-                    className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#FAFAF9] border border-[#E8E4DE] text-[13px]"
-                  >
-                    <span className="font-bold text-[#1E1E1E] flex items-center gap-1">
-                      {stars} <Star size={12} className="fill-[#E8A838] text-[#E8A838]" />
-                    </span>
-                    <div className="w-20 sm:w-24 h-2.5 bg-[#EAE6DF] rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#6E1E2A] rounded-full transition-all duration-500"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <span className="font-semibold text-[#666] text-[12px]">{count}</span>
-                  </div>
-                );
-              })}
             </div>
           </div>
 
-          {/* ── Reviews list ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Rating Breakdown Bar Chart */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 mb-8 bg-[#FAFAF9] border border-[#E8E4DE] rounded-2xl p-5">
+            {[5, 4, 3, 2, 1].map((stars) => {
+              const count = starCounts[stars] || 0;
+              const percent = total > 0 ? (count / total) * 100 : 0;
+              return (
+                <div key={stars} className="flex items-center gap-3 text-xs">
+                  <span className="w-12 font-medium text-stone-600 flex items-center gap-1">
+                    <span>{stars}</span>
+                    <Star size={11} className="fill-[#E8A838] text-[#E8A838]" />
+                  </span>
+                  <div className="flex-1 h-2 bg-stone-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-burgundy rounded-full transition-all duration-300"
+                      style={{ width: `${percent}%` }}
+                    />
+                  </div>
+                  <span className="w-8 text-right font-medium text-stone-400">{count}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Reviews List */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {reviews.map((r) => {
               const initials = r.guestName
                 ? r.guestName
@@ -133,13 +127,20 @@ export function ReviewsSection({ accommodationId, hostId }: ReviewsSectionProps)
                     {/* Guest identity, rating & report/dispute button */}
                     <div className="flex items-center justify-between gap-3 mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#6E1E2A]/10 text-[#6E1E2A] font-bold text-[13px] flex items-center justify-center flex-shrink-0">
+                        <Link
+                          href={`/users/${r.guestId}?role=guest`}
+                          className="w-10 h-10 rounded-full bg-[#6E1E2A]/10 text-[#6E1E2A] font-bold text-[13px] flex items-center justify-center flex-shrink-0 hover:ring-2 hover:ring-gold transition-all"
+                          title={`View ${r.guestName}'s traveler profile`}
+                        >
                           {initials}
-                        </div>
+                        </Link>
                         <div>
-                          <h4 className="font-bold text-[14px] text-[#1E1E1E] leading-tight">
+                          <Link
+                            href={`/users/${r.guestId}?role=guest`}
+                            className="font-bold text-[14px] text-[#1E1E1E] hover:text-[#6E1E2A] hover:underline leading-tight block"
+                          >
                             {r.guestName}
-                          </h4>
+                          </Link>
                           <span className="text-[11px] text-[#999] block mt-0.5">
                             {formatDate(r.creationDate)}
                           </span>
@@ -168,20 +169,16 @@ export function ReviewsSection({ accommodationId, hostId }: ReviewsSectionProps)
                           className={
                             s <= r.rating
                               ? 'fill-[#E8A838] text-[#E8A838]'
-                              : 'text-stone-300'
+                              : 'text-stone-200'
                           }
                         />
                       ))}
                     </div>
 
-                    {/* Review text */}
-                    {r.comment ? (
-                      <p className="text-[13px] text-[#444] leading-relaxed whitespace-pre-line">
+                    {/* Comment */}
+                    {r.comment && (
+                      <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
                         {r.comment}
-                      </p>
-                    ) : (
-                      <p className="text-[12px] italic text-[#888]">
-                        Guest left a {r.rating}-star rating without additional comments.
                       </p>
                     )}
                   </div>
@@ -195,7 +192,7 @@ export function ReviewsSection({ accommodationId, hostId }: ReviewsSectionProps)
       {/* Review Dispute Modal */}
       {reportingReview && (
         <ReportModal
-          isOpen={!!reportingReview}
+          isOpen={true}
           onClose={() => setReportingReview(null)}
           targetType="REVIEW"
           targetId={reportingReview.id}

@@ -12,6 +12,16 @@ export type PublicationStatus = 'DRAFT' | 'PUBLISHED' | 'SUSPENDED';
 export interface AccommodationResponse {
   id: number;
   hostId: number;
+  hostFirstName?: string;
+  hostLastName?: string;
+  hostAvatarUrl?: string | null;
+  hostBio?: string | null;
+  hostLocation?: string | null;
+  hostOccupation?: string | null;
+  hostLanguages?: string | null;
+  hostMemberSince?: string | null;
+  hostAverageRating?: number | null;
+  hostTotalReviews?: number | null;
   title: string;
   description?: string;
   propertyType: PropertyType;
