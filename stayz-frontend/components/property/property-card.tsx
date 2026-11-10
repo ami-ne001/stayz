@@ -17,7 +17,17 @@ const TYPE_LABELS: Record<string, string> = {
   HOTEL: 'Hotel',
 };
 
-export function PropertyCard({ item }: { item: AccommodationResponse }) {
+export function PropertyCard({
+  item,
+  isHovered = false,
+  onMouseEnter,
+  onMouseLeave,
+}: {
+  item: AccommodationResponse;
+  isHovered?: boolean;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
+}) {
   const { isSaved, openWishlistModal } = useWishlist();
   const photo = item.photoUrls?.[0] ?? FALLBACK_IMG;
   const rating = item.averageRating;
@@ -25,8 +35,19 @@ export function PropertyCard({ item }: { item: AccommodationResponse }) {
   const saved = isSaved(item.id);
 
   return (
-    <Link href={`/accommodations/${item.id}`} className="group flex flex-col h-full">
-      <article className="bg-white border border-[#E8E4DE] rounded-xl overflow-hidden flex flex-col flex-1 shadow-sm transition-all duration-200 group-hover:shadow-[0_8px_24px_rgba(0,0,0,0.10)] group-hover:-translate-y-0.5">
+    <Link
+      href={`/accommodations/${item.id}`}
+      className="group flex flex-col h-full"
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      <article
+        className={`bg-white border rounded-xl overflow-hidden flex flex-col flex-1 shadow-sm transition-all duration-200 group-hover:shadow-[0_8px_24px_rgba(0,0,0,0.10)] group-hover:-translate-y-0.5 ${
+          isHovered
+            ? 'border-burgundy ring-2 ring-burgundy/20 shadow-[0_8px_24px_rgba(110,30,42,0.18)] -translate-y-0.5'
+            : 'border-[#E8E4DE]'
+        }`}
+      >
         {/* Image */}
         <div className="relative overflow-hidden bg-[#EDE9E4] aspect-[16/10]">
           <img

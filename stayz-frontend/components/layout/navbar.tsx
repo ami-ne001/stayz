@@ -218,7 +218,7 @@ export function Navbar() {
   const showSearchBar = pathname === '/' || pathname === '/search';
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-[#E8E4DE]">
+    <header className="sticky top-0 z-50 bg-white border-b border-[#E8E4DE]">
       <div className="max-w-[1360px] mx-auto px-6 h-16 flex items-center gap-6">
         {/* Left: Brand */}
         <StayzLogo />
