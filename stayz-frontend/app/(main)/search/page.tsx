@@ -21,9 +21,14 @@ import {
   ArrowUpNarrowWide,
   Clock,
   Sparkles,
+  Map,
+  MapPin,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { accommodationsApi } from '@/lib/api';
 import { PropertyCard, PropertyCardSkeleton } from '@/components/property/property-card';
+import { SearchMapView } from '@/components/map/search-map-view';
 import type { PropertyType } from '@/types';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
@@ -105,6 +110,11 @@ function SearchInner() {
   const sortRef = useRef<HTMLDivElement>(null);
   const pricePopoverRef = useRef<HTMLDivElement>(null);
   const typePopoverRef = useRef<HTMLDivElement>(null);
+
+  // Map & Hover States (Split view enabled by default)
+  const [showMap, setShowMap] = useState(true);
+  const [isMapFullscreen, setIsMapFullscreen] = useState(false);
+  const [hoveredStayId, setHoveredStayId] = useState<number | null>(null);
 
   // Sync guests count when URL changes
   useEffect(() => {
@@ -484,51 +494,80 @@ function SearchInner() {
           )}
         </div>
 
-        {/* Right: Custom Sort Menu */}
-        <div ref={sortRef} className="relative">
+        {/* Right: Map Toggle & Custom Sort */}
+        <div className="flex items-center gap-2">
+          {/* Map View Toggle Button */}
           <button
             type="button"
-            onClick={() => setIsSortDropdownOpen((v) => !v)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-charcoal text-xs font-semibold hover:border-stone-300 transition-colors cursor-pointer shadow-xs"
+            onClick={() => {
+              setShowMap((v) => !v);
+              if (isMapFullscreen) setIsMapFullscreen(false);
+            }}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-xs ${
+              showMap
+                ? 'border-burgundy bg-burgundy text-white'
+                : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
+            }`}
           >
-            <span className="text-stone-400 font-normal">Sort:</span>
-            <span>{activeSortLabel}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
+            {showMap ? (
+              <>
+                <Grid3X3 className="w-3.5 h-3.5" />
+                <span>Show List Only</span>
+              </>
+            ) : (
+              <>
+                <Map className="w-3.5 h-3.5 text-stone-500" />
+                <span>Show Map</span>
+              </>
+            )}
           </button>
 
-          {isSortDropdownOpen && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-stone-200 p-2 z-40 animate-in fade-in zoom-in-95 duration-150">
-              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                Sort Stays By
+          {/* Custom Sort Menu */}
+          <div ref={sortRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsSortDropdownOpen((v) => !v)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-200 bg-white text-charcoal text-xs font-semibold hover:border-stone-300 transition-colors cursor-pointer shadow-xs"
+            >
+              <span className="text-stone-400 font-normal">Sort:</span>
+              <span>{activeSortLabel}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
+            </button>
+
+            {isSortDropdownOpen && (
+              <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-stone-200 p-2 z-40 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  Sort Stays By
+                </div>
+                <div className="space-y-0.5">
+                  {SORT_OPTIONS.map(({ id, label, icon: Icon }) => {
+                    const isCurrent = sortOption === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          setSortOption(id);
+                          setIsSortDropdownOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                          isCurrent
+                            ? 'bg-burgundy/10 text-burgundy font-semibold'
+                            : 'text-stone-700 hover:bg-stone-50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Icon className={`w-3.5 h-3.5 ${isCurrent ? 'text-burgundy' : 'text-stone-400'}`} />
+                          {label}
+                        </span>
+                        {isCurrent && <div className="w-1.5 h-1.5 rounded-full bg-burgundy" />}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="space-y-0.5">
-                {SORT_OPTIONS.map(({ id, label, icon: Icon }) => {
-                  const isCurrent = sortOption === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        setSortOption(id);
-                        setIsSortDropdownOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                        isCurrent
-                          ? 'bg-burgundy/10 text-burgundy font-semibold'
-                          : 'text-stone-700 hover:bg-stone-50'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Icon className={`w-3.5 h-3.5 ${isCurrent ? 'text-burgundy' : 'text-stone-400'}`} />
-                        {label}
-                      </span>
-                      {isCurrent && <div className="w-1.5 h-1.5 rounded-full bg-burgundy" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
@@ -649,15 +688,10 @@ function SearchInner() {
       </div>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          SECTION 5: Accommodations Grid & Empty State
+          SECTION 5: Accommodations Results (List Only / Split View / Full Map)
          ═══════════════════════════════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pt-2">
-        {isLoading || isFetching ? (
-          Array.from({ length: 8 }).map((_, i) => <PropertyCardSkeleton key={i} />)
-        ) : filteredAccommodations.length > 0 ? (
-          filteredAccommodations.map((item) => <PropertyCard key={item.id} item={item} />)
-        ) : (
-          /* Empty State */
+      {(() => {
+        const emptyState = (
           <div className="col-span-full py-20 px-6 text-center bg-stone-50 border border-dashed border-stone-200 rounded-3xl">
             <div className="w-14 h-14 rounded-2xl bg-burgundy/10 text-burgundy flex items-center justify-center mx-auto mb-4">
               <Search className="w-7 h-7" />
@@ -679,8 +713,105 @@ function SearchInner() {
               </button>
             </div>
           </div>
-        )}
-      </div>
+        );
+
+        // MODE 1: Full Map View (100% width, stays list hidden)
+        if (showMap && isMapFullscreen) {
+          return (
+            <div className="pt-2">
+              <div className="w-full h-[calc(100vh-140px)] rounded-3xl overflow-hidden border border-stone-200 shadow-sm relative isolate">
+                <SearchMapView
+                  results={filteredAccommodations}
+                  city={city}
+                  hoveredId={hoveredStayId}
+                  onHoverStay={setHoveredStayId}
+                  isFullscreen={true}
+                  onToggleFullscreen={() => setIsMapFullscreen(false)}
+                  onCloseMap={() => {
+                    setShowMap(false);
+                    setIsMapFullscreen(false);
+                  }}
+                />
+              </div>
+            </div>
+          );
+        }
+
+        // MODE 2: Split View (Half-and-Half: Left 50% 2 cards/row, Right 50% sticky map)
+        if (showMap && !isMapFullscreen) {
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-2">
+              {/* Left Column: Stays list strictly 2 cards per row */}
+              <div className="lg:col-span-6 xl:col-span-6 space-y-4">
+                {/* Mobile-only map view */}
+                <div className="block lg:hidden w-full h-[380px] rounded-2xl overflow-hidden border border-stone-200 shadow-sm mb-4 relative isolate">
+                  <SearchMapView
+                    results={filteredAccommodations}
+                    city={city}
+                    hoveredId={hoveredStayId}
+                    onHoverStay={setHoveredStayId}
+                    isFullscreen={false}
+                    onToggleFullscreen={() => setIsMapFullscreen(true)}
+                    onCloseMap={() => setShowMap(false)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {isLoading || isFetching ? (
+                    Array.from({ length: 6 }).map((_, i) => <PropertyCardSkeleton key={i} />)
+                  ) : filteredAccommodations.length > 0 ? (
+                    filteredAccommodations.map((item) => (
+                      <PropertyCard
+                        key={item.id}
+                        item={item}
+                        isHovered={hoveredStayId === item.id}
+                        onMouseEnter={() => setHoveredStayId(item.id)}
+                        onMouseLeave={() => setHoveredStayId(null)}
+                      />
+                    ))
+                  ) : (
+                    emptyState
+                  )}
+                </div>
+              </div>
+
+              {/* Right Column: Sticky Interactive Map */}
+              <div className="hidden lg:block lg:col-span-6 xl:col-span-6 sticky top-24 h-[calc(100vh-130px)] rounded-3xl overflow-hidden border border-stone-200 shadow-sm relative isolate">
+                <SearchMapView
+                  results={filteredAccommodations}
+                  city={city}
+                  hoveredId={hoveredStayId}
+                  onHoverStay={setHoveredStayId}
+                  isFullscreen={false}
+                  onToggleFullscreen={() => setIsMapFullscreen(true)}
+                  onCloseMap={() => setShowMap(false)}
+                />
+              </div>
+            </div>
+          );
+        }
+
+        // MODE 3: List Only (Full Grid: 3–4 cards per row)
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pt-2">
+            {isLoading || isFetching ? (
+              Array.from({ length: 8 }).map((_, i) => <PropertyCardSkeleton key={i} />)
+            ) : filteredAccommodations.length > 0 ? (
+              filteredAccommodations.map((item) => (
+                <PropertyCard
+                  key={item.id}
+                  item={item}
+                  isHovered={hoveredStayId === item.id}
+                  onMouseEnter={() => setHoveredStayId(item.id)}
+                  onMouseLeave={() => setHoveredStayId(null)}
+                />
+              ))
+            ) : (
+              emptyState
+            )}
+          </div>
+        );
+      })()}
 
       {/* ═══════════════════════════════════════════════════════════════════════
           MODAL: All Filters Dialog (Airbnb inspired)
