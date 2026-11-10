@@ -1,5 +1,6 @@
 package com.stayz.service;
 
+import com.stayz.dto.response.AccommodationReviewResponse;
 import com.stayz.dto.response.GuestCommentResponse;
 import com.stayz.dto.response.HostListingCardResponse;
 import com.stayz.dto.response.PublicProfileResponse;
@@ -51,7 +52,7 @@ public class UserService {
                 .languages(user.getLanguages())
                 .registrationDate(user.getRegistrationDate());
 
-        // ── Host profile details ───────────────────────────────
+        // ── Host profile details (if user has HOST role) ───────────────
         if (user.getRole() == Role.HOST) {
             List<Accommodation> publishedListings = accommodationRepository
                     .findByHostIdAndPublicationStatus(targetUserId, PublicationStatus.PUBLISHED);
@@ -81,42 +82,53 @@ public class UserService {
             Double avgHostRating = rawHostAvg != null ? Math.round(rawHostAvg * 10.0) / 10.0 : null;
             int totalReviews = reviewRepository.countReviewsByHostId(targetUserId);
 
+            List<AccommodationReviewResponse> guestReviews = reviewRepository.findGuestReviewsForHost(targetUserId)
+                    .stream()
+                    .map(r -> AccommodationReviewResponse.builder()
+                            .id(r.getId())
+                            .bookingId(r.getBooking().getId())
+                            .guestId(r.getBooking().getGuest().getId())
+                            .guestName(r.getBooking().getGuest().getFirstName() + " " + r.getBooking().getGuest().getLastName())
+                            .rating(r.getRating())
+                            .comment(r.getComment())
+                            .creationDate(r.getCreationDate())
+                            .build())
+                    .toList();
+
             builder.totalListings(listingCards.size())
                     .averageHostRating(avgHostRating)
                     .totalHostReviews(totalReviews)
-                    .listings(listingCards);
+                    .listings(listingCards)
+                    .guestReviews(guestReviews);
         }
 
-        // ── Guest profile details ──────────────────────────────
-        if (user.getRole() == Role.GUEST) {
-            boolean isEligibleHost = currentUser != null
-                    && currentUser.getRole() == Role.HOST
-                    && bookingRepository.hasBookingFromGuest(currentUser.getId(), targetUserId);
+        // ── Guest profile details (available for any user who has traveled as a guest) ──
+        boolean isEligibleHost = currentUser != null
+                && currentUser.getRole() == Role.HOST
+                && bookingRepository.hasBookingFromGuest(currentUser.getId(), targetUserId);
 
-            Double avgGuestRating = null;
-            if (isEligibleHost) {
-                Double rawGuestAvg = reviewRepository.findAverageGuestRatingByGuestId(targetUserId);
-                avgGuestRating = rawGuestAvg != null ? Math.round(rawGuestAvg * 10.0) / 10.0 : null;
-            }
-
-            List<GuestCommentResponse> hostReviews = reviewRepository.findHostReviewsForGuest(targetUserId)
-                    .stream()
-                    .map(r -> {
-                        User host = r.getBooking().getAccommodation().getHost();
-                        return GuestCommentResponse.builder()
-                                .hostId(host.getId())
-                                .hostName(host.getFirstName() + " " + host.getLastName())
-                                .comment(r.getGuestComment())
-                                .date(r.getCreationDate())
-                                .build();
-                    })
-                    .toList();
-
-            builder.averageGuestRating(avgGuestRating)
-                    .hostReviews(hostReviews);
+        Double avgGuestRating = null;
+        if (isEligibleHost) {
+            Double rawGuestAvg = reviewRepository.findAverageGuestRatingByGuestId(targetUserId);
+            avgGuestRating = rawGuestAvg != null ? Math.round(rawGuestAvg * 10.0) / 10.0 : null;
         }
+
+        List<GuestCommentResponse> hostReviews = reviewRepository.findHostReviewsForGuest(targetUserId)
+                .stream()
+                .map(r -> {
+                    User host = r.getBooking().getAccommodation().getHost();
+                    return GuestCommentResponse.builder()
+                            .hostId(host.getId())
+                            .hostName(host.getFirstName() + " " + host.getLastName())
+                            .comment(r.getGuestComment())
+                            .date(r.getCreationDate())
+                            .build();
+                })
+                .toList();
+
+        builder.averageGuestRating(avgGuestRating)
+                .hostReviews(hostReviews);
 
         return builder.build();
     }
 }
-

@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -258,9 +259,28 @@ public class AccommodationService {
         Double avgRating = reviewRepository.findAverageRatingByAccommodationId(a.getId());
         Double roundedAvg = avgRating != null ? Math.round(avgRating * 10.0) / 10.0 : null;
 
+        // Host summary info
+        User host = a.getHost();
+        Double hostAvgRating = reviewRepository.findAverageRatingByHostId(host.getId());
+        Double roundedHostAvg = hostAvgRating != null ? Math.round(hostAvgRating * 10.0) / 10.0 : null;
+        Integer hostTotalReviews = reviewRepository.countReviewsByHostId(host.getId());
+        String hostMemberSince = host.getRegistrationDate() != null
+                ? host.getRegistrationDate().format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+                : null;
+
         return AccommodationResponse.builder()
                 .id(a.getId())
-                .hostId(a.getHost().getId())
+                .hostId(host.getId())
+                .hostFirstName(host.getFirstName())
+                .hostLastName(host.getLastName())
+                .hostAvatarUrl(host.getAvatarUrl())
+                .hostBio(host.getBio())
+                .hostLocation(host.getLocation())
+                .hostOccupation(host.getOccupation())
+                .hostLanguages(host.getLanguages())
+                .hostMemberSince(hostMemberSince)
+                .hostAverageRating(roundedHostAvg)
+                .hostTotalReviews(hostTotalReviews)
                 .title(a.getTitle())
                 .description(a.getDescription())
                 .propertyType(a.getPropertyType())

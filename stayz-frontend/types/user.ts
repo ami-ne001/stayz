@@ -1,5 +1,6 @@
 import { Role } from './auth';
 import { PropertyType } from './accommodation';
+import { AccommodationReviewResponse } from './review';
 
 export interface HostListingCardResponse {
   id: number;
@@ -36,9 +37,9 @@ export interface PublicProfileResponse {
   averageHostRating?: number | null;
   totalHostReviews?: number | null;
   listings?: HostListingCardResponse[];
+  guestReviews?: AccommodationReviewResponse[];
 
   // Guest-specific
   averageGuestRating?: number | null;
   hostReviews?: GuestCommentResponse[];
 }
-

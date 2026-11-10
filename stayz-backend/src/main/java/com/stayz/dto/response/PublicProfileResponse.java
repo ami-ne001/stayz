@@ -29,9 +29,9 @@ public class PublicProfileResponse {
     private Double averageHostRating;
     private Integer totalHostReviews;
     private List<HostListingCardResponse> listings;
+    private List<AccommodationReviewResponse> guestReviews;
 
     // Guest specific fields (when role == GUEST)
     private Double averageGuestRating;
     private List<GuestCommentResponse> hostReviews;
 }
-

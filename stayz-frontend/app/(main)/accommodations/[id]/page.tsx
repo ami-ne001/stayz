@@ -2,9 +2,10 @@
 
 import { useState, use, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, Calendar as CalendarIcon, Flag
+  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, Calendar as CalendarIcon, Flag, User, Globe, Briefcase, ShieldCheck
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { accommodationsApi, bookingsApi } from '@/lib/api';
@@ -462,6 +463,15 @@ export default function AccommodationDetailPage({
             Instant Book
           </span>
         )}
+        {acc.hostId && (
+          <Link
+            href={`/users/${acc.hostId}?role=host`}
+            className="flex items-center gap-1 text-[#6E1E2A] font-semibold hover:underline"
+          >
+            <User size={13} />
+            <span>Host Profile</span>
+          </Link>
+        )}
       </div>
 
       {/* ── Main grid ── */}
@@ -549,6 +559,103 @@ export default function AccommodationDetailPage({
               />
             </div>
           </div>
+
+          {/* Host Profile Card */}
+          {acc.hostId && (
+            <div className="bg-white border border-[#E8E4DE] rounded-2xl p-6 mb-6">
+              {/* Header */}
+              <h2
+                className="text-[15px] font-bold text-[#1E1E1E] mb-4"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Meet your host
+              </h2>
+
+              <div className="flex flex-col sm:flex-row items-start gap-5">
+                {/* Avatar */}
+                <Link href={`/users/${acc.hostId}?role=host`} className="shrink-0 group">
+                  <div className="w-40 h-40 rounded-full overflow-hidden bg-[#6E1E2A]/10 border-2 border-[#E8E4DE] flex items-center justify-center shadow-sm group-hover:border-[#6E1E2A] transition-colors">
+                    {acc.hostAvatarUrl ? (
+                      <img
+                        src={acc.hostAvatarUrl}
+                        alt={`${acc.hostFirstName} ${acc.hostLastName}`}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-2xl font-display font-bold text-[#6E1E2A]">
+                        {(acc.hostFirstName?.[0] || 'H').toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  {/* Name + badge */}
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <Link
+                      href={`/users/${acc.hostId}?role=host`}
+                      className="text-[17px] font-bold text-[#1E1E1E] hover:text-[#6E1E2A] transition-colors"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      {acc.hostFirstName} {acc.hostLastName}
+                    </Link>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E1E2A] bg-[#6E1E2A]/10 border border-[#6E1E2A]/20 rounded-full px-2 py-0.5">
+                      <ShieldCheck className="w-3 h-3" />
+                      Host
+                    </span>
+                  </div>
+
+                  {/* Stats row */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#777] mb-3">
+                    {acc.hostAverageRating != null && (
+                      <span className="flex items-center gap-1 font-semibold text-[#1E1E1E]">
+                        <Star className="w-3.5 h-3.5 fill-[#E8A838] text-[#E8A838]" />
+                        {acc.hostAverageRating.toFixed(1)}
+                        <span className="font-normal text-[#777]">
+                          ({acc.hostTotalReviews ?? 0} review{(acc.hostTotalReviews ?? 0) !== 1 ? 's' : ''})
+                        </span>
+                      </span>
+                    )}
+                    {acc.hostMemberSince && (
+                      <span>Member since {acc.hostMemberSince}</span>
+                    )}
+                  </div>
+
+                  {/* Bio snippet */}
+                  {acc.hostBio && (
+                    <p className="text-[13px] text-[#555] leading-relaxed line-clamp-3 mb-3">
+                      {acc.hostBio}
+                    </p>
+                  )}
+
+                  {/* Chips: location / occupation / languages */}
+                  <div className="flex flex-wrap gap-2 mb-0">
+                    {acc.hostLocation && (
+                      <span className="inline-flex items-center gap-1.5 text-[12px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-lg px-2.5 py-1">
+                        <MapPin className="w-3 h-3 text-[#6E1E2A] shrink-0" />
+                        {acc.hostLocation}
+                      </span>
+                    )}
+                    {acc.hostOccupation && (
+                      <span className="inline-flex items-center gap-1.5 text-[12px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-lg px-2.5 py-1">
+                        <Briefcase className="w-3 h-3 text-[#6E1E2A] shrink-0" />
+                        {acc.hostOccupation}
+                      </span>
+                    )}
+                    {acc.hostLanguages && (
+                      <span className="inline-flex items-center gap-1.5 text-[12px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-lg px-2.5 py-1">
+                        <Globe className="w-3 h-3 text-[#6E1E2A] shrink-0" />
+                        {acc.hostLanguages}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* View Profile CTA removed */}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Address */}
           <div className="bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl p-5">

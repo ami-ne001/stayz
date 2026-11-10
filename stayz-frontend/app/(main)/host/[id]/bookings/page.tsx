@@ -278,9 +278,19 @@ export default function HostPropertyBookingsPage() {
                       </div>
                       <div className="flex items-center gap-3">
                         <div>
-                          <span className="font-display font-bold text-base text-charcoal block">
-                            {b.guestName}
-                          </span>
+                          {b.guestId ? (
+                            <Link
+                              href={`/users/${b.guestId}?role=guest`}
+                              className="font-display font-bold text-base text-charcoal hover:text-burgundy hover:underline transition-colors block"
+                              title={`View ${b.guestName}'s traveler profile`}
+                            >
+                              {b.guestName}
+                            </Link>
+                          ) : (
+                            <span className="font-display font-bold text-base text-charcoal block">
+                              {b.guestName}
+                            </span>
+                          )}
                           <span className="text-xs text-stone-400 flex items-center gap-1">
                             <Mail className="w-3 h-3" />
                             {b.guestEmail}

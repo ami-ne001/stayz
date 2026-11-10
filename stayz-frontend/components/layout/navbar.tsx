@@ -111,7 +111,7 @@ function UserMenu() {
       ) : (
         // Case 2: Auth guest (not host)
         <Link
-          href="/profile"
+          href="/settings"
           className="text-[13px] font-semibold text-[#1E1E1E] px-2.5 py-1.5 rounded-md hover:bg-[#F5F4F2] transition-colors hidden sm:block"
         >
           Become a Host
@@ -155,13 +155,13 @@ function UserMenu() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-sm"
-                onClick={() => router.push(`/users/${user?.id}`)}
+                onClick={() => router.push(`/users/${user?.id}?role=host`)}
               >
-                Public Profile
+                Profile
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-sm"
-                onClick={() => router.push('/profile')}
+                onClick={() => router.push('/settings')}
               >
                 Account Settings
               </DropdownMenuItem>
@@ -182,13 +182,13 @@ function UserMenu() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-sm"
-                onClick={() => router.push(`/users/${user?.id}`)}
+                onClick={() => router.push(`/users/${user?.id}?role=guest`)}
               >
-                Public Profile
+                Profile
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-sm"
-                onClick={() => router.push('/profile')}
+                onClick={() => router.push('/settings')}
               >
                 Account Settings
               </DropdownMenuItem>
@@ -219,27 +219,21 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-[#E8E4DE]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-4">
-          {/* Left: Brand */}
-          <StayzLogo />
+      <div className="max-w-[1360px] mx-auto px-6 h-16 flex items-center gap-6">
+        {/* Left: Brand */}
+        <StayzLogo />
 
-          {/* Center: Search pill */}
-          <div className="flex-1 max-w-xl mx-auto hidden md:flex justify-center">
-            {showSearchBar ? (
-              <Suspense
-                fallback={
-                  <div className="h-10 w-full max-w-md bg-[#EDE9E4] rounded-full animate-pulse" />
-                }
-              >
-                <SearchBar />
-              </Suspense>
-            ) : null}
-          </div>
+        {/* Center: Search bar */}
+        {showSearchBar ? (
+          <Suspense fallback={<div className="flex-1 max-w-[620px]" />}>
+            <SearchBar />
+          </Suspense>
+        ) : (
+          <div className="flex-1" />
+        )}
 
-          {/* Right: Auth controls */}
-          <UserMenu />
-        </div>
+        {/* Right: Auth controls */}
+        <UserMenu />
       </div>
     </header>
   );
