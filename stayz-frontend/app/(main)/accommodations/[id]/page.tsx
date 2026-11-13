@@ -68,9 +68,8 @@ function Gallery({ photos, idx, onChangeIdx }: { photos: string[]; idx: number; 
               <button
                 key={i}
                 onClick={() => onChangeIdx(i)}
-                className={`w-1.5 h-1.5 rounded-full transition-all ${
-                  i === idx ? 'bg-white scale-125' : 'bg-white/50'
-                }`}
+                className={`w-1.5 h-1.5 rounded-full transition-all ${i === idx ? 'bg-white scale-125' : 'bg-white/50'
+                  }`}
               />
             ))}
           </div>
@@ -95,9 +94,8 @@ function Thumbnails({ photos, active, onSelect }: { photos: string[]; active: nu
         <button
           key={i}
           onClick={() => onSelect(i)}
-          className={`flex-shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-all ${
-            i === active ? 'border-[#6E1E2A]' : 'border-transparent opacity-70 hover:opacity-100'
-          }`}
+          className={`flex-shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-all ${i === active ? 'border-[#6E1E2A]' : 'border-transparent opacity-70 hover:opacity-100'
+            }`}
         >
           <img src={url} alt="" className="w-full h-full object-cover" />
         </button>
@@ -214,7 +212,11 @@ function BookingPanel({
   };
 
   return (
-    <div className="bg-white border border-[#E8E4DE] rounded-2xl shadow-sm p-6 sticky top-24 z-30" style={{ backgroundColor: '#ffffff' }}>
+    <div
+      className={`bg-white border border-[#E8E4DE] rounded-2xl shadow-sm p-6 sticky top-24 ${isCalendarOpen ? 'z-40' : 'z-30'
+        }`}
+      style={{ backgroundColor: '#ffffff' }}
+    >
       {/* Price */}
       <div className="flex items-baseline gap-1 mb-5">
         <span className="text-[24px] font-black text-[#1E1E1E]" style={{ fontFamily: 'var(--font-display)' }}>
@@ -326,7 +328,7 @@ function BookingPanel({
       <button
         onClick={handleBook}
         disabled={isPending}
-        className="w-full py-3 bg-[#6E1E2A] text-white text-[14px] font-bold rounded-lg shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none transition-all flex items-center justify-center gap-2"
+        className="w-full py-3 bg-[#6E1E2A] text-white text-[14px] font-bold rounded-lg shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none transition-all flex items-center justify-center gap-2"
       >
         {isPending && <Loader2 size={15} className="animate-spin" />}
         {accommodation.instantBook ? 'Book now' : 'Request to book'}
@@ -465,20 +467,26 @@ export default function AccommodationDetailPage({
           </span>
         )}
         {acc.hostId && (
-          <Link
-            href={`/users/${acc.hostId}?role=host`}
-            className="flex items-center gap-1 text-[#6E1E2A] font-semibold hover:underline"
+          <a
+            href="#host-section"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('host-section')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="flex items-center gap-1.5 text-[#777] cursor-pointer group"
           >
             <User size={13} />
-            <span>Host Profile</span>
-          </Link>
+            <span className="group-hover:underline">
+              Hosted by {[acc.hostFirstName, acc.hostLastName].filter(Boolean).join(' ') || 'Host'}
+            </span>
+          </a>
         )}
       </div>
 
       {/* ── Main grid ── */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10">
         {/* Left column */}
-        <div>
+        <div className="relative z-0">
           <Gallery photos={photos} idx={galleryIdx} onChangeIdx={setGalleryIdx} />
           <Thumbnails photos={photos} active={galleryIdx} onSelect={setGalleryIdx} />
 
@@ -563,7 +571,7 @@ export default function AccommodationDetailPage({
 
           {/* Host Profile Card */}
           {acc.hostId && (
-            <div className="bg-white border border-[#E8E4DE] rounded-2xl p-6 mb-6">
+            <div id="host-section" className="bg-white border border-[#E8E4DE] rounded-2xl p-6 mb-6 scroll-mt-24">
               {/* Header */}
               <h2
                 className="text-[15px] font-bold text-[#1E1E1E] mb-4"
@@ -659,7 +667,7 @@ export default function AccommodationDetailPage({
           )}
 
           {/* Location + Map */}
-          <div className="bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl overflow-hidden">
+          <div className="bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl overflow-hidden relative isolate z-0">
             <div className="px-5 pt-5 pb-3">
               <h2 className="text-[15px] font-bold text-[#1E1E1E] mb-1" style={{ fontFamily: 'var(--font-display)' }}>
                 Location

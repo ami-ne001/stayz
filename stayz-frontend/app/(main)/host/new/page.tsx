@@ -9,17 +9,16 @@ import { useAuth } from '@/hooks';
 import { PropertyType, AvailabilityWindow, AccommodationRequest } from '@/types';
 import {
   Step1Details,
-  Step2Photos,
-  Step3Availability,
+  Step2Location,
+  Step2Photos as Step3Photos,
   Step4Amenities,
+  Step5PricingAvailability,
 } from '@/components/host/listing-form';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/lib/api/client';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
-  Building,
   Loader2,
   Sparkles,
 } from 'lucide-react';
@@ -29,7 +28,7 @@ export default function NewListingPage() {
   const queryClient = useQueryClient();
   const { isHost, isHydrated } = useAuth();
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
   // Form state
   const [details, setDetails] = useState({
@@ -50,9 +49,7 @@ export default function NewListingPage() {
     availabilityWindow: 'MONTHS_12' as AvailabilityWindow,
   });
 
-  const [photoUrls, setPhotoUrls] = useState<string[]>([
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
-  ]);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
 
   const [availability, setAvailability] = useState({
     advanceNoticeDays: 1,
@@ -122,10 +119,21 @@ export default function NewListingPage() {
         toast.error('Title must be at least 5 characters long.');
         return false;
       }
-      if (!details.address.trim() || !details.city.trim() || !details.country.trim()) {
-        toast.error('Address, city, and country are required.');
+      if (details.maxCapacity < 1) {
+        toast.error('Max capacity must be at least 1 guest.');
         return false;
       }
+    } else if (currentStep === 2) {
+      if (!details.address.trim() || !details.city.trim() || !details.country.trim()) {
+        toast.error('Street address, city, and country are required.');
+        return false;
+      }
+    } else if (currentStep === 3) {
+      if (photoUrls.length === 0) {
+        toast.error('Please add at least one photo for your property.');
+        return false;
+      }
+    } else if (currentStep === 5) {
       if (details.pricePerNight <= 0) {
         toast.error('Price per night must be greater than 0.');
         return false;
@@ -134,18 +142,13 @@ export default function NewListingPage() {
         toast.error('Minimum nights cannot exceed maximum nights.');
         return false;
       }
-    } else if (currentStep === 2) {
-      if (photoUrls.length === 0) {
-        toast.error('Please add at least one photo for your property.');
-        return false;
-      }
     }
     return true;
   };
 
   const handleNext = () => {
     if (!validateStep(step)) return;
-    if (step < 4) {
+    if (step < 5) {
       setStep((step + 1) as any);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -159,7 +162,7 @@ export default function NewListingPage() {
   };
 
   const handleSubmit = () => {
-    if (!validateStep(1) || !validateStep(2)) return;
+    if (!validateStep(1) || !validateStep(2) || !validateStep(3) || !validateStep(5)) return;
     createMutation.mutate();
   };
 
@@ -172,144 +175,264 @@ export default function NewListingPage() {
   }
 
   const stepsList = [
-    { num: 1, title: 'Details' },
-    { num: 2, title: 'Photos' },
-    { num: 3, title: 'Availability' },
-    { num: 4, title: 'Amenities' },
+    {
+      num: 1,
+      title: 'Property Details',
+      subtitle: 'Title, type, description & capacity',
+    },
+    {
+      num: 2,
+      title: 'Location',
+      subtitle: 'Address search & map pin confirmation',
+    },
+    {
+      num: 3,
+      title: 'Photos & Gallery',
+      subtitle: 'Upload and organize property images',
+    },
+    {
+      num: 4,
+      title: 'Amenities & Perks',
+      subtitle: 'Features & conveniences for guests',
+    },
+    {
+      num: 5,
+      title: 'Pricing & Availability',
+      subtitle: 'Rates, stay limits & booking calendar',
+    },
   ];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Top Navigation */}
-      <div className="mb-6 flex items-center justify-between">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+      {/* Top Header Navigation */}
+      <div className="mb-6 lg:mb-8 flex items-center justify-between">
         <Link
           href="/host/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal transition-colors group"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
           Back to Dashboard
         </Link>
-        <span className="text-xs font-semibold text-burgundy bg-burgundy/10 px-3 py-1 rounded-full">
-          Step {step} of 4
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-stone-400 hidden sm:inline">
+            Overall Progress:
+          </span>
+          <span className="text-xs font-bold text-burgundy bg-burgundy/10 px-3 py-1 rounded-full">
+            Step {step} of 5 ({Math.round((step / 5) * 100)}%)
+          </span>
+        </div>
       </div>
 
-      {/* Stepper Header */}
-      <div className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm mb-8">
-        <div className="flex items-center justify-between mb-8">
+      {/* Mobile Stepper Banner (< lg) */}
+      <div className="lg:hidden bg-white border border-stone-200 rounded-2xl p-4 shadow-sm mb-6">
+        <div className="flex items-center justify-between mb-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-charcoal">
-              Create New Listing
-            </h1>
-            <p className="text-xs text-stone-500 mt-1">
-              Follow the steps to publish your property on Stayz
-            </p>
+            <h2 className="text-sm font-bold text-charcoal">{stepsList[step - 1].title}</h2>
+            <p className="text-xs text-stone-500">{stepsList[step - 1].subtitle}</p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-burgundy/10 text-burgundy flex items-center justify-center shrink-0">
-            <Building className="w-5 h-5" />
-          </div>
+          <span className="text-xs font-bold text-[#A66D14] bg-[#E8A838]/15 px-2.5 py-1 rounded-full">
+            {step} / 5
+          </span>
         </div>
-
-        {/* Stepper track */}
-        <div className="grid grid-cols-4 gap-2">
-          {stepsList.map(({ num, title }) => {
-            const isCompleted = step > num;
-            const isCurrent = step === num;
-
-            return (
-              <div key={num} className="flex flex-col gap-1.5">
-                <div
-                  className={`h-1.5 rounded-full transition-all ${
-                    isCompleted
-                      ? 'bg-emerald-500'
-                      : isCurrent
-                      ? 'bg-burgundy'
-                      : 'bg-stone-200'
-                  }`}
-                />
-                <span
-                  className={`text-[11px] font-semibold truncate ${
-                    isCurrent ? 'text-burgundy' : isCompleted ? 'text-emerald-700' : 'text-stone-400'
-                  }`}
-                >
-                  {title}
-                </span>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-5 gap-1.5">
+          {stepsList.map(({ num }) => (
+            <div
+              key={num}
+              className={`h-1.5 rounded-full transition-all ${
+                step > num ? 'bg-burgundy' : step === num ? 'bg-[#E8A838]' : 'bg-stone-200'
+              }`}
+            />
+          ))}
         </div>
       </div>
 
-      {/* Step Form Body */}
-      <div className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm mb-8">
-        {step === 1 && (
-          <Step1Details
-            formData={details}
-            onChange={(updates) => setDetails((prev) => ({ ...prev, ...updates }))}
-          />
-        )}
+      {/* Main 2-Column Split Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[380px_1fr] gap-8 xl:gap-10 items-start">
+        {/* Left Column — Sticky Stepper Sidebar (Desktop) */}
+        <aside className="hidden lg:block sticky top-24">
+          <div className="bg-white border border-stone-200 rounded-3xl p-6 xl:p-7 shadow-sm">
+            <div className="mb-6 pb-5 border-b border-stone-100">
+              <h1 className="text-xl font-display font-bold text-charcoal">
+                Create New Listing
+              </h1>
+              <p className="text-xs text-stone-500 mt-0.5">
+                Publish your property on Stayz
+              </p>
+            </div>
 
-        {step === 2 && (
-          <Step2Photos
-            photoUrls={photoUrls}
-            onChange={(photos) => setPhotoUrls(photos)}
-          />
-        )}
+            {/* Vertical Steps */}
+            <div className="space-y-1">
+              {stepsList.map(({ num, title, subtitle }, index) => {
+                const isCompleted = step > num;
+                const isCurrent = step === num;
+                const isClickable = num < step;
+                const isLast = index === stepsList.length - 1;
 
-        {step === 3 && (
-          <Step3Availability
-            formData={availability}
-            onChange={(updates) => setAvailability((prev) => ({ ...prev, ...updates }))}
-          />
-        )}
+                return (
+                  <div key={num} className="relative">
+                    {/* Connecting line */}
+                    {!isLast && (
+                      <div
+                        className={`absolute left-[27px] top-10 bottom-0 w-0.5 -ml-px transition-colors duration-300 z-0 ${
+                          isCompleted ? 'bg-burgundy' : 'bg-stone-200'
+                        }`}
+                      />
+                    )}
 
-        {step === 4 && (
-          <Step4Amenities
-            selectedAmenityIds={amenityIds}
-            onChange={(ids) => setAmenityIds(ids)}
-          />
-        )}
-      </div>
+                    <button
+                      type="button"
+                      disabled={!isClickable && !isCurrent}
+                      onClick={() => {
+                        if (isClickable) {
+                          setStep(num as any);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                      }}
+                      className={`relative z-10 w-full flex items-center gap-3.5 p-3 rounded-2xl text-left transition-all ${
+                        isCurrent
+                          ? 'bg-amber-50/40 border border-[#E8A838]/30 shadow-2xs'
+                          : isClickable
+                          ? 'hover:bg-stone-50/70 cursor-pointer'
+                          : 'cursor-default opacity-60'
+                      }`}
+                    >
+                      {/* Step Number Badge: Active is Orange (#E8A838), Done is Burgundy */}
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-all ${
+                          isCurrent
+                            ? 'bg-[#E8A838] text-white shadow-xs ring-4 ring-[#E8A838]/20'
+                            : isCompleted
+                            ? 'bg-burgundy text-white shadow-2xs'
+                            : 'bg-stone-100 text-stone-400 border border-stone-200'
+                        }`}
+                      >
+                        {num}
+                      </div>
 
-      {/* Navigation Footer */}
-      <div className="flex items-center justify-between gap-4">
-        {step > 1 ? (
-          <button
-            type="button"
-            onClick={handleBack}
-            className="px-6 py-3 rounded-xl border border-stone-300 text-stone-700 font-medium text-sm hover:bg-stone-50 transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Previous
-          </button>
-        ) : (
-          <div />
-        )}
+                      {/* Step Info: Title and Description only */}
+                      <div className="flex-1 min-w-0">
+                        <h3
+                          className={`text-sm font-bold truncate ${
+                            isCurrent
+                              ? 'text-charcoal'
+                              : isCompleted
+                              ? 'text-stone-800'
+                              : 'text-stone-400'
+                          }`}
+                        >
+                          {title}
+                        </h3>
+                        <p className="text-xs text-stone-500 truncate mt-0.5">
+                          {subtitle}
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
 
-        {step < 4 ? (
-          <button
-            type="button"
-            onClick={handleNext}
-            className="px-6 py-3 rounded-xl bg-burgundy text-white font-semibold text-sm shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2 cursor-pointer ml-auto"
-          >
-            Next Step
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={createMutation.isPending}
-            className="px-7 py-3.5 rounded-xl bg-burgundy text-white font-semibold text-sm shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ml-auto"
-          >
-            {createMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Sparkles className="w-4 h-4 text-gold" />
+        {/* Right Column — Step Form & Footer */}
+        <main className="w-full min-w-0">
+          <div className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 xl:p-10 shadow-sm mb-6">
+            {step === 1 && (
+              <Step1Details
+                formData={details}
+                onChange={(updates) => setDetails((prev) => ({ ...prev, ...updates }))}
+              />
             )}
-            {createMutation.isPending ? 'Publishing...' : 'Publish Listing'}
-          </button>
-        )}
+
+            {step === 2 && (
+              <Step2Location
+                formData={details}
+                onChange={(updates) => setDetails((prev) => ({ ...prev, ...updates }))}
+              />
+            )}
+
+            {step === 3 && (
+              <Step3Photos
+                photoUrls={photoUrls}
+                onChange={(photos) => setPhotoUrls(photos)}
+              />
+            )}
+
+            {step === 4 && (
+              <Step4Amenities
+                selectedAmenityIds={amenityIds}
+                onChange={(ids) => setAmenityIds(ids)}
+              />
+            )}
+
+            {step === 5 && (
+              <Step5PricingAvailability
+                formData={{
+                  pricePerNight: details.pricePerNight,
+                  minNights: details.minNights,
+                  maxNights: details.maxNights,
+                  instantBook: details.instantBook,
+                  advanceNoticeDays: availability.advanceNoticeDays,
+                  availabilityWindow: availability.availabilityWindow,
+                }}
+                onChange={(updates) => {
+                  if (
+                    'pricePerNight' in updates ||
+                    'minNights' in updates ||
+                    'maxNights' in updates ||
+                    'instantBook' in updates
+                  ) {
+                    setDetails((prev) => ({ ...prev, ...updates }));
+                  }
+                  if ('advanceNoticeDays' in updates || 'availabilityWindow' in updates) {
+                    setAvailability((prev) => ({ ...prev, ...updates }));
+                  }
+                }}
+              />
+            )}
+          </div>
+
+          {/* Navigation Footer */}
+          <div className="flex items-center justify-between gap-4 bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+            {step > 1 ? (
+              <button
+                type="button"
+                onClick={handleBack}
+                className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl border border-stone-300 text-stone-700 font-semibold text-sm hover:bg-stone-50 transition-colors flex items-center gap-2 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Previous
+              </button>
+            ) : (
+              <div />
+            )}
+
+            {step < 5 ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="px-6 py-2.5 sm:px-7 sm:py-3 rounded-xl bg-burgundy text-white font-semibold text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2 cursor-pointer ml-auto"
+              >
+                Next Step
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={createMutation.isPending}
+                className="px-7 py-3 sm:px-8 sm:py-3.5 rounded-xl bg-burgundy text-white font-semibold text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ml-auto"
+              >
+                {createMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-gold" />
+                )}
+                {createMutation.isPending ? 'Publishing...' : 'Publish Listing'}
+              </button>
+            )}
+          </div>
+        </main>
       </div>
     </div>
   );

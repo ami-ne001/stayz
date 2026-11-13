@@ -9,9 +9,10 @@ import { useAuth } from '@/hooks';
 import { PropertyType, AvailabilityWindow, AccommodationRequest } from '@/types';
 import {
   Step1Details,
-  Step2Photos,
-  Step3Availability,
+  Step2Location,
+  Step2Photos as Step3Photos,
   Step4Amenities,
+  Step5PricingAvailability,
 } from '@/components/host/listing-form';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/lib/api/client';
@@ -20,9 +21,9 @@ import {
   ArrowRight,
   Save,
   Trash2,
-  Building,
   Loader2,
   AlertCircle,
+  X,
 } from 'lucide-react';
 
 export default function EditListingPage() {
@@ -33,7 +34,8 @@ export default function EditListingPage() {
   const queryClient = useQueryClient();
   const { isHost, isHydrated } = useAuth();
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   // Form state
   const [details, setDetails] = useState({
@@ -171,6 +173,7 @@ export default function EditListingPage() {
   const deleteMutation = useMutation({
     mutationFn: () => accommodationsApi.delete(accommodationId),
     onSuccess: () => {
+      setIsDeleteModalOpen(false);
       queryClient.invalidateQueries({ queryKey: ['my-listings'] });
       toast.success('Listing deleted.');
       router.push('/host/dashboard');
@@ -179,16 +182,6 @@ export default function EditListingPage() {
       toast.error(getErrorMessage(err) || 'Failed to delete listing.');
     },
   });
-
-  const handleDelete = () => {
-    if (
-      window.confirm(
-        'Are you sure you want to delete this listing? This will also remove associated photos and availabilities.'
-      )
-    ) {
-      deleteMutation.mutate();
-    }
-  };
 
   const handleSave = () => {
     if (!details.title.trim() || details.title.length < 5) {
@@ -199,7 +192,29 @@ export default function EditListingPage() {
       toast.error('Address, city, and country are required.');
       return;
     }
+    if (details.pricePerNight <= 0) {
+      toast.error('Price per night must be greater than 0.');
+      return;
+    }
+    if (details.minNights > details.maxNights) {
+      toast.error('Minimum nights cannot exceed maximum nights.');
+      return;
+    }
     updateMutation.mutate();
+  };
+
+  const handleNext = () => {
+    if (step < 5) {
+      setStep((step + 1) as any);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleBack = () => {
+    if (step > 1) {
+      setStep((step - 1) as any);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   if (!isHydrated || (!isHost && isHydrated) || isLoading) {
@@ -229,171 +244,355 @@ export default function EditListingPage() {
   }
 
   const stepsList = [
-    { num: 1, title: 'Details' },
-    { num: 2, title: 'Photos' },
-    { num: 3, title: 'Availability' },
-    { num: 4, title: 'Amenities' },
+    {
+      num: 1,
+      title: 'Property Details',
+      subtitle: 'Title, type, description & capacity',
+    },
+    {
+      num: 2,
+      title: 'Location',
+      subtitle: 'Address search & map pin confirmation',
+    },
+    {
+      num: 3,
+      title: 'Photos & Gallery',
+      subtitle: 'Upload and organize property images',
+    },
+    {
+      num: 4,
+      title: 'Amenities & Perks',
+      subtitle: 'Features & conveniences for guests',
+    },
+    {
+      num: 5,
+      title: 'Pricing & Availability',
+      subtitle: 'Rates, stay limits & booking calendar',
+    },
   ];
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Top Navigation */}
-      <div className="mb-6 flex items-center justify-between">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+      {/* Top Header Navigation */}
+      <div className="mb-6 lg:mb-8 flex items-center justify-between">
         <Link
           href="/host/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal transition-colors group"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
           Back to Dashboard
         </Link>
-        <span className="text-xs font-semibold text-burgundy bg-burgundy/10 px-3 py-1 rounded-full">
-          Editing: #{accommodationId}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-stone-400 hidden sm:inline">
+            Editing Listing:
+          </span>
+          <span className="text-xs font-bold text-burgundy bg-burgundy/10 px-3 py-1 rounded-full">
+            #{accommodationId} · Step {step} of 5
+          </span>
+        </div>
       </div>
 
-      {/* Header */}
-      <div className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm mb-8">
-        <div className="flex items-center justify-between mb-8">
+      {/* Mobile Stepper Banner (< lg) */}
+      <div className="lg:hidden bg-white border border-stone-200 rounded-2xl p-4 shadow-sm mb-6">
+        <div className="flex items-center justify-between mb-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-charcoal">
-              Edit Listing
-            </h1>
-            <p className="text-xs text-stone-500 mt-1 truncate max-w-md">
-              {listing.title}
-            </p>
+            <h2 className="text-sm font-bold text-charcoal">{stepsList[step - 1].title}</h2>
+            <p className="text-xs text-stone-500">{stepsList[step - 1].subtitle}</p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-burgundy/10 text-burgundy flex items-center justify-center shrink-0">
-            <Building className="w-5 h-5" />
-          </div>
+          <span className="text-xs font-bold text-[#A66D14] bg-[#E8A838]/15 px-2.5 py-1 rounded-full">
+            {step} / 5
+          </span>
         </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {stepsList.map(({ num }) => (
+            <div
+              key={num}
+              className={`h-1.5 rounded-full transition-all ${
+                step > num ? 'bg-burgundy' : step === num ? 'bg-[#E8A838]' : 'bg-stone-200'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
 
-        {/* Stepper track */}
-        <div className="grid grid-cols-4 gap-2">
-          {stepsList.map(({ num, title }) => {
-            const isCompleted = step > num;
-            const isCurrent = step === num;
+      {/* Main 2-Column Split Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[380px_1fr] gap-8 xl:gap-10 items-start">
+        {/* Left Column — Sticky Stepper Sidebar (Desktop) */}
+        <aside className="hidden lg:block sticky top-24 space-y-4">
+          <div className="bg-white border border-stone-200 rounded-3xl p-6 xl:p-7 shadow-sm">
+            <div className="mb-6 pb-5 border-b border-stone-100">
+              <h1 className="text-xl font-display font-bold text-charcoal">
+                Edit Listing
+              </h1>
+              <p className="text-xs text-stone-500 mt-0.5 truncate" title={listing.title}>
+                {listing.title}
+              </p>
+            </div>
 
-            return (
-              <button
-                key={num}
-                type="button"
-                onClick={() => setStep(num as any)}
-                className="flex flex-col gap-1.5 text-left cursor-pointer"
-              >
-                <div
-                  className={`h-1.5 rounded-full transition-all ${
-                    isCurrent
-                      ? 'bg-burgundy'
-                      : isCompleted
-                      ? 'bg-emerald-500'
-                      : 'bg-stone-200'
-                  }`}
-                />
-                <span
-                  className={`text-[11px] font-semibold truncate ${
-                    isCurrent ? 'text-burgundy' : 'text-stone-500'
-                  }`}
+            {/* Vertical Steps */}
+            <div className="space-y-1">
+              {stepsList.map(({ num, title, subtitle }, index) => {
+                const isCompleted = step > num;
+                const isCurrent = step === num;
+                const isLast = index === stepsList.length - 1;
+
+                return (
+                  <div key={num} className="relative">
+                    {/* Connecting line */}
+                    {!isLast && (
+                      <div
+                        className={`absolute left-[27px] top-10 bottom-0 w-0.5 -ml-px transition-colors duration-300 z-0 ${
+                          isCompleted ? 'bg-burgundy' : 'bg-stone-200'
+                        }`}
+                      />
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep(num as any);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`relative z-10 w-full flex items-center gap-3.5 p-3 rounded-2xl text-left transition-all cursor-pointer ${
+                        isCurrent
+                          ? 'bg-amber-50/40 border border-[#E8A838]/30 shadow-2xs'
+                          : 'hover:bg-stone-50/70'
+                      }`}
+                    >
+                      {/* Step Number Badge */}
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-all ${
+                          isCurrent
+                            ? 'bg-[#E8A838] text-white shadow-xs ring-4 ring-[#E8A838]/20'
+                            : isCompleted
+                            ? 'bg-burgundy text-white shadow-2xs'
+                            : 'bg-stone-100 text-stone-400 border border-stone-200'
+                        }`}
+                      >
+                        {num}
+                      </div>
+
+                      {/* Step Info: Title and Description only */}
+                      <div className="flex-1 min-w-0">
+                        <h3
+                          className={`text-sm font-bold truncate ${
+                            isCurrent
+                              ? 'text-charcoal'
+                              : isCompleted
+                              ? 'text-stone-800'
+                              : 'text-stone-400'
+                          }`}
+                        >
+                          {title}
+                        </h3>
+                        <p className="text-xs text-stone-500 truncate mt-0.5">
+                          {subtitle}
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Compact Delete Listing Button (Under Stepper Banner) */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200/70 hover:border-rose-300 transition-all cursor-pointer group shadow-2xs"
+            >
+              <Trash2 className="w-3.5 h-6 text-rose-500 group-hover:scale-110 transition-transform" />
+              <span>Delete this listing</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* Right Column — Step Form, Actions & Danger Zone */}
+        <main className="w-full min-w-0 space-y-6">
+          <div className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 xl:p-10 shadow-sm">
+            {step === 1 && (
+              <Step1Details
+                formData={details}
+                onChange={(updates) => setDetails((prev) => ({ ...prev, ...updates }))}
+              />
+            )}
+
+            {step === 2 && (
+              <Step2Location
+                formData={details}
+                onChange={(updates) => setDetails((prev) => ({ ...prev, ...updates }))}
+              />
+            )}
+
+            {step === 3 && (
+              <Step3Photos
+                photoUrls={photoUrls}
+                onChange={(photos) => setPhotoUrls(photos)}
+              />
+            )}
+
+            {step === 4 && (
+              <Step4Amenities
+                selectedAmenityIds={amenityIds}
+                onChange={(ids) => setAmenityIds(ids)}
+              />
+            )}
+
+            {step === 5 && (
+              <Step5PricingAvailability
+                formData={{
+                  pricePerNight: details.pricePerNight,
+                  minNights: details.minNights,
+                  maxNights: details.maxNights,
+                  instantBook: details.instantBook,
+                  advanceNoticeDays: availability.advanceNoticeDays,
+                  availabilityWindow: availability.availabilityWindow,
+                }}
+                onChange={(updates) => {
+                  if (
+                    'pricePerNight' in updates ||
+                    'minNights' in updates ||
+                    'maxNights' in updates ||
+                    'instantBook' in updates
+                  ) {
+                    setDetails((prev) => ({ ...prev, ...updates }));
+                  }
+                  if ('advanceNoticeDays' in updates || 'availabilityWindow' in updates) {
+                    setAvailability((prev) => ({ ...prev, ...updates }));
+                  }
+                }}
+              />
+            )}
+          </div>
+
+          {/* Action Footer Bar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div className="flex items-center gap-2">
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl border border-stone-300 text-stone-700 font-semibold text-sm hover:bg-stone-50 transition-colors flex items-center gap-2 cursor-pointer"
                 >
-                  {num}. {title}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+                  <ArrowLeft className="w-4 h-4" />
+                  Previous
+                </button>
+              ) : (
+                <div />
+              )}
+              {step < 5 && (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl border border-stone-300 text-stone-700 font-semibold text-sm hover:bg-stone-50 transition-colors flex items-center gap-2 cursor-pointer"
+                >
+                  Next Step
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
 
-      {/* Step Form Body */}
-      <div className="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-sm mb-8">
-        {step === 1 && (
-          <Step1Details
-            formData={details}
-            onChange={(updates) => setDetails((prev) => ({ ...prev, ...updates }))}
-          />
-        )}
-
-        {step === 2 && (
-          <Step2Photos
-            photoUrls={photoUrls}
-            onChange={(photos) => setPhotoUrls(photos)}
-          />
-        )}
-
-        {step === 3 && (
-          <Step3Availability
-            formData={availability}
-            onChange={(updates) => setAvailability((prev) => ({ ...prev, ...updates }))}
-          />
-        )}
-
-        {step === 4 && (
-          <Step4Amenities
-            selectedAmenityIds={amenityIds}
-            onChange={(ids) => setAmenityIds(ids)}
-          />
-        )}
-      </div>
-
-      {/* Save Action Footer */}
-      <div className="flex items-center justify-between gap-4 mb-12">
-        <div className="flex gap-2">
-          {step > 1 && (
             <button
               type="button"
-              onClick={() => setStep((step - 1) as any)}
-              className="px-5 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-medium text-xs hover:bg-stone-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+              onClick={handleSave}
+              disabled={updateMutation.isPending}
+              className="px-7 py-3 sm:px-8 sm:py-3.5 rounded-xl bg-burgundy text-white font-semibold text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Prev
+              {updateMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              {updateMutation.isPending ? 'Saving changes...' : 'Save Changes'}
             </button>
-          )}
-          {step < 4 && (
-            <button
-              type="button"
-              onClick={() => setStep((step + 1) as any)}
-              className="px-5 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-medium text-xs hover:bg-stone-50 transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              Next
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={updateMutation.isPending}
-          className="px-7 py-3 rounded-xl bg-burgundy text-white font-semibold text-sm shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-        >
-          {updateMutation.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          {updateMutation.isPending ? 'Saving changes...' : 'Save Changes'}
-        </button>
-      </div>
-
-      {/* Danger Zone */}
-      <div className="border border-rose-200 bg-rose-50/50 rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-base font-display font-bold text-rose-900">Danger Zone</h3>
-            <p className="text-xs text-rose-700 mt-1">
-              Permanently remove this listing from Stayz. Active reservations will prevent deletion.
-            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-            className="px-5 py-2.5 rounded-xl bg-white border border-rose-300 text-rose-700 font-semibold text-xs hover:bg-rose-100 transition-colors self-start sm:self-auto cursor-pointer flex items-center gap-1.5"
-          >
-            <Trash2 className="w-4 h-4" />
-            Delete Listing
-          </button>
-        </div>
+          {/* Mobile Delete Button */}
+          <div className="lg:hidden pt-2">
+            <button
+              type="button"
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="w-full py-2.5 px-4 rounded-2xl text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200/70 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+              <span>Delete this listing</span>
+            </button>
+          </div>
+        </main>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {isDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200">
+          <div
+            className="absolute inset-0"
+            onClick={() => !deleteMutation.isPending && setIsDeleteModalOpen(false)}
+          />
+
+          <div
+            className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-stone-200 z-10 animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              type="button"
+              disabled={deleteMutation.isPending}
+              onClick={() => setIsDeleteModalOpen(false)}
+              className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-charcoal hover:bg-stone-100 transition-colors cursor-pointer disabled:opacity-50"
+              aria-label="Close modal"
+            >
+              <X size={18} />
+            </button>
+
+            {/* Modal Header */}
+            <div className="flex items-start gap-4 mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-6 h-6" />
+              </div>
+              <div className="pr-6">
+                <h3 className="text-lg font-bold text-charcoal font-display">
+                  Delete Listing?
+                </h3>
+                <p className="text-xs text-stone-500 mt-1 line-clamp-1 font-medium">
+                  {listing.title}
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed mb-6">
+              Are you sure you want to delete this listing? All photos, location details, and calendar availability will be permanently removed. Active reservations will prevent deletion.
+            </p>
+
+            {/* Modal Actions */}
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-stone-100">
+              <button
+                type="button"
+                disabled={deleteMutation.isPending}
+                onClick={() => setIsDeleteModalOpen(false)}
+                className="px-5 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-semibold text-xs sm:text-sm hover:bg-stone-50 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate()}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {deleteMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4" />
+                )}
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete Listing'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

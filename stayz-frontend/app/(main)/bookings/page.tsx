@@ -192,17 +192,15 @@ export default function BookingsPage() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === tab.id
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all whitespace-nowrap cursor-pointer ${activeTab === tab.id
                 ? 'border-burgundy text-burgundy font-semibold'
                 : 'border-transparent text-stone-500 hover:text-charcoal hover:border-stone-300'
-            }`}
+              }`}
           >
             {tab.label}
             <span
-              className={`text-xs px-2 py-0.5 rounded-full ${
-                activeTab === tab.id ? 'bg-burgundy/10 text-burgundy' : 'bg-stone-100 text-stone-500'
-              }`}
+              className={`text-xs px-2 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-burgundy/10 text-burgundy' : 'bg-stone-100 text-stone-500'
+                }`}
             >
               {tab.count}
             </span>
@@ -240,7 +238,7 @@ export default function BookingsPage() {
           <div className="mt-6">
             <Link
               href="/search"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-burgundy text-white font-medium text-sm shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-burgundy text-white font-medium text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
             >
               Start exploring
               <ChevronRight className="w-4 h-4" />

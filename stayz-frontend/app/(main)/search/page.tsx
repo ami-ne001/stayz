@@ -280,18 +280,17 @@ function SearchInner() {
             <button
               type="button"
               onClick={() => setIsTypePopoverOpen((v) => !v)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                selectedTypes.length > 0
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${selectedTypes.length > 0
                   ? 'border-burgundy bg-burgundy/5 text-burgundy shadow-xs'
                   : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
-              }`}
+                }`}
             >
               <span>
                 {selectedTypes.length === 0
                   ? 'Property Type'
                   : selectedTypes.length === 1
-                  ? PROPERTY_TYPES.find((p) => p.value === selectedTypes[0])?.label ?? 'Property Type'
-                  : `${selectedTypes.length} Types`}
+                    ? PROPERTY_TYPES.find((p) => p.value === selectedTypes[0])?.label ?? 'Property Type'
+                    : `${selectedTypes.length} Types`}
               </span>
               <ChevronDown className="w-3 h-3 text-stone-400" />
             </button>
@@ -319,11 +318,10 @@ function SearchInner() {
                         key={value}
                         type="button"
                         onClick={() => handleToggleType(value)}
-                        className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                          isSelected
+                        className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${isSelected
                             ? 'border-burgundy bg-burgundy/5 text-burgundy font-semibold'
                             : 'border-stone-200 hover:bg-stone-50 text-stone-700'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <Icon className={`w-4 h-4 ${isSelected ? 'text-burgundy' : 'text-stone-400'}`} />
@@ -333,11 +331,10 @@ function SearchInner() {
                           </div>
                         </div>
                         <div
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                            isSelected
+                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${isSelected
                               ? 'bg-burgundy border-burgundy text-white'
                               : 'border-stone-300 bg-white'
-                          }`}
+                            }`}
                         >
                           {isSelected && <span className="text-[10px] font-bold">✓</span>}
                         </div>
@@ -354,19 +351,17 @@ function SearchInner() {
             <button
               type="button"
               onClick={() => setIsPricePopoverOpen((v) => !v)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                appliedPriceRange
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${appliedPriceRange
                   ? 'border-burgundy bg-burgundy/5 text-burgundy shadow-xs'
                   : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
-              }`}
+                }`}
             >
               <span>
                 {appliedPriceRange
-                  ? `$${appliedPriceRange.min ?? 0} – ${
-                      appliedPriceRange.max && appliedPriceRange.max < 99999
-                        ? `$${appliedPriceRange.max}`
-                        : 'Any'
-                    }`
+                  ? `$${appliedPriceRange.min ?? 0} – ${appliedPriceRange.max && appliedPriceRange.max < 99999
+                    ? `$${appliedPriceRange.max}`
+                    : 'Any'
+                  }`
                   : 'Price Range'}
               </span>
               <ChevronDown className="w-3 h-3 text-stone-400" />
@@ -397,11 +392,10 @@ function SearchInner() {
                         key={p.label}
                         type="button"
                         onClick={() => handleApplyPrice(p.min, p.max)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border transition-all ${
-                          isCurrent
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium text-left border transition-all ${isCurrent
                             ? 'border-burgundy bg-burgundy text-white font-semibold'
                             : 'border-stone-200 hover:bg-stone-50 text-stone-700'
-                        }`}
+                          }`}
                       >
                         {p.label}
                       </button>
@@ -451,11 +445,10 @@ function SearchInner() {
           <button
             type="button"
             onClick={() => setInstantBookOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-              instantBookOnly
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${instantBookOnly
                 ? 'border-[#E8A838] bg-amber-50 text-amber-900 shadow-xs'
                 : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
-            }`}
+              }`}
           >
             <Zap className={`w-3.5 h-3.5 ${instantBookOnly ? 'fill-[#E8A838] text-[#E8A838]' : 'text-stone-400'}`} />
             <span>Instant Book</span>
@@ -465,11 +458,10 @@ function SearchInner() {
           <button
             type="button"
             onClick={() => setIsFilterModalOpen(true)}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-              activeFiltersCount > 0
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${activeFiltersCount > 0
                 ? 'border-burgundy text-burgundy bg-burgundy/5'
                 : 'border-stone-200 bg-white text-charcoal hover:border-stone-300'
-            }`}
+              }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>All Filters</span>
@@ -503,11 +495,10 @@ function SearchInner() {
               setShowMap((v) => !v);
               if (isMapFullscreen) setIsMapFullscreen(false);
             }}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-xs ${
-              showMap
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer shadow-xs ${showMap
                 ? 'border-burgundy bg-burgundy text-white'
                 : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
-            }`}
+              }`}
           >
             {showMap ? (
               <>
@@ -550,11 +541,10 @@ function SearchInner() {
                           setSortOption(id);
                           setIsSortDropdownOpen(false);
                         }}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                          isCurrent
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${isCurrent
                             ? 'bg-burgundy/10 text-burgundy font-semibold'
                             : 'text-stone-700 hover:bg-stone-50'
-                        }`}
+                          }`}
                       >
                         <span className="flex items-center gap-2">
                           <Icon className={`w-3.5 h-3.5 ${isCurrent ? 'text-burgundy' : 'text-stone-400'}`} />
@@ -680,9 +670,8 @@ function SearchInner() {
           <p className="text-xs text-stone-500 mt-1">
             {isLoading || isFetching
               ? 'Searching verified stays…'
-              : `${filteredAccommodations.length} accommodation${
-                  filteredAccommodations.length !== 1 ? 's' : ''
-                } available`}
+              : `${filteredAccommodations.length} accommodation${filteredAccommodations.length !== 1 ? 's' : ''
+              } available`}
           </p>
         </div>
       </div>
@@ -706,7 +695,7 @@ function SearchInner() {
               <button
                 type="button"
                 onClick={handleClearAllFilters}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy text-white text-xs font-semibold shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy text-white text-xs font-semibold shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Clear All Filters
@@ -857,20 +846,18 @@ function SearchInner() {
                         key={value}
                         type="button"
                         onClick={() => handleToggleType(value)}
-                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          isSelected
+                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${isSelected
                             ? 'border-burgundy bg-burgundy/5 ring-1 ring-burgundy'
                             : 'border-stone-200 hover:border-stone-300'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center justify-between mb-2">
                           <Icon className={`w-5 h-5 ${isSelected ? 'text-burgundy' : 'text-stone-400'}`} />
                           <div
-                            className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${
-                              isSelected
+                            className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${isSelected
                                 ? 'bg-burgundy border-burgundy text-white'
                                 : 'border-stone-300 bg-white'
-                            }`}
+                              }`}
                           >
                             {isSelected && <span className="text-[10px] font-bold">✓</span>}
                           </div>
@@ -956,11 +943,10 @@ function SearchInner() {
                         key={p.label}
                         type="button"
                         onClick={() => handleApplyPrice(p.min, p.max)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                          isCurrent
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${isCurrent
                             ? 'border-burgundy bg-burgundy text-white font-semibold'
                             : 'border-stone-200 hover:bg-stone-50 text-stone-700'
-                        }`}
+                          }`}
                       >
                         {p.label}
                       </button>
@@ -1016,14 +1002,12 @@ function SearchInner() {
                 <button
                   type="button"
                   onClick={() => setInstantBookOnly((v) => !v)}
-                  className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${
-                    instantBookOnly ? 'bg-burgundy' : 'bg-stone-300'
-                  }`}
+                  className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${instantBookOnly ? 'bg-burgundy' : 'bg-stone-300'
+                    }`}
                 >
                   <span
-                    className={`block w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${
-                      instantBookOnly ? 'translate-x-6' : 'translate-x-0.5'
-                    }`}
+                    className={`block w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${instantBookOnly ? 'translate-x-6' : 'translate-x-0.5'
+                      }`}
                   />
                 </button>
               </div>
@@ -1041,11 +1025,10 @@ function SearchInner() {
                         key={name}
                         type="button"
                         onClick={() => handleToggleAmenity(name)}
-                        className={`p-3 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer flex items-center justify-between ${
-                          isSelected
+                        className={`p-3 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer flex items-center justify-between ${isSelected
                             ? 'border-burgundy bg-burgundy/5 text-burgundy font-semibold'
                             : 'border-stone-200 text-stone-700 hover:bg-stone-50'
-                        }`}
+                          }`}
                       >
                         <span>{name}</span>
                         {isSelected && <span className="text-burgundy text-xs font-bold">✓</span>}
@@ -1076,7 +1059,7 @@ function SearchInner() {
                   }
                   setIsFilterModalOpen(false);
                 }}
-                className="px-6 py-2.5 rounded-xl bg-burgundy text-white text-xs font-semibold shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-burgundy text-white text-xs font-semibold shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all cursor-pointer"
               >
                 Show {filteredAccommodations.length} Stays
               </button>

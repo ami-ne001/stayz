@@ -122,7 +122,7 @@ function UserPublicProfileInner({ userId }: { userId: number }) {
         <div className="mt-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy text-white font-medium text-sm shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy text-white font-medium text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
           >
             <Home className="w-4 h-4" />
             Back to Home
@@ -140,8 +140,8 @@ function UserPublicProfileInner({ userId }: { userId: number }) {
     roleParam === 'guest'
       ? false
       : roleParam === 'host'
-      ? true
-      : profile.role === 'HOST';
+        ? true
+        : profile.role === 'HOST';
 
   const isOwnProfile = isAuthenticated && currentUser?.id === profile.id;
   const fullName = `${profile.firstName} ${profile.lastName}`;
@@ -430,7 +430,7 @@ function UserPublicProfileInner({ userId }: { userId: number }) {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-6 py-2.5 rounded-xl bg-burgundy text-white font-medium text-xs shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                className="px-6 py-2.5 rounded-xl bg-burgundy text-white font-medium text-xs shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
               >
                 {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {isSaving ? 'Saving...' : 'Save Profile Changes'}

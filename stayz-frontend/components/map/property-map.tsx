@@ -49,7 +49,7 @@ export function PropertyMap({ lat, lon, address, city, country }: PropertyMapPro
 
   return (
     // Plain div — no anchor wrapper, so clicks on the map pan freely
-    <div className="relative">
+    <div className="relative isolate z-0 rounded-2xl overflow-hidden">
       <LeafletMap
         center={[coords.lat, coords.lon]}
         zoom={15}
@@ -67,7 +67,7 @@ export function PropertyMap({ lat, lon, address, city, country }: PropertyMapPro
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
-        className="absolute bottom-3 left-3 z-[1000] bg-white/95 hover:bg-white text-[11px] font-semibold text-stone-700 hover:text-[#6E1E2A] px-2.5 py-1.5 rounded-lg shadow-md transition-colors flex items-center gap-1.5"
+        className="absolute bottom-3 left-3 z-10 bg-white/95 hover:bg-white text-[11px] font-semibold text-stone-700 hover:text-[#6E1E2A] px-2.5 py-1.5 rounded-lg shadow-md transition-colors flex items-center gap-1.5"
       >
         <MapPin className="w-3 h-3 text-[#6E1E2A]" />
         Open in map
