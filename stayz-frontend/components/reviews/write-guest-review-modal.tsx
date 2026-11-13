@@ -106,11 +106,10 @@ export function WriteGuestReviewModal({
                   >
                     <Star
                       size={32}
-                      className={`transition-colors ${
-                        isFilled
+                      className={`transition-colors ${isFilled
                           ? 'fill-[#E8A838] text-[#E8A838]'
                           : 'text-stone-300 hover:text-stone-400'
-                      }`}
+                        }`}
                     />
                   </button>
                 );
@@ -152,7 +151,7 @@ export function WriteGuestReviewModal({
             <button
               type="submit"
               disabled={isPending}
-              className="px-6 py-2.5 rounded-xl bg-[#6E1E2A] text-white text-xs font-bold shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-[#6E1E2A] text-white text-xs font-bold shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isPending && <Loader2 size={14} className="animate-spin" />}
               {isPending ? 'Submitting...' : 'Submit Evaluation'}

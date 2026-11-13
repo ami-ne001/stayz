@@ -315,5 +315,5 @@ export function LeafletMap({
     return () => resizeObserver.disconnect();
   }, []);
 
-  return <div ref={containerRef} className={className} />;
+  return <div ref={containerRef} className={`relative isolate ${className}`} />;
 }

@@ -284,11 +284,10 @@ export default function RegisterPage() {
                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                     onPaste={idx === 0 ? handleOtpPaste : undefined}
                     disabled={isVerifying}
-                    className={`w-12 h-14 text-center text-xl font-bold rounded-lg border-2 bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 transition disabled:opacity-50 ${
-                      verifyError
+                    className={`w-12 h-14 text-center text-xl font-bold rounded-lg border-2 bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 transition disabled:opacity-50 ${verifyError
                         ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
                         : 'border-[#E0DBD4] focus:border-[#6E1E2A] focus:ring-[#6E1E2A]/20'
-                    }`}
+                      }`}
                   />
                 ))}
               </div>
@@ -303,7 +302,7 @@ export default function RegisterPage() {
                 type="button"
                 onClick={() => triggerVerification()}
                 disabled={otp.join('').length < 6 || isVerifying}
-                className="w-full h-10 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold tracking-wide hover:bg-[#5a1822] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px]"
+                className="w-full h-10 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold tracking-wide hover:bg-[#5a1822] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px]"
               >
                 {isVerifying && <Loader2 size={14} className="animate-spin" />}
                 {isVerifying ? 'Verifying code…' : 'Verify & Continue'}
@@ -434,16 +433,14 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setIsHost((v) => !v)}
-                  className={`w-full flex items-center gap-3 p-3.5 rounded-lg border-[1.5px] transition-all text-left ${
-                    isHost
+                  className={`w-full flex items-center gap-3 p-3.5 rounded-lg border-[1.5px] transition-all text-left ${isHost
                       ? 'border-[#6E1E2A] bg-[#FBF5F0]'
                       : 'border-[#E0DBD4] bg-white hover:border-[#ccc]'
-                  }`}
+                    }`}
                 >
                   <div
-                    className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${
-                      isHost ? 'bg-[#6E1E2A] text-white' : 'bg-[#F5F4F2] text-[#888]'
-                    }`}
+                    className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${isHost ? 'bg-[#6E1E2A] text-white' : 'bg-[#F5F4F2] text-[#888]'
+                      }`}
                   >
                     <Home size={15} />
                   </div>
@@ -457,14 +454,12 @@ export default function RegisterPage() {
                   </div>
                   {/* Toggle pip */}
                   <div
-                    className={`w-9 h-5 rounded-full transition-colors flex-shrink-0 flex items-center px-0.5 ${
-                      isHost ? 'bg-[#6E1E2A]' : 'bg-[#D9D5CE]'
-                    }`}
+                    className={`w-9 h-5 rounded-full transition-colors flex-shrink-0 flex items-center px-0.5 ${isHost ? 'bg-[#6E1E2A]' : 'bg-[#D9D5CE]'
+                      }`}
                   >
                     <div
-                      className={`w-4 h-4 rounded-full bg-white shadow transition-transform ${
-                        isHost ? 'translate-x-4' : 'translate-x-0'
-                      }`}
+                      className={`w-4 h-4 rounded-full bg-white shadow transition-transform ${isHost ? 'translate-x-4' : 'translate-x-0'
+                        }`}
                     />
                   </div>
                 </button>
@@ -473,7 +468,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full h-10 mt-1 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold tracking-wide hover:bg-[#5a1822] disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px]"
+                  className="w-full h-10 mt-1 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold tracking-wide hover:bg-[#5a1822] disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px]"
                 >
                   {isLoading && <Loader2 size={14} className="animate-spin" />}
                   {isLoading ? 'Creating account…' : 'Create account'}

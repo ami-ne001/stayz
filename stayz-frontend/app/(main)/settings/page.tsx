@@ -199,7 +199,7 @@ export default function AccountSettingsPage() {
               <button
                 type="submit"
                 disabled={isUpdatingContact}
-                className="px-6 py-2.5 rounded-xl bg-burgundy text-white font-medium text-sm shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                className="px-6 py-2.5 rounded-xl bg-burgundy text-white font-medium text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
               >
                 {isUpdatingContact && <Loader2 className="w-4 h-4 animate-spin" />}
                 {isUpdatingContact ? 'Saving...' : 'Save Phone Number'}
@@ -309,7 +309,7 @@ export default function AccountSettingsPage() {
                   type="button"
                   onClick={handleBecomeHost}
                   disabled={isBecomingHost}
-                  className="px-6 py-3 rounded-2xl bg-burgundy text-white font-semibold text-sm shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                  className="px-6 py-3 rounded-2xl bg-burgundy text-white font-semibold text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
                 >
                   {isBecomingHost ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

@@ -74,8 +74,8 @@ export default function LoginPage() {
         result.user.role === 'ADMIN'
           ? 'Admin'
           : result.user.firstName === 'System'
-          ? 'Admin'
-          : result.user.firstName;
+            ? 'Admin'
+            : result.user.firstName;
 
       toast.success(`Welcome back, ${displayName}!`);
       router.push(result.user.role === 'ADMIN' ? '/admin' : '/');
@@ -156,7 +156,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-10 mt-2 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold tracking-wide hover:bg-[#5a1822] disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[3px_3px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px]"
+              className="w-full h-10 mt-2 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold tracking-wide hover:bg-[#5a1822] disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px]"
             >
               {isLoading && <Loader2 size={14} className="animate-spin" />}
               {isLoading ? 'Signing in…' : 'Sign in'}

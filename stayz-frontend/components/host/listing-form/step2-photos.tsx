@@ -4,7 +4,6 @@ import { useState, useRef } from 'react';
 import {
   Image as ImageIcon,
   Trash2,
-  Sparkles,
   UploadCloud,
   FolderOpen,
   Loader2,
@@ -20,13 +19,6 @@ interface Step2PhotosProps {
   photoUrls: string[];
   onChange: (photos: string[]) => void;
 }
-
-const SAMPLE_PHOTOS = [
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80',
-  'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80',
-];
 
 export function Step2Photos({ photoUrls, onChange }: Step2PhotosProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -89,30 +81,13 @@ export function Step2Photos({ photoUrls, onChange }: Step2PhotosProps) {
     toast.success('Cover photo set');
   };
 
-  const handleAddSamplePhotos = () => {
-    const combined = Array.from(new Set([...photoUrls, ...SAMPLE_PHOTOS]));
-    onChange(combined);
-    toast.success('Sample showcase photos added.');
-  };
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-display font-bold text-charcoal">Property Photos</h2>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Add high quality photos from your computer (minimum 1 photo required).
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleAddSamplePhotos}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gold/40 bg-gold/10 text-[#A66D14] text-xs font-semibold hover:bg-gold/20 transition-colors self-start cursor-pointer"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-gold" />
-          Fill sample photos
-        </button>
+      <div>
+        <h2 className="text-xl font-display font-bold text-charcoal">Property Photos</h2>
+        <p className="text-xs text-stone-500 mt-0.5">
+          Add high quality photos from your computer (minimum 1 photo required).
+        </p>
       </div>
 
       {/* Hidden File Input */}
