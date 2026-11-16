@@ -15,6 +15,7 @@ import { getErrorMessage } from '@/lib/api/client';
 import { DateRangeCalendar } from '@/components/accommodation/date-range-calendar';
 import { ReviewsSection } from '@/components/property/reviews-section';
 import { ReportModal } from '@/components/report/report-modal';
+import { PaymentModal } from '@/components/booking/payment-modal';
 import type { AccommodationCalendarResponse } from '@/types';
 import { PropertyMap } from '@/components/map/property-map';
 
@@ -115,12 +116,16 @@ function BookingPanel({
 }: {
   accommodation: {
     id: number;
+    title?: string;
+    city?: string;
+    country?: string;
     pricePerNight: number;
     minNights: number;
     maxNights: number;
     maxCapacity: number;
     instantBook: boolean;
-    city?: string;
+    photoUrls?: string[];
+    hostId?: number;
   };
   checkIn: string;
   checkOut: string;
@@ -134,6 +139,7 @@ function BookingPanel({
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [guests, setGuests] = useState(1);
+  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -208,7 +214,7 @@ function BookingPanel({
       toast.error(`Maximum stay is ${accommodation.maxNights} nights.`);
       return;
     }
-    book();
+    setIsPaymentOpen(true);
   };
 
   return (
@@ -331,13 +337,25 @@ function BookingPanel({
         className="w-full py-3 bg-[#6E1E2A] text-white text-[14px] font-bold rounded-lg shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none transition-all flex items-center justify-center gap-2"
       >
         {isPending && <Loader2 size={15} className="animate-spin" />}
-        {accommodation.instantBook ? 'Book now' : 'Request to book'}
+        {accommodation.instantBook ? 'Pay & Reserve' : 'Request to Book'}
       </button>
 
       {!isAuthenticated && (
         <p className="text-center text-[11px] text-[#999] mt-2">
           You&apos;ll be asked to sign in
         </p>
+      )}
+
+      {isPaymentOpen && (
+        <PaymentModal
+          isOpen={isPaymentOpen}
+          onClose={() => setIsPaymentOpen(false)}
+          accommodation={accommodation}
+          checkInDate={checkIn}
+          checkOutDate={checkOut}
+          numberOfGuests={guests}
+          nights={nights}
+        />
       )}
     </div>
   );

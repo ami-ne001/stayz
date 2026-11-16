@@ -1,5 +1,5 @@
 package com.stayz.enums;
 
 public enum PaymentStatus {
-    PENDING, VALIDATED, FAILED
+    PENDING, VALIDATED, FAILED, REFUNDED
 }
