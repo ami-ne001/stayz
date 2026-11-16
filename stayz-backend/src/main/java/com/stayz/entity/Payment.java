@@ -28,6 +28,10 @@ public class Payment {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
+    @Builder.Default
+    @Column(nullable = false, length = 10)
+    private String currency = "usd";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private PaymentMethod paymentMethod;
@@ -37,11 +41,19 @@ public class Payment {
     @Builder.Default
     private PaymentStatus paymentStatus = PaymentStatus.PENDING;
 
+    @Column(length = 100)
+    private String stripePaymentIntentId;
+
+    @Column(length = 4)
+    private String cardLast4;
+
     @Column(nullable = false)
     private LocalDateTime transactionDate;
 
     @PrePersist
     protected void onCreate() {
-        this.transactionDate = LocalDateTime.now();
+        if (this.transactionDate == null) {
+            this.transactionDate = LocalDateTime.now();
+        }
     }
 }
