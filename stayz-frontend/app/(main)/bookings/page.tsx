@@ -21,6 +21,7 @@ import {
   ChevronRight,
   Loader2,
   Star,
+  CreditCard,
 } from 'lucide-react';
 import { WriteAccommodationReviewModal } from '@/components/reviews/write-accommodation-review-modal';
 
@@ -305,6 +306,12 @@ export default function BookingsPage() {
                     <span className="text-[11px] text-stone-400 block">
                       ${Number(b.pricePerNight || 0).toFixed(2)}/night
                     </span>
+                    {(b.status === 'CONFIRMED' || b.status === 'COMPLETED') && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full mt-1.5">
+                        <CreditCard className="w-3 h-3 text-emerald-600" />
+                        <span>Paid with Card</span>
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2">
