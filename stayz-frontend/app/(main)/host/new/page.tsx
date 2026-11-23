@@ -124,6 +124,10 @@ export default function NewListingPage() {
         return false;
       }
     } else if (currentStep === 2) {
+      if (details.latitude == null || details.longitude == null) {
+        toast.error('Please drop a pin on the map to set your property location.');
+        return false;
+      }
       if (!details.address.trim() || !details.city.trim() || !details.country.trim()) {
         toast.error('Street address, city, and country are required.');
         return false;

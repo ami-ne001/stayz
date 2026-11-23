@@ -17,11 +17,14 @@ import { NotificationBell } from '@/components/notifications/notification-bell';
 
 // ── Stayz wordmark logo ───────────────────────────────────────────────────────
 function StayzLogo() {
+  const pathname = usePathname();
+  const isHostMode = pathname.startsWith('/host');
+
   return (
     <Link
-      href="/"
+      href={isHostMode ? '/host/dashboard' : '/'}
       onClick={() => {
-        if (typeof window !== 'undefined') {
+        if (!isHostMode && typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('reset-search-bar'));
         }
       }}

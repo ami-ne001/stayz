@@ -9,10 +9,14 @@ export interface NominatimPlace {
   address: {
     house_number?: string;
     road?: string;
+    neighbourhood?: string;
     suburb?: string;
     city?: string;
     town?: string;
     village?: string;
+    city_district?: string;
+    municipality?: string;
+    county?: string;
     state?: string;
     postcode?: string;
     country?: string;
@@ -86,6 +90,27 @@ export async function geocodeAddress(
 /** Extract a human-friendly city name from a Nominatim place. */
 export function extractCity(place: NominatimPlace): string {
   const a = place.address;
-  return a.city || a.town || a.village || a.suburb || '';
+  return (
+    a.city ||
+    a.town ||
+    a.village ||
+    a.suburb ||
+    a.city_district ||
+    a.municipality ||
+    a.county ||
+    a.state ||
+    ''
+  );
+}
+
+/** Extract a human-friendly street address line from a Nominatim place. */
+export function extractStreetAddress(place: NominatimPlace): string {
+  const a = place.address;
+  const parts = [a.house_number, a.road].filter(Boolean);
+  if (parts.length > 0) return parts.join(' ');
+  if (a.road) return a.road;
+  if (a.suburb) return a.suburb;
+  if (a.neighbourhood) return a.neighbourhood;
+  return place.display_name.split(',')[0] || '';
 }
 

@@ -188,6 +188,10 @@ export default function EditListingPage() {
       toast.error('Title must be at least 5 characters long.');
       return;
     }
+    if (details.latitude == null || details.longitude == null) {
+      toast.error('Please drop a pin on the map to set your property location.');
+      return;
+    }
     if (!details.address.trim() || !details.city.trim() || !details.country.trim()) {
       toast.error('Address, city, and country are required.');
       return;

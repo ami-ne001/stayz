@@ -464,7 +464,7 @@ export default function AccommodationDetailPage({
           </button>
         </div>
       </div>
-      <div className="flex items-center gap-4 text-[13px] text-[#777] mb-6 flex-wrap">
+      <div className="flex items-center gap-6 text-[13px] text-[#777] mb-6 flex-wrap">
         {acc.averageRating != null && (
           <span className="flex items-center gap-1 font-semibold text-[#1E1E1E]">
             <Star size={13} className="fill-[#E8A838] text-[#E8A838]" />
@@ -478,12 +478,6 @@ export default function AccommodationDetailPage({
         <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#6E1E2A]">
           {acc.propertyType.charAt(0) + acc.propertyType.slice(1).toLowerCase()}
         </span>
-        {acc.instantBook && (
-          <span className="flex items-center gap-1 text-[#6E1E2A] font-semibold">
-            <Zap size={12} className="fill-[#E8A838] text-[#E8A838]" />
-            Instant Book
-          </span>
-        )}
         {acc.hostId && (
           <a
             href="#host-section"
@@ -498,6 +492,12 @@ export default function AccommodationDetailPage({
               Hosted by {[acc.hostFirstName, acc.hostLastName].filter(Boolean).join(' ') || 'Host'}
             </span>
           </a>
+        )}
+        {acc.instantBook && (
+            <span className="flex items-center gap-1 text-[#6E1E2A] font-semibold">
+            <Zap size={12} className="fill-[#E8A838] text-[#E8A838]" />
+            Instant Book
+          </span>
         )}
       </div>
 
