@@ -51,6 +51,7 @@ export default function EditListingPage() {
     maxCapacity: 4,
     pricePerNight: 120,
     instantBook: true,
+    petsAllowed: false,
     minNights: 1,
     maxNights: 30,
     availabilityWindow: 'MONTHS_12' as AvailabilityWindow,
@@ -103,6 +104,7 @@ export default function EditListingPage() {
         maxCapacity: listing.maxCapacity || 2,
         pricePerNight: listing.pricePerNight || 100,
         instantBook: listing.instantBook ?? true,
+        petsAllowed: listing.petsAllowed ?? false,
         minNights: listing.minNights || 1,
         maxNights: listing.maxNights || 30,
         availabilityWindow: listing.availabilityWindow || 'MONTHS_12',
@@ -142,6 +144,7 @@ export default function EditListingPage() {
         maxCapacity: details.maxCapacity,
         pricePerNight: details.pricePerNight,
         instantBook: details.instantBook,
+        petsAllowed: details.petsAllowed,
         minNights: details.minNights,
         maxNights: details.maxNights,
         availabilityWindow: availability.availabilityWindow,
@@ -451,6 +454,7 @@ export default function EditListingPage() {
                   minNights: details.minNights,
                   maxNights: details.maxNights,
                   instantBook: details.instantBook,
+                  petsAllowed: details.petsAllowed,
                   advanceNoticeDays: availability.advanceNoticeDays,
                   availabilityWindow: availability.availabilityWindow,
                 }}
@@ -459,7 +463,8 @@ export default function EditListingPage() {
                     'pricePerNight' in updates ||
                     'minNights' in updates ||
                     'maxNights' in updates ||
-                    'instantBook' in updates
+                    'instantBook' in updates ||
+                    'petsAllowed' in updates
                   ) {
                     setDetails((prev) => ({ ...prev, ...updates }));
                   }

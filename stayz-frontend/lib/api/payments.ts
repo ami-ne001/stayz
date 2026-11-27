@@ -4,7 +4,11 @@ export interface CreatePaymentIntentRequest {
   accommodationId: number;
   checkInDate: string;
   checkOutDate: string;
-  numberOfGuests: number;
+  numberOfGuests?: number;
+  adults: number;
+  children?: number;
+  infants?: number;
+  pets?: number;
 }
 
 export interface PaymentIntentResponse {
@@ -22,7 +26,11 @@ export interface ConfirmBookingPaymentRequest {
   accommodationId: number;
   checkInDate: string;
   checkOutDate: string;
-  numberOfGuests: number;
+  numberOfGuests?: number;
+  adults: number;
+  children?: number;
+  infants?: number;
+  pets?: number;
   paymentIntentId: string;
   cardLast4?: string;
 }

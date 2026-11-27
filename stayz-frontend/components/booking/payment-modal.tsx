@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { paymentsApi, type PaymentIntentResponse } from '@/lib/api';
 import { getErrorMessage } from '@/lib/api/client';
 import { useAuth } from '@/hooks';
+import { formatGuestBreakdown } from '@/types';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -39,6 +40,10 @@ interface PaymentModalProps {
   checkInDate: string;
   checkOutDate: string;
   numberOfGuests: number;
+  adults?: number;
+  children?: number;
+  infants?: number;
+  pets?: number;
   nights: number;
 }
 
@@ -60,6 +65,10 @@ export function PaymentModal({
   checkInDate,
   checkOutDate,
   numberOfGuests,
+  adults,
+  children,
+  infants,
+  pets,
   nights,
 }: PaymentModalProps) {
   const router = useRouter();
@@ -114,12 +123,18 @@ export function PaymentModal({
     setIsLoadingIntent(true);
     setInitError(null);
 
+    const effectiveAdults = adults ?? Math.max(1, numberOfGuests);
+
     paymentsApi
       .createIntent({
         accommodationId: accommodation.id,
         checkInDate,
         checkOutDate,
         numberOfGuests,
+        adults: effectiveAdults,
+        children: children ?? 0,
+        infants: infants ?? 0,
+        pets: pets ?? 0,
       })
       .then((data) => {
         if (!isMounted) return;
@@ -220,6 +235,8 @@ export function PaymentModal({
     setIsProcessing(true);
 
     try {
+      const effectiveAdults = adults ?? Math.max(1, numberOfGuests);
+
       // 1. Ensure we have an active intent ID
       let intentId = intentData?.paymentIntentId;
       if (!intentId) {
@@ -228,6 +245,10 @@ export function PaymentModal({
           checkInDate,
           checkOutDate,
           numberOfGuests,
+          adults: effectiveAdults,
+          children: children ?? 0,
+          infants: infants ?? 0,
+          pets: pets ?? 0,
         });
         intentId = freshIntent.paymentIntentId;
       }
@@ -242,6 +263,10 @@ export function PaymentModal({
         checkInDate,
         checkOutDate,
         numberOfGuests,
+        adults: effectiveAdults,
+        children: children ?? 0,
+        infants: infants ?? 0,
+        pets: pets ?? 0,
         paymentIntentId: intentId,
         cardLast4,
       });
@@ -679,8 +704,8 @@ export function PaymentModal({
                       <Users size={13} className="text-[#6E1E2A]" />
                       Guests
                     </span>
-                    <span className="font-bold text-[#1E1E1E]">
-                      {numberOfGuests} guest{numberOfGuests !== 1 ? 's' : ''}
+                    <span className="font-bold text-[#1E1E1E] text-right">
+                      {formatGuestBreakdown({ adults, children, infants, pets, numberOfGuests })}
                     </span>
                   </div>
                 </div>

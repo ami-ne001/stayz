@@ -96,6 +96,7 @@ public class AccommodationService {
                 .availabilityWindow(request.getAvailabilityWindow())
                 .advanceNoticeDays(request.getAdvanceNoticeDays())
                 .instantBook(Boolean.TRUE.equals(request.getInstantBook()))
+                .petsAllowed(Boolean.TRUE.equals(request.getPetsAllowed()))
                 .minNights(request.getMinNights())
                 .maxNights(request.getMaxNights())
                 .publicationStatus(request.getPublicationStatus() != null ? request.getPublicationStatus() : PublicationStatus.PUBLISHED)
@@ -129,6 +130,7 @@ public class AccommodationService {
         accommodation.setAvailabilityWindow(request.getAvailabilityWindow());
         accommodation.setAdvanceNoticeDays(request.getAdvanceNoticeDays());
         accommodation.setInstantBook(Boolean.TRUE.equals(request.getInstantBook()));
+        accommodation.setPetsAllowed(Boolean.TRUE.equals(request.getPetsAllowed()));
         accommodation.setMinNights(request.getMinNights());
         accommodation.setMaxNights(request.getMaxNights());
         if (request.getPublicationStatus() != null) {
@@ -159,7 +161,7 @@ public class AccommodationService {
     public List<AccommodationResponse> search(String city, Integer guests,
                                                LocalDate checkIn, LocalDate checkOut,
                                                BigDecimal minPrice, BigDecimal maxPrice,
-                                               Boolean instantBook) {
+                                               Boolean instantBook, Boolean petsAllowed) {
         if (checkIn != null && checkOut != null) {
             if (!checkOut.isAfter(checkIn)) {
                 throw new BadRequestException("Check-out date must be after check-in date");
@@ -172,7 +174,7 @@ public class AccommodationService {
         String trimmedCity = (city != null && !city.trim().isEmpty()) ? city.trim() : null;
         Integer effectiveGuests = (guests != null && guests > 0) ? guests : null;
 
-        return accommodationRepository.search(trimmedCity, effectiveGuests, minPrice, maxPrice, instantBook, checkIn, checkOut)
+        return accommodationRepository.search(trimmedCity, effectiveGuests, minPrice, maxPrice, instantBook, petsAllowed, checkIn, checkOut)
                 .stream()
                 .filter(a -> checkIn == null || checkOut == null || isAvailableForStay(a, checkIn, checkOut))
                 .map(this::toResponse)
@@ -299,6 +301,7 @@ public class AccommodationService {
                 .availabilityWindow(a.getAvailabilityWindow())
                 .advanceNoticeDays(a.getAdvanceNoticeDays())
                 .instantBook(a.getInstantBook())
+                .petsAllowed(Boolean.TRUE.equals(a.getPetsAllowed()))
                 .minNights(a.getMinNights())
                 .maxNights(a.getMaxNights())
                 .publicationStatus(a.getPublicationStatus())

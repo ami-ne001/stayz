@@ -39,6 +39,7 @@ public class AccommodationResponse {
     private AvailabilityWindow availabilityWindow;
     private Integer advanceNoticeDays;
     private Boolean instantBook;
+    private Boolean petsAllowed;
     private Integer minNights;
     private Integer maxNights;
     private PublicationStatus publicationStatus;

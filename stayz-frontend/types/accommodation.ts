@@ -36,6 +36,7 @@ export interface AccommodationResponse {
   maxCapacity: number;
   pricePerNight: number;
   instantBook: boolean;
+  petsAllowed?: boolean;
   availabilityWindow: AvailabilityWindow;
   advanceNoticeDays: number;
   minNights: number;
@@ -61,6 +62,7 @@ export interface AccommodationRequest {
   maxCapacity: number;
   pricePerNight: number;
   instantBook?: boolean;
+  petsAllowed?: boolean;
   availabilityWindow: AvailabilityWindow;
   advanceNoticeDays?: number;
   minNights?: number;
@@ -77,4 +79,5 @@ export interface AccommodationSearchParams {
   minPrice?: number;
   maxPrice?: number;
   instantBook?: boolean;
+  petsAllowed?: boolean;
 }

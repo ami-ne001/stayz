@@ -54,8 +54,9 @@ public class AccommodationController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) Boolean instantBook) {
-        return ResponseEntity.ok(accommodationService.search(city, guests, checkIn, checkOut, minPrice, maxPrice, instantBook));
+            @RequestParam(required = false) Boolean instantBook,
+            @RequestParam(required = false) Boolean petsAllowed) {
+        return ResponseEntity.ok(accommodationService.search(city, guests, checkIn, checkOut, minPrice, maxPrice, instantBook, petsAllowed));
     }
 
     // ──────────────── Host endpoints (authenticated) ────────────────

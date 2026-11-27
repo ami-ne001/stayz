@@ -1,7 +1,7 @@
 'use client';
 
 import { AvailabilityWindow } from '@/types';
-import { Calendar, CalendarOff, Sparkles, DollarSign, Clock } from 'lucide-react';
+import { Calendar, CalendarOff, Zap, DollarSign, Clock, PawPrint } from 'lucide-react';
 
 interface Step5PricingAvailabilityProps {
   formData: {
@@ -9,6 +9,7 @@ interface Step5PricingAvailabilityProps {
     minNights: number;
     maxNights: number;
     instantBook: boolean;
+    petsAllowed: boolean;
     advanceNoticeDays: number;
     availabilityWindow: AvailabilityWindow;
   };
@@ -89,7 +90,7 @@ export function Step5PricingAvailability({ formData, onChange }: Step5PricingAva
       <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
         <div>
           <div className="flex items-center gap-1.5 text-sm font-bold text-charcoal">
-            <Sparkles className="w-4 h-4 text-gold" />
+            <Zap className="w-4 h-4 text-gold fill-gold" />
             Instant Booking
           </div>
           <p className="text-xs text-stone-500 mt-0.5">
@@ -106,6 +107,32 @@ export function Step5PricingAvailability({ formData, onChange }: Step5PricingAva
           <div
             className={`w-4 h-4 rounded-full bg-white transition-transform ${
               formData.instantBook ? 'translate-x-6' : 'translate-x-0'
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Pets Allowed Toggle */}
+      <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
+        <div>
+          <div className="flex items-center gap-1.5 text-sm font-bold text-charcoal">
+            <PawPrint className="w-4 h-4 text-burgundy" />
+            Pets Allowed
+          </div>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Allow guests to bring pet animals to your property
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onChange({ petsAllowed: !formData.petsAllowed })}
+          className={`w-12 h-6 rounded-full p-1 transition-colors cursor-pointer ${
+            formData.petsAllowed ? 'bg-burgundy' : 'bg-stone-300'
+          }`}
+        >
+          <div
+            className={`w-4 h-4 rounded-full bg-white transition-transform ${
+              formData.petsAllowed ? 'translate-x-6' : 'translate-x-0'
             }`}
           />
         </button>

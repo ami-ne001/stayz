@@ -75,6 +75,10 @@ public class Accommodation {
 
     @Column(nullable = false)
     @Builder.Default
+    private Boolean petsAllowed = false;
+
+    @Column(nullable = false)
+    @Builder.Default
     private Integer minNights = 1;
 
     @Column(nullable = false)

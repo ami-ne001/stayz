@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bookingsApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
-import { BookingResponse, BookingStatus } from '@/types';
+import { BookingResponse, BookingStatus, formatGuestBreakdown } from '@/types';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/lib/api/client';
 import {
@@ -291,7 +291,7 @@ export default function BookingsPage() {
 
                     <div className="flex items-center gap-1.5">
                       <Users className="w-4 h-4 text-stone-400" />
-                      <span>{b.numberOfGuests} guest{b.numberOfGuests !== 1 ? 's' : ''}</span>
+                      <span>{formatGuestBreakdown(b)}</span>
                     </div>
                   </div>
                 </div>
