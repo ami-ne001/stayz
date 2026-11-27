@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
   X,
   Zap,
+  PawPrint,
   Star,
   Users,
   Search,
@@ -91,6 +92,7 @@ function SearchInner() {
   const checkIn = searchParams.get('checkIn') ?? '';
   const checkOut = searchParams.get('checkOut') ?? '';
   const initialGuests = Number(searchParams.get('guests')) || 0;
+  const initialPets = Number(searchParams.get('pets')) || 0;
 
   // Filter States
   const [selectedTypes, setSelectedTypes] = useState<PropertyType[]>([]);
@@ -98,6 +100,7 @@ function SearchInner() {
   const [maxPriceInput, setMaxPriceInput] = useState<string>('');
   const [appliedPriceRange, setAppliedPriceRange] = useState<{ min?: number; max?: number } | null>(null);
   const [instantBookOnly, setInstantBookOnly] = useState(false);
+  const [petsAllowedOnly, setPetsAllowedOnly] = useState(initialPets > 0);
   const [guestsCount, setGuestsCount] = useState<number>(initialGuests);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<SortOption>('rating');
@@ -166,6 +169,7 @@ function SearchInner() {
         minPrice: appliedPriceRange?.min,
         maxPrice: appliedPriceRange?.max,
         instantBook: instantBookOnly ? true : undefined,
+        petsAllowed: petsAllowedOnly ? true : undefined,
       },
     ],
     queryFn: () =>
@@ -177,6 +181,7 @@ function SearchInner() {
         minPrice: appliedPriceRange?.min,
         maxPrice: appliedPriceRange?.max === 99999 ? undefined : appliedPriceRange?.max,
         instantBook: instantBookOnly ? true : undefined,
+        petsAllowed: petsAllowedOnly ? true : undefined,
       }),
   });
 
@@ -249,6 +254,7 @@ function SearchInner() {
     setMinPriceInput('');
     setMaxPriceInput('');
     setInstantBookOnly(false);
+    setPetsAllowedOnly(false);
     setSelectedAmenities([]);
     setGuestsCount(0);
     // If user wants to reset city, navigate back to /search cleanly
@@ -262,6 +268,7 @@ function SearchInner() {
     (selectedTypes.length > 0 ? 1 : 0) +
     (appliedPriceRange ? 1 : 0) +
     (instantBookOnly ? 1 : 0) +
+    (petsAllowedOnly ? 1 : 0) +
     (guestsCount > 0 ? 1 : 0) +
     (selectedAmenities.length > 0 ? 1 : 0);
 
@@ -454,6 +461,19 @@ function SearchInner() {
             <span>Instant Book</span>
           </button>
 
+          {/* Quick Pets Allowed Toggle Pill */}
+          <button
+            type="button"
+            onClick={() => setPetsAllowedOnly((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${petsAllowedOnly
+                ? 'border-burgundy bg-burgundy/5 text-burgundy shadow-xs'
+                : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
+              }`}
+          >
+            <PawPrint className={`w-3.5 h-3.5 ${petsAllowedOnly ? 'text-burgundy' : 'text-stone-400'}`} />
+            <span>Pets Allowed</span>
+          </button>
+
           {/* All Filters Button with Badge */}
           <button
             type="button"
@@ -621,6 +641,20 @@ function SearchInner() {
               <button
                 type="button"
                 onClick={() => setInstantBookOnly(false)}
+                className="hover:text-rose-600 transition-colors"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+
+          {petsAllowedOnly && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-burgundy/10 text-burgundy text-xs font-medium">
+              <PawPrint className="w-3 h-3" />
+              Pets Allowed
+              <button
+                type="button"
+                onClick={() => setPetsAllowedOnly(false)}
                 className="hover:text-rose-600 transition-colors"
               >
                 <X className="w-3 h-3" />

@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Users,
   Flag,
+  Sparkles,
   LogOut,
   ChevronRight,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const sidebarLinks: SidebarLink[] = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/reports', label: 'Reports', icon: Flag, badgeKey: 'openReports' },
+  { href: '/admin/amenities', label: 'Amenities', icon: Sparkles },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

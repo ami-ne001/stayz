@@ -28,6 +28,7 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, Lo
               AND (:minPrice IS NULL OR a.pricePerNight >= :minPrice)
               AND (:maxPrice IS NULL OR a.pricePerNight <= :maxPrice)
               AND (:instantBook IS NULL OR a.instantBook = :instantBook)
+              AND (:petsAllowed IS NULL OR a.petsAllowed = :petsAllowed)
               AND (
                     :checkIn IS NULL OR :checkOut IS NULL OR (
                         (
@@ -66,6 +67,7 @@ public interface AccommodationRepository extends JpaRepository<Accommodation, Lo
             @Param("minPrice") BigDecimal minPrice,
             @Param("maxPrice") BigDecimal maxPrice,
             @Param("instantBook") Boolean instantBook,
+            @Param("petsAllowed") Boolean petsAllowed,
             @Param("checkIn") LocalDate checkIn,
             @Param("checkOut") LocalDate checkOut
     );

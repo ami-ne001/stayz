@@ -39,11 +39,13 @@ public class AccommodationResponse {
     private AvailabilityWindow availabilityWindow;
     private Integer advanceNoticeDays;
     private Boolean instantBook;
+    private Boolean petsAllowed;
     private Integer minNights;
     private Integer maxNights;
     private PublicationStatus publicationStatus;
     private LocalDateTime creationDate;
     private List<String> photoUrls;
     private List<String> amenityNames;
+    private List<AmenityResponse> amenities;
     private Double averageRating;
 }

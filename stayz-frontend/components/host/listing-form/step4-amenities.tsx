@@ -2,7 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { amenitiesApi } from '@/lib/api';
-import { Check, Sparkles, Loader2, AlertCircle } from 'lucide-react';
+import { Check, Loader2, AlertCircle } from 'lucide-react';
+import { AmenityIcon } from '@/components/ui/amenity-icon';
 
 interface Step4AmenitiesProps {
   selectedAmenityIds: number[];
@@ -87,7 +88,13 @@ export function Step4Amenities({ selectedAmenityIds, onChange }: Step4AmenitiesP
                     : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
                 }`}
               >
-                <span className="text-xs truncate">{amenity.name}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <AmenityIcon
+                    name={amenity.icon}
+                    className={`w-4 h-4 shrink-0 ${isChecked ? 'text-burgundy' : 'text-stone-500'}`}
+                  />
+                  <span className="text-xs truncate">{amenity.name}</span>
+                </div>
                 <div
                   className={`w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                     isChecked

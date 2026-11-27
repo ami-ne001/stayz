@@ -38,6 +38,22 @@ public class Booking {
     @Column(nullable = false)
     private Integer numberOfGuests;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer adults = 1;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer children = 0;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer infants = 0;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer pets = 0;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
 

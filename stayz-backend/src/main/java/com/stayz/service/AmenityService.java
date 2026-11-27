@@ -28,6 +28,7 @@ public class AmenityService {
 
         Amenity amenity = Amenity.builder()
                 .name(request.getName().trim())
+                .icon(normalizeIcon(request.getIcon()))
                 .build();
 
         return toResponse(amenityRepository.save(amenity));
@@ -35,9 +36,18 @@ public class AmenityService {
 
     @Transactional(readOnly = true)
     public List<AmenityResponse> getAll() {
-        return amenityRepository.findAll()
+        return amenityRepository.findAllWithUsageCount()
                 .stream()
-                .map(this::toResponse)
+                .map(row -> {
+                    Amenity a = (Amenity) row[0];
+                    Long count = (Long) row[1];
+                    return AmenityResponse.builder()
+                            .id(a.getId())
+                            .name(a.getName())
+                            .icon(a.getIcon())
+                            .usageCount(count != null ? count.intValue() : 0)
+                            .build();
+                })
                 .toList();
     }
 
@@ -58,6 +68,7 @@ public class AmenityService {
                 });
 
         amenity.setName(request.getName().trim());
+        amenity.setIcon(normalizeIcon(request.getIcon()));
         return toResponse(amenityRepository.save(amenity));
     }
 
@@ -79,10 +90,20 @@ public class AmenityService {
                 .orElseThrow(() -> new ResourceNotFoundException("Amenity not found: " + id));
     }
 
+    private String normalizeIcon(String icon) {
+        if (icon == null || icon.trim().isEmpty()) {
+            return null;
+        }
+        return icon.trim();
+    }
+
     private AmenityResponse toResponse(Amenity amenity) {
+        int count = amenity.getAccommodations() != null ? amenity.getAccommodations().size() : 0;
         return AmenityResponse.builder()
                 .id(amenity.getId())
                 .name(amenity.getName())
+                .icon(amenity.getIcon())
+                .usageCount(count)
                 .build();
     }
 }

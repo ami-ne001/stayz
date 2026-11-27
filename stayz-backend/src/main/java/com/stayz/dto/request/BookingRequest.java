@@ -24,7 +24,18 @@ public class BookingRequest {
     @Future(message = "Check-out date must be in the future")
     private LocalDate checkOutDate;
 
-    @NotNull(message = "Number of guests is required")
     @Min(value = 1, message = "Number of guests must be at least 1")
     private Integer numberOfGuests;
+
+    @Min(value = 1, message = "At least 1 adult is required")
+    private Integer adults;
+
+    @Min(value = 0, message = "Children count cannot be negative")
+    private Integer children;
+
+    @Min(value = 0, message = "Infants count cannot be negative")
+    private Integer infants;
+
+    @Min(value = 0, message = "Pets count cannot be negative")
+    private Integer pets;
 }

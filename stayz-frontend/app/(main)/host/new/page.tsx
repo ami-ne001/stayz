@@ -44,6 +44,7 @@ export default function NewListingPage() {
     maxCapacity: 4,
     pricePerNight: 120,
     instantBook: true,
+    petsAllowed: false,
     minNights: 1,
     maxNights: 30,
     availabilityWindow: 'MONTHS_12' as AvailabilityWindow,
@@ -81,6 +82,7 @@ export default function NewListingPage() {
         maxCapacity: details.maxCapacity,
         pricePerNight: details.pricePerNight,
         instantBook: details.instantBook,
+        petsAllowed: details.petsAllowed,
         minNights: details.minNights,
         maxNights: details.maxNights,
         availabilityWindow: availability.availabilityWindow,
@@ -124,6 +126,10 @@ export default function NewListingPage() {
         return false;
       }
     } else if (currentStep === 2) {
+      if (details.latitude == null || details.longitude == null) {
+        toast.error('Please drop a pin on the map to set your property location.');
+        return false;
+      }
       if (!details.address.trim() || !details.city.trim() || !details.country.trim()) {
         toast.error('Street address, city, and country are required.');
         return false;
@@ -372,6 +378,7 @@ export default function NewListingPage() {
                   minNights: details.minNights,
                   maxNights: details.maxNights,
                   instantBook: details.instantBook,
+                  petsAllowed: details.petsAllowed,
                   advanceNoticeDays: availability.advanceNoticeDays,
                   availabilityWindow: availability.availabilityWindow,
                 }}
@@ -380,7 +387,8 @@ export default function NewListingPage() {
                     'pricePerNight' in updates ||
                     'minNights' in updates ||
                     'maxNights' in updates ||
-                    'instantBook' in updates
+                    'instantBook' in updates ||
+                    'petsAllowed' in updates
                   ) {
                     setDetails((prev) => ({ ...prev, ...updates }));
                   }

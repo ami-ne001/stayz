@@ -49,11 +49,22 @@ public class PaymentService {
     // ── 1. Create PaymentIntent for a pending reservation ────────────────────
     @Transactional(readOnly = true)
     public PaymentIntentResponse createPaymentIntent(CreatePaymentIntentRequest request, User guest) {
+        int[] guestBreakdown = BookingService.resolveGuestCounts(
+                request.getAdults(),
+                request.getChildren(),
+                request.getInfants(),
+                request.getPets(),
+                request.getNumberOfGuests()
+        );
+        int pets = guestBreakdown[3];
+        int countedGuests = guestBreakdown[4];
+
         Accommodation accommodation = validateAndGetAccommodation(
                 request.getAccommodationId(),
                 request.getCheckInDate(),
                 request.getCheckOutDate(),
-                request.getNumberOfGuests(),
+                countedGuests,
+                pets,
                 guest
         );
 
@@ -85,11 +96,25 @@ public class PaymentService {
     // ── 2. Confirm booking and record payment ────────────────────────────────
     @Transactional
     public PaymentResponse confirmBookingPayment(ConfirmBookingPaymentRequest request, User guest) {
+        int[] guestBreakdown = BookingService.resolveGuestCounts(
+                request.getAdults(),
+                request.getChildren(),
+                request.getInfants(),
+                request.getPets(),
+                request.getNumberOfGuests()
+        );
+        int adults = guestBreakdown[0];
+        int children = guestBreakdown[1];
+        int infants = guestBreakdown[2];
+        int pets = guestBreakdown[3];
+        int countedGuests = guestBreakdown[4];
+
         Accommodation accommodation = validateAndGetAccommodation(
                 request.getAccommodationId(),
                 request.getCheckInDate(),
                 request.getCheckOutDate(),
-                request.getNumberOfGuests(),
+                countedGuests,
+                pets,
                 guest
         );
 
@@ -105,7 +130,11 @@ public class PaymentService {
                 .guest(guest)
                 .checkInDate(request.getCheckInDate())
                 .checkOutDate(request.getCheckOutDate())
-                .numberOfGuests(request.getNumberOfGuests())
+                .numberOfGuests(countedGuests)
+                .adults(adults)
+                .children(children)
+                .infants(infants)
+                .pets(pets)
                 .totalPrice(totalPrice)
                 .status(initialStatus)
                 .build();
@@ -183,6 +212,7 @@ public class PaymentService {
             LocalDate checkIn,
             LocalDate checkOut,
             int numberOfGuests,
+            int pets,
             User guest
     ) {
         Accommodation accommodation = accommodationRepository.findById(accommodationId)
@@ -215,6 +245,10 @@ public class PaymentService {
 
         if (numberOfGuests > accommodation.getMaxCapacity()) {
             throw new BadRequestException("Number of guests exceeds accommodation capacity of " + accommodation.getMaxCapacity());
+        }
+
+        if (pets > 0 && !Boolean.TRUE.equals(accommodation.getPetsAllowed())) {
+            throw new BadRequestException("This accommodation does not allow pets");
         }
 
         // Availability window

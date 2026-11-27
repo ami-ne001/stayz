@@ -2,8 +2,9 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { Search, MapPin, ChevronLeft, ChevronRight, X, Calendar, Loader2 } from 'lucide-react';
+import { Search, MapPin, ChevronLeft, ChevronRight, X, Calendar, Loader2, Plus, Minus } from 'lucide-react';
 import { nominatimSearch, extractCity, type NominatimPlace } from '@/lib/nominatim';
+import { formatGuestSummary } from '@/types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatToYMD(date: Date): string {
@@ -65,7 +66,10 @@ export function SearchBar() {
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [hoverDate, setHoverDate] = useState<string | null>(null);
-  const [guests, setGuests] = useState(0);
+  const [adults, setAdults] = useState(0);
+  const [children, setChildren] = useState(0);
+  const [infants, setInfants] = useState(0);
+  const [pets, setPets] = useState(0);
 
   // Nominatim suggestions
   const [suggestions, setSuggestions] = useState<NominatimPlace[]>([]);
@@ -74,19 +78,38 @@ export function SearchBar() {
   // Sync state with URL search params
   useEffect(() => {
     if (pathname === '/') {
-      setCity(''); setCheckIn(''); setCheckOut(''); setGuests(0); setActiveTab(null);
+      setCity(''); setCheckIn(''); setCheckOut('');
+      setAdults(0); setChildren(0); setInfants(0); setPets(0);
+      setActiveTab(null);
     } else if (pathname.startsWith('/search')) {
       setCity(searchParams?.get('city') ?? '');
       setCheckIn(searchParams?.get('checkIn') ?? '');
       setCheckOut(searchParams?.get('checkOut') ?? '');
-      setGuests(Number(searchParams?.get('guests')) || 0);
+      const paramAdults = Number(searchParams?.get('adults')) || 0;
+      const paramChildren = Number(searchParams?.get('children')) || 0;
+      const paramInfants = Number(searchParams?.get('infants')) || 0;
+      const paramPets = Number(searchParams?.get('pets')) || 0;
+      const paramGuests = Number(searchParams?.get('guests')) || 0;
+      if (paramAdults > 0 || paramChildren > 0 || paramInfants > 0 || paramPets > 0) {
+        setAdults(paramAdults);
+        setChildren(paramChildren);
+        setInfants(paramInfants);
+        setPets(paramPets);
+      } else {
+        setAdults(paramGuests);
+        setChildren(0);
+        setInfants(0);
+        setPets(0);
+      }
     }
   }, [pathname, searchParams]);
 
   // Listen for reset events
   useEffect(() => {
     const handleReset = () => {
-      setCity(''); setCheckIn(''); setCheckOut(''); setGuests(0); setActiveTab(null);
+      setCity(''); setCheckIn(''); setCheckOut('');
+      setAdults(0); setChildren(0); setInfants(0); setPets(0);
+      setActiveTab(null);
     };
     window.addEventListener('reset-search-bar', handleReset);
     return () => window.removeEventListener('reset-search-bar', handleReset);
@@ -145,7 +168,12 @@ export function SearchBar() {
     if (city.trim()) params.set('city', city.trim());
     if (checkIn) params.set('checkIn', checkIn);
     if (checkOut) params.set('checkOut', checkOut);
-    if (guests > 0) params.set('guests', String(guests));
+    const countedGuests = adults + children;
+    if (countedGuests > 0) params.set('guests', String(countedGuests));
+    if (adults > 0) params.set('adults', String(adults));
+    if (children > 0) params.set('children', String(children));
+    if (infants > 0) params.set('infants', String(infants));
+    if (pets > 0) params.set('pets', String(pets));
     router.push(`/search?${params.toString()}`);
     setActiveTab(null);
   };
@@ -270,7 +298,7 @@ export function SearchBar() {
               <div className="min-w-0 flex-1">
                 <div className="text-[9px] font-bold tracking-[0.12em] uppercase text-[#999]">Who</div>
                 <div className="text-[13px] font-semibold text-[#1E1E1E] mt-0.5 truncate">
-                  {guests > 1 ? `${guests} guests` : guests === 1 ? '1 guest' : 'Add guests'}
+                  {formatGuestSummary({ adults, children, infants, pets })}
                 </div>
               </div>
               <button
@@ -421,24 +449,105 @@ export function SearchBar() {
 
           {/* ── DROPDOWN: WHO ── */}
           {activeTab === 'who' && (
-            <div className="absolute top-[calc(100%+8px)] right-0 w-72 bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between py-1">
+            <div className="absolute top-[calc(100%+8px)] right-0 w-80 bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 divide-y divide-[#F0EDE9]">
+              {/* Adults */}
+              <div className="flex items-center justify-between py-3 first:pt-1">
                 <div>
-                  <div className="text-[14px] font-bold text-[#1E1E1E]">Guests</div>
-                  <div className="text-[11px] text-[#888]">Number of guests staying</div>
+                  <div className="text-[14px] font-bold text-[#1E1E1E]">Adults</div>
+                  <div className="text-[11px] text-[#888]">Ages 13 or above</div>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
-                    type="button" disabled={guests <= 0}
-                    onClick={() => setGuests((g) => Math.max(0, g - 1))}
-                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[16px] font-semibold"
-                  >−</button>
-                  <span className="text-[14px] font-bold text-[#1E1E1E] w-4 text-center">{guests}</span>
+                    type="button"
+                    disabled={adults <= 0 || (adults === 1 && (children > 0 || infants > 0 || pets > 0))}
+                    onClick={() => setAdults((a) => Math.max(0, a - 1))}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Minus size={14} strokeWidth={2.2} /></button>
+                  <span className="text-[14px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{adults}</span>
                   <button
-                    type="button" disabled={guests >= 16}
-                    onClick={() => setGuests((g) => Math.min(16, g + 1))}
-                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[16px] font-semibold"
-                  >+</button>
+                    type="button"
+                    disabled={adults + children >= 16}
+                    onClick={() => setAdults((a) => a + 1)}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Plus size={14} strokeWidth={2.2} /></button>
+                </div>
+              </div>
+
+              {/* Children */}
+              <div className="flex items-center justify-between py-3">
+                <div>
+                  <div className="text-[14px] font-bold text-[#1E1E1E]">Children</div>
+                  <div className="text-[11px] text-[#888]">Ages 2–12</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={children <= 0}
+                    onClick={() => setChildren((c) => Math.max(0, c - 1))}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Minus size={14} strokeWidth={2.2} /></button>
+                  <span className="text-[14px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{children}</span>
+                  <button
+                    type="button"
+                    disabled={adults + children >= 16}
+                    onClick={() => {
+                      if (adults === 0) setAdults(1);
+                      setChildren((c) => c + 1);
+                    }}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Plus size={14} strokeWidth={2.2} /></button>
+                </div>
+              </div>
+
+              {/* Infants */}
+              <div className="flex items-center justify-between py-3">
+                <div>
+                  <div className="text-[14px] font-bold text-[#1E1E1E]">Infants</div>
+                  <div className="text-[11px] text-[#888]">Under 2</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={infants <= 0}
+                    onClick={() => setInfants((i) => Math.max(0, i - 1))}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Minus size={14} strokeWidth={2.2} /></button>
+                  <span className="text-[14px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{infants}</span>
+                  <button
+                    type="button"
+                    disabled={infants >= 5}
+                    onClick={() => {
+                      if (adults === 0) setAdults(1);
+                      setInfants((i) => Math.min(5, i + 1));
+                    }}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Plus size={14} strokeWidth={2.2} /></button>
+                </div>
+              </div>
+
+              {/* Pets */}
+              <div className="flex items-center justify-between py-3 last:pb-1">
+                <div>
+                  <div className="text-[14px] font-bold text-[#1E1E1E]">Pets</div>
+                  <div className="text-[11px] text-[#888]">Bringing a service or pet animal?</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={pets <= 0}
+                    onClick={() => setPets((p) => Math.max(0, p - 1))}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Minus size={14} strokeWidth={2.2} /></button>
+                  <span className="text-[14px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{pets}</span>
+                  <button
+                    type="button"
+                    disabled={pets >= 5}
+                    onClick={() => {
+                      if (adults === 0) setAdults(1);
+                      setPets((p) => Math.min(5, p + 1));
+                    }}
+                    className="w-8 h-8 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#1E1E1E] hover:text-[#1E1E1E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  ><Plus size={14} strokeWidth={2.2} /></button>
                 </div>
               </div>
             </div>

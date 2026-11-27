@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Star, MapPin, Users, BedDouble, Bath, Zap, ChevronLeft, ChevronRight, Loader2, Heart, Calendar as CalendarIcon, Flag, User, Globe, Briefcase, ShieldCheck
+  Star, MapPin, Users, BedDouble, Bath, Zap, PawPrint, ChevronLeft, ChevronRight, ChevronDown, Plus, Minus, Loader2, Heart, Calendar as CalendarIcon, Flag, User, Globe, Briefcase, ShieldCheck
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { accommodationsApi, bookingsApi } from '@/lib/api';
@@ -17,7 +17,9 @@ import { ReviewsSection } from '@/components/property/reviews-section';
 import { ReportModal } from '@/components/report/report-modal';
 import { PaymentModal } from '@/components/booking/payment-modal';
 import type { AccommodationCalendarResponse } from '@/types';
+import { formatGuestSummary } from '@/types';
 import { PropertyMap } from '@/components/map/property-map';
+import { AmenityIcon } from '@/components/ui/amenity-icon';
 
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&h=800&fit=crop&auto=format';
@@ -124,6 +126,7 @@ function BookingPanel({
     maxNights: number;
     maxCapacity: number;
     instantBook: boolean;
+    petsAllowed?: boolean;
     photoUrls?: string[];
     hostId?: number;
   };
@@ -138,10 +141,46 @@ function BookingPanel({
   const queryClient = useQueryClient();
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [guests, setGuests] = useState(1);
+  const [isGuestsOpen, setIsGuestsOpen] = useState(false);
+  const [adults, setAdults] = useState(1);
+  const [children, setChildren] = useState(0);
+  const [infants, setInfants] = useState(0);
+  const [pets, setPets] = useState(0);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const guestsPopoverRef = useRef<HTMLDivElement>(null);
+  const guestsTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const countedGuests = adults + children;
+
+  // Close guests popover on outside click or Escape
+  useEffect(() => {
+    if (!isGuestsOpen) return;
+
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        guestsPopoverRef.current &&
+        !guestsPopoverRef.current.contains(target) &&
+        guestsTriggerRef.current &&
+        !guestsTriggerRef.current.contains(target)
+      ) {
+        setIsGuestsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsGuestsOpen(false);
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isGuestsOpen]);
 
   // Close calendar popover on outside click or Escape
   useEffect(() => {
@@ -182,7 +221,11 @@ function BookingPanel({
         accommodationId: accommodation.id,
         checkInDate: checkIn,
         checkOutDate: checkOut,
-        numberOfGuests: guests,
+        numberOfGuests: countedGuests,
+        adults,
+        children,
+        infants,
+        pets,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
@@ -291,29 +334,154 @@ function BookingPanel({
       </div>
 
       {/* Guests */}
-      <div className="border border-[#E0DBD4] rounded-lg p-2.5 mb-4">
-        <label className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#999] block mb-0.5">
-          Guests
-        </label>
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] font-semibold text-[#1E1E1E]">
-            {guests} guest{guests !== 1 ? 's' : ''}
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setGuests((g) => Math.max(1, g - 1))}
-              className="w-7 h-7 rounded-full border border-[#E0DBD4] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] transition-colors"
-            >
-              −
-            </button>
-            <button
-              onClick={() => setGuests((g) => Math.min(accommodation.maxCapacity, g + 1))}
-              className="w-7 h-7 rounded-full border border-[#E0DBD4] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] transition-colors"
-            >
-              +
-            </button>
+      <div className="relative mb-4">
+        <button
+          ref={guestsTriggerRef}
+          type="button"
+          onClick={() => setIsGuestsOpen((prev) => !prev)}
+          className="w-full border border-[#D5D0C9] hover:border-[#1E1E1E] rounded-xl p-2.5 text-left flex items-center justify-between transition-colors bg-white cursor-pointer"
+        >
+          <div className="min-w-0">
+            <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#777] block mb-0.5">
+              Guests
+            </span>
+            <span className="text-[13px] font-bold text-[#1E1E1E] block truncate">
+              {formatGuestSummary({ adults, children, infants, pets })}
+            </span>
           </div>
-        </div>
+          <ChevronDown
+            size={16}
+            className={`text-[#666] transition-transform shrink-0 ${isGuestsOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+
+        {isGuestsOpen && (
+          <div
+            ref={guestsPopoverRef}
+            className="absolute left-0 right-0 top-full mt-2 z-50 bg-white rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.16)] border border-[#E0DBD4] p-4 divide-y divide-[#F0EDE9]"
+          >
+            {/* Adults */}
+            <div className="flex items-center justify-between py-2.5 first:pt-0.5">
+              <div>
+                <div className="text-[13px] font-bold text-[#1E1E1E]">Adults</div>
+                <div className="text-[11px] text-[#888]">Ages 13+</div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={adults <= 1}
+                  onClick={() => setAdults((a) => Math.max(1, a - 1))}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Minus size={13} strokeWidth={2.2} />
+                </button>
+                <span className="text-[13px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{adults}</span>
+                <button
+                  type="button"
+                  disabled={countedGuests >= accommodation.maxCapacity}
+                  onClick={() => setAdults((a) => a + 1)}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Plus size={13} strokeWidth={2.2} />
+                </button>
+              </div>
+            </div>
+
+            {/* Children */}
+            <div className="flex items-center justify-between py-2.5">
+              <div>
+                <div className="text-[13px] font-bold text-[#1E1E1E]">Children</div>
+                <div className="text-[11px] text-[#888]">Ages 2–12</div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={children <= 0}
+                  onClick={() => setChildren((c) => Math.max(0, c - 1))}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Minus size={13} strokeWidth={2.2} />
+                </button>
+                <span className="text-[13px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{children}</span>
+                <button
+                  type="button"
+                  disabled={countedGuests >= accommodation.maxCapacity}
+                  onClick={() => setChildren((c) => c + 1)}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Plus size={13} strokeWidth={2.2} />
+                </button>
+              </div>
+            </div>
+
+            {/* Infants */}
+            <div className="flex items-center justify-between py-2.5">
+              <div>
+                <div className="text-[13px] font-bold text-[#1E1E1E]">Infants</div>
+                <div className="text-[11px] text-[#888]">Under 2</div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={infants <= 0}
+                  onClick={() => setInfants((i) => Math.max(0, i - 1))}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Minus size={13} strokeWidth={2.2} />
+                </button>
+                <span className="text-[13px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{infants}</span>
+                <button
+                  type="button"
+                  disabled={infants >= 5}
+                  onClick={() => setInfants((i) => Math.min(5, i + 1))}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Plus size={13} strokeWidth={2.2} />
+                </button>
+              </div>
+            </div>
+
+            {/* Pets */}
+            <div className="flex items-center justify-between py-2.5">
+              <div>
+                <div className="text-[13px] font-bold text-[#1E1E1E]">Pets</div>
+                <div className={`text-[11px] ${accommodation.petsAllowed ? 'text-[#888]' : 'text-rose-500 font-medium'}`}>
+                  {accommodation.petsAllowed ? 'Service or pet animals' : 'Not allowed at this stay'}
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={pets <= 0}
+                  onClick={() => setPets((p) => Math.max(0, p - 1))}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Minus size={13} strokeWidth={2.2} />
+                </button>
+                <span className="text-[13px] font-bold text-[#1E1E1E] w-5 text-center tabular-nums">{pets}</span>
+                <button
+                  type="button"
+                  disabled={!accommodation.petsAllowed || pets >= 5}
+                  onClick={() => setPets((p) => Math.min(5, p + 1))}
+                  className="w-7 h-7 rounded-full border border-[#D5D0C7] flex items-center justify-center text-[#555] hover:border-[#6E1E2A] hover:text-[#6E1E2A] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Plus size={13} strokeWidth={2.2} />
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2.5 flex items-center justify-between text-[11px] text-[#888]">
+              <span>Max {accommodation.maxCapacity} guests (infants excluded)</span>
+              <button
+                type="button"
+                onClick={() => setIsGuestsOpen(false)}
+                className="font-bold text-[#6E1E2A] hover:underline cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Price breakdown */}
@@ -353,7 +521,11 @@ function BookingPanel({
           accommodation={accommodation}
           checkInDate={checkIn}
           checkOutDate={checkOut}
-          numberOfGuests={guests}
+          numberOfGuests={countedGuests}
+          adults={adults}
+          children={children}
+          infants={infants}
+          pets={pets}
           nights={nights}
         />
       )}
@@ -464,7 +636,7 @@ export default function AccommodationDetailPage({
           </button>
         </div>
       </div>
-      <div className="flex items-center gap-4 text-[13px] text-[#777] mb-6 flex-wrap">
+      <div className="flex items-center gap-6 text-[13px] text-[#777] mb-6 flex-wrap">
         {acc.averageRating != null && (
           <span className="flex items-center gap-1 font-semibold text-[#1E1E1E]">
             <Star size={13} className="fill-[#E8A838] text-[#E8A838]" />
@@ -478,12 +650,6 @@ export default function AccommodationDetailPage({
         <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#6E1E2A]">
           {acc.propertyType.charAt(0) + acc.propertyType.slice(1).toLowerCase()}
         </span>
-        {acc.instantBook && (
-          <span className="flex items-center gap-1 text-[#6E1E2A] font-semibold">
-            <Zap size={12} className="fill-[#E8A838] text-[#E8A838]" />
-            Instant Book
-          </span>
-        )}
         {acc.hostId && (
           <a
             href="#host-section"
@@ -499,6 +665,12 @@ export default function AccommodationDetailPage({
             </span>
           </a>
         )}
+        {acc.instantBook && (
+            <span className="flex items-center gap-1 text-[#6E1E2A] font-semibold">
+            <Zap size={12} className="fill-[#E8A838] text-[#E8A838]" />
+            Instant Book
+          </span>
+        )}
       </div>
 
       {/* ── Main grid ── */}
@@ -509,7 +681,7 @@ export default function AccommodationDetailPage({
           <Thumbnails photos={photos} active={galleryIdx} onSelect={setGalleryIdx} />
 
           {/* Quick stats */}
-          <div className="flex gap-6 py-5 border-t border-b border-[#F0EDE9] mb-6">
+          <div className="flex flex-wrap gap-6 py-5 border-t border-b border-[#F0EDE9] mb-6">
             <div className="flex items-center gap-2 text-[13px] text-[#555]">
               <Users size={16} className="text-[#6E1E2A]" />
               <span className="font-semibold">{acc.maxCapacity}</span> guests
@@ -521,6 +693,10 @@ export default function AccommodationDetailPage({
             <div className="flex items-center gap-2 text-[13px] text-[#555]">
               <Bath size={16} className="text-[#6E1E2A]" />
               Max <span className="font-semibold ml-1">{acc.maxNights}</span>&nbsp;nights
+            </div>
+            <div className="flex items-center gap-2 text-[13px] text-[#555]">
+              <PawPrint size={16} className={acc.petsAllowed ? 'text-[#6E1E2A]' : 'text-[#aaa]'} />
+              <span className="font-semibold">{acc.petsAllowed ? 'Pets allowed' : 'No pets'}</span>
             </div>
           </div>
 
@@ -537,21 +713,31 @@ export default function AccommodationDetailPage({
           )}
 
           {/* Amenities */}
-          {acc.amenityNames?.length > 0 && (
+          {((acc.amenities && acc.amenities.length > 0) || acc.amenityNames?.length > 0) && (
             <div className="mb-8">
               <h2 className="text-[17px] font-bold text-[#1E1E1E] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
                 What this place offers
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {acc.amenityNames.map((name: string) => (
-                  <div
-                    key={name}
-                    className="flex items-center gap-2.5 text-[13px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-lg px-3 py-2.5"
-                  >
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#E8A838] flex-shrink-0" />
-                    {name}
-                  </div>
-                ))}
+                {acc.amenities && acc.amenities.length > 0
+                  ? acc.amenities.map((amenity) => (
+                      <div
+                        key={amenity.id}
+                        className="flex items-center gap-2.5 text-[13px] text-[#444] bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl px-3.5 py-2.5"
+                      >
+                        <AmenityIcon name={amenity.icon} className="w-4 h-4 text-[#6E1E2A] shrink-0" />
+                        <span className="truncate">{amenity.name}</span>
+                      </div>
+                    ))
+                  : acc.amenityNames.map((name: string) => (
+                      <div
+                        key={name}
+                        className="flex items-center gap-2.5 text-[13px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl px-3.5 py-2.5"
+                      >
+                        <div className="w-1.5 h-1.5 rounded-full bg-[#E8A838] flex-shrink-0" />
+                        <span className="truncate">{name}</span>
+                      </div>
+                    ))}
               </div>
             </div>
           )}

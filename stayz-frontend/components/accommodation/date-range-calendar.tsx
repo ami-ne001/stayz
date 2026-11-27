@@ -94,8 +94,9 @@ export function DateRangeCalendar({
     for (const range of calendarData.blockedRanges) {
       if (!range.startDate || !range.endDate) continue;
       let curr = range.startDate;
-      // In hospitality, the night of startDate through (endDate - 1) is unavailable for staying
-      while (curr < range.endDate) {
+      // Host BLOCKED periods have an inclusive endDate; RESERVED bookings have an exclusive checkOutDate.
+      const isInclusiveEnd = range.reason !== 'RESERVED';
+      while (isInclusiveEnd ? curr <= range.endDate : curr < range.endDate) {
         set.add(curr);
         curr = addDays(curr, 1);
       }

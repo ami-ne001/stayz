@@ -26,8 +26,19 @@ public class CreatePaymentIntentRequest {
     @NotNull
     private LocalDate checkOutDate;
 
-    @NotNull
     @Min(1)
     private Integer numberOfGuests;
+
+    @Min(1)
+    private Integer adults;
+
+    @Min(0)
+    private Integer children;
+
+    @Min(0)
+    private Integer infants;
+
+    @Min(0)
+    private Integer pets;
 }
 

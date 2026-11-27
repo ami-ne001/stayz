@@ -24,6 +24,10 @@ public class BookingResponse {
     private LocalDate checkInDate;
     private LocalDate checkOutDate;
     private Integer numberOfGuests;
+    private Integer adults;
+    private Integer children;
+    private Integer infants;
+    private Integer pets;
     private Long nights;
     private BigDecimal pricePerNight;
     private BigDecimal totalPrice;

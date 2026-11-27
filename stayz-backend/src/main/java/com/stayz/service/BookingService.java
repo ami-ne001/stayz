@@ -66,8 +66,25 @@ public class BookingService {
             throw new BadRequestException("Stay duration cannot exceed " + accommodation.getMaxNights() + " nights");
         }
 
-        if (request.getNumberOfGuests() > accommodation.getMaxCapacity()) {
-            throw new BadRequestException("Number of guests exceeds accommodation capacity of " + accommodation.getMaxCapacity());
+        int[] guestBreakdown = resolveGuestCounts(
+                request.getAdults(),
+                request.getChildren(),
+                request.getInfants(),
+                request.getPets(),
+                request.getNumberOfGuests()
+        );
+        int adults = guestBreakdown[0];
+        int children = guestBreakdown[1];
+        int infants = guestBreakdown[2];
+        int pets = guestBreakdown[3];
+        int countedGuests = guestBreakdown[4];
+
+        if (countedGuests > accommodation.getMaxCapacity()) {
+            throw new BadRequestException("Number of guests (" + countedGuests + ") exceeds accommodation capacity of " + accommodation.getMaxCapacity());
+        }
+
+        if (pets > 0 && !Boolean.TRUE.equals(accommodation.getPetsAllowed())) {
+            throw new BadRequestException("This accommodation does not allow pets");
         }
 
         validateAvailabilityWindow(accommodation, request.getCheckInDate(), request.getCheckOutDate());
@@ -91,7 +108,11 @@ public class BookingService {
                 .guest(guest)
                 .checkInDate(request.getCheckInDate())
                 .checkOutDate(request.getCheckOutDate())
-                .numberOfGuests(request.getNumberOfGuests())
+                .numberOfGuests(countedGuests)
+                .adults(adults)
+                .children(children)
+                .infants(infants)
+                .pets(pets)
                 .totalPrice(totalPrice)
                 .status(initialStatus)
                 .build();
@@ -335,11 +356,58 @@ public class BookingService {
                 .checkInDate(booking.getCheckInDate())
                 .checkOutDate(booking.getCheckOutDate())
                 .numberOfGuests(booking.getNumberOfGuests())
+                .adults(booking.getAdults())
+                .children(booking.getChildren())
+                .infants(booking.getInfants())
+                .pets(booking.getPets())
                 .nights(nights)
                 .pricePerNight(acc.getPricePerNight())
                 .totalPrice(booking.getTotalPrice())
                 .status(booking.getStatus())
                 .creationDate(booking.getCreationDate())
                 .build();
+    }
+
+    public static int[] resolveGuestCounts(
+            Integer reqAdults,
+            Integer reqChildren,
+            Integer reqInfants,
+            Integer reqPets,
+            Integer fallbackNumberOfGuests
+    ) {
+        int adults;
+        int children;
+        int infants;
+        int pets;
+
+        if (reqAdults != null) {
+            if (reqAdults < 1) {
+                throw new BadRequestException("At least 1 adult guest is required");
+            }
+            adults = reqAdults;
+            children = reqChildren != null ? reqChildren : 0;
+            infants = reqInfants != null ? reqInfants : 0;
+            pets = reqPets != null ? reqPets : 0;
+        } else if (fallbackNumberOfGuests != null && fallbackNumberOfGuests >= 1) {
+            adults = fallbackNumberOfGuests;
+            children = 0;
+            infants = 0;
+            pets = 0;
+        } else {
+            throw new BadRequestException("At least 1 adult guest is required");
+        }
+
+        if (children < 0 || infants < 0 || pets < 0) {
+            throw new BadRequestException("Guest counts cannot be negative");
+        }
+        if (infants > 5) {
+            throw new BadRequestException("Maximum 5 infants allowed per booking");
+        }
+        if (pets > 5) {
+            throw new BadRequestException("Maximum 5 pets allowed per booking");
+        }
+
+        int countedGuests = adults + children; // Infants and pets do not count toward maxCapacity
+        return new int[]{adults, children, infants, pets, countedGuests};
     }
 }

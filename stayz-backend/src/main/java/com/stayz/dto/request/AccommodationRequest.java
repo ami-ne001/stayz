@@ -53,6 +53,8 @@ public class AccommodationRequest {
 
     private Boolean instantBook = false;
 
+    private Boolean petsAllowed = false;
+
     @Min(value = 1, message = "Minimum nights must be at least 1")
     private Integer minNights = 1;
 
