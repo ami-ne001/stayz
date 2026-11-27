@@ -2,6 +2,7 @@ package com.stayz.service;
 
 import com.stayz.dto.request.AccommodationRequest;
 import com.stayz.dto.response.AccommodationResponse;
+import com.stayz.dto.response.AmenityResponse;
 import com.stayz.entity.Accommodation;
 import com.stayz.entity.Amenity;
 import com.stayz.entity.Photo;
@@ -307,6 +308,14 @@ public class AccommodationService {
                         .map(Photo::getUrl)
                         .toList())
                 .amenityNames(a.getAmenities().stream().map(Amenity::getName).toList())
+                .amenities(a.getAmenities().stream()
+                        .sorted(Comparator.comparing(Amenity::getName))
+                        .map(am -> AmenityResponse.builder()
+                                .id(am.getId())
+                                .name(am.getName())
+                                .icon(am.getIcon())
+                                .build())
+                        .toList())
                 .averageRating(roundedAvg)
                 .build();
     }

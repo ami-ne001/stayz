@@ -45,5 +45,6 @@ public class AccommodationResponse {
     private LocalDateTime creationDate;
     private List<String> photoUrls;
     private List<String> amenityNames;
+    private List<AmenityResponse> amenities;
     private Double averageRating;
 }

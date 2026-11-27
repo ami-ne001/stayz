@@ -1,3 +1,5 @@
+import type { Amenity } from './amenity';
+
 export type PropertyType = 'APARTMENT' | 'HOUSE' | 'VILLA' | 'STUDIO';
 
 export type AvailabilityWindow =
@@ -42,6 +44,7 @@ export interface AccommodationResponse {
   creationDate: string;
   photoUrls: string[];
   amenityNames: string[];
+  amenities?: Amenity[];
   averageRating?: number | null;
 }
 

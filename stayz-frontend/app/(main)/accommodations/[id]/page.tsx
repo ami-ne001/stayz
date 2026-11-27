@@ -18,6 +18,7 @@ import { ReportModal } from '@/components/report/report-modal';
 import { PaymentModal } from '@/components/booking/payment-modal';
 import type { AccommodationCalendarResponse } from '@/types';
 import { PropertyMap } from '@/components/map/property-map';
+import { AmenityIcon } from '@/components/ui/amenity-icon';
 
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&h=800&fit=crop&auto=format';
@@ -537,21 +538,31 @@ export default function AccommodationDetailPage({
           )}
 
           {/* Amenities */}
-          {acc.amenityNames?.length > 0 && (
+          {((acc.amenities && acc.amenities.length > 0) || acc.amenityNames?.length > 0) && (
             <div className="mb-8">
               <h2 className="text-[17px] font-bold text-[#1E1E1E] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
                 What this place offers
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {acc.amenityNames.map((name: string) => (
-                  <div
-                    key={name}
-                    className="flex items-center gap-2.5 text-[13px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-lg px-3 py-2.5"
-                  >
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#E8A838] flex-shrink-0" />
-                    {name}
-                  </div>
-                ))}
+                {acc.amenities && acc.amenities.length > 0
+                  ? acc.amenities.map((amenity) => (
+                      <div
+                        key={amenity.id}
+                        className="flex items-center gap-2.5 text-[13px] text-[#444] bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl px-3.5 py-2.5"
+                      >
+                        <AmenityIcon name={amenity.icon} className="w-4 h-4 text-[#6E1E2A] shrink-0" />
+                        <span className="truncate">{amenity.name}</span>
+                      </div>
+                    ))
+                  : acc.amenityNames.map((name: string) => (
+                      <div
+                        key={name}
+                        className="flex items-center gap-2.5 text-[13px] text-[#555] bg-[#FAFAF9] border border-[#E8E4DE] rounded-xl px-3.5 py-2.5"
+                      >
+                        <div className="w-1.5 h-1.5 rounded-full bg-[#E8A838] flex-shrink-0" />
+                        <span className="truncate">{name}</span>
+                      </div>
+                    ))}
               </div>
             </div>
           )}

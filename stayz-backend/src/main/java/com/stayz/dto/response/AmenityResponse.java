@@ -8,4 +8,6 @@ import lombok.Getter;
 public class AmenityResponse {
     private Long id;
     private String name;
+    private String icon;
+    private Integer usageCount;
 }

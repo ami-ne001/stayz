@@ -22,6 +22,9 @@ public class Amenity {
     @Column(nullable = false, unique = true)
     private String name;
 
+    @Column(length = 50)
+    private String icon;
+
     @ManyToMany(mappedBy = "amenities")
     @Builder.Default
     private Set<Accommodation> accommodations = new HashSet<>();
