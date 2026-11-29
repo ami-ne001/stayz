@@ -9,6 +9,7 @@ import com.stayz.entity.Booking;
 import com.stayz.entity.Payment;
 import com.stayz.entity.User;
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.NotificationType;
 import com.stayz.enums.PaymentMethod;
 import com.stayz.enums.PaymentStatus;
@@ -69,7 +70,10 @@ public class PaymentService {
         );
 
         long nights = ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate());
-        BigDecimal amount = accommodation.getPricePerNight().multiply(BigDecimal.valueOf(nights));
+        BookingService.PricingBreakdown pricing = BookingService.calculatePricing(
+                accommodation, nights, request.getNonRefundable()
+        );
+        BigDecimal amount = pricing.totalPrice();
 
         Map<String, String> metadata = new HashMap<>();
         metadata.put("accommodationId", accommodation.getId().toString());
@@ -119,7 +123,9 @@ public class PaymentService {
         );
 
         long nights = ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate());
-        BigDecimal totalPrice = accommodation.getPricePerNight().multiply(BigDecimal.valueOf(nights));
+        BookingService.PricingBreakdown pricing = BookingService.calculatePricing(
+                accommodation, nights, request.getNonRefundable()
+        );
 
         BookingStatus initialStatus = Boolean.TRUE.equals(accommodation.getInstantBook())
                 ? BookingStatus.CONFIRMED
@@ -135,7 +141,11 @@ public class PaymentService {
                 .children(children)
                 .infants(infants)
                 .pets(pets)
-                .totalPrice(totalPrice)
+                .totalPrice(pricing.totalPrice())
+                .platformFee(pricing.platformFee())
+                .hostPayout(pricing.hostPayout())
+                .nonRefundable(pricing.nonRefundable())
+                .cancellationPolicy(accommodation.getCancellationPolicy() != null ? accommodation.getCancellationPolicy() : CancellationPolicy.FLEXIBLE)
                 .status(initialStatus)
                 .build();
 
@@ -143,7 +153,7 @@ public class PaymentService {
 
         Payment payment = Payment.builder()
                 .booking(savedBooking)
-                .amount(totalPrice)
+                .amount(pricing.totalPrice())
                 .currency("usd")
                 .paymentMethod(PaymentMethod.STRIPE_CARD)
                 .paymentStatus(PaymentStatus.VALIDATED)

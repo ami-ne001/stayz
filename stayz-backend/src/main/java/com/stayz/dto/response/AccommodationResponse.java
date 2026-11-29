@@ -1,6 +1,7 @@
 package com.stayz.dto.response;
 
 import com.stayz.enums.AvailabilityWindow;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.PropertyType;
 import com.stayz.enums.PublicationStatus;
 import com.stayz.enums.SpaceType;
@@ -50,6 +51,9 @@ public class AccommodationResponse {
     private String checkInTime;
     private String checkOutTime;
     private String additionalRules;
+    private CancellationPolicy cancellationPolicy;
+    private Boolean nonRefundableOptionEnabled;
+    private BigDecimal totalEarnings;
     private Integer minNights;
     private Integer maxNights;
     private PublicationStatus publicationStatus;

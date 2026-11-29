@@ -46,5 +46,7 @@ public class ConfirmBookingPaymentRequest {
     private String paymentIntentId;
 
     private String cardLast4;
+
+    private Boolean nonRefundable = false;
 }
 

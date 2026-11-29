@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { accommodationsApi, amenitiesApi, photosApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
-import { PropertyType, SpaceType, AvailabilityWindow, AccommodationRequest } from '@/types';
+import { PropertyType, SpaceType, CancellationPolicy, AvailabilityWindow, AccommodationRequest } from '@/types';
 import {
   Step1Details,
   Step2Location,
@@ -61,6 +61,8 @@ export default function EditListingPage() {
     checkInTime: '15:00',
     checkOutTime: '11:00',
     additionalRules: '',
+    cancellationPolicy: 'FLEXIBLE' as CancellationPolicy,
+    nonRefundableOptionEnabled: false,
     minNights: 1,
     maxNights: 30,
     availabilityWindow: 'MONTHS_12' as AvailabilityWindow,
@@ -123,6 +125,8 @@ export default function EditListingPage() {
         checkInTime: listing.checkInTime || '15:00',
         checkOutTime: listing.checkOutTime || '11:00',
         additionalRules: listing.additionalRules || '',
+        cancellationPolicy: listing.cancellationPolicy || 'FLEXIBLE',
+        nonRefundableOptionEnabled: listing.nonRefundableOptionEnabled ?? false,
         minNights: listing.minNights || 1,
         maxNights: listing.maxNights || 30,
         availabilityWindow: listing.availabilityWindow || 'MONTHS_12',
@@ -172,6 +176,8 @@ export default function EditListingPage() {
         checkInTime: details.checkInTime,
         checkOutTime: details.checkOutTime,
         additionalRules: details.additionalRules.trim() || undefined,
+        cancellationPolicy: details.cancellationPolicy,
+        nonRefundableOptionEnabled: details.nonRefundableOptionEnabled,
         minNights: details.minNights,
         maxNights: details.maxNights,
         availabilityWindow: availability.availabilityWindow,
@@ -487,6 +493,8 @@ export default function EditListingPage() {
                   checkInTime: details.checkInTime,
                   checkOutTime: details.checkOutTime,
                   additionalRules: details.additionalRules,
+                  cancellationPolicy: details.cancellationPolicy,
+                  nonRefundableOptionEnabled: details.nonRefundableOptionEnabled,
                   advanceNoticeDays: availability.advanceNoticeDays,
                   availabilityWindow: availability.availabilityWindow,
                 }}
@@ -501,7 +509,9 @@ export default function EditListingPage() {
                     'eventsAllowed' in updates ||
                     'checkInTime' in updates ||
                     'checkOutTime' in updates ||
-                    'additionalRules' in updates
+                    'additionalRules' in updates ||
+                    'cancellationPolicy' in updates ||
+                    'nonRefundableOptionEnabled' in updates
                   ) {
                     setDetails((prev) => ({ ...prev, ...updates }));
                   }

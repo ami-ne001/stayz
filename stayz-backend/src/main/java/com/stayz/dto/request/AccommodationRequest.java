@@ -1,6 +1,7 @@
 package com.stayz.dto.request;
 
 import com.stayz.enums.AvailabilityWindow;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.PropertyType;
 import com.stayz.enums.PublicationStatus;
 import com.stayz.enums.SpaceType;
@@ -78,6 +79,10 @@ public class AccommodationRequest {
     private String checkOutTime = "11:00";
 
     private String additionalRules;
+
+    private CancellationPolicy cancellationPolicy = CancellationPolicy.FLEXIBLE;
+
+    private Boolean nonRefundableOptionEnabled = false;
 
     @Min(value = 1, message = "Minimum nights must be at least 1")
     private Integer minNights = 1;

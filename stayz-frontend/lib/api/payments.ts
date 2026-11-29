@@ -9,6 +9,7 @@ export interface CreatePaymentIntentRequest {
   children?: number;
   infants?: number;
   pets?: number;
+  nonRefundable?: boolean;
 }
 
 export interface PaymentIntentResponse {
@@ -31,6 +32,7 @@ export interface ConfirmBookingPaymentRequest {
   children?: number;
   infants?: number;
   pets?: number;
+  nonRefundable?: boolean;
   paymentIntentId: string;
   cardLast4?: string;
 }

@@ -1,7 +1,7 @@
 'use client';
 
-import { AvailabilityWindow } from '@/types';
-import { Calendar, CalendarOff, Zap, DollarSign, Clock, PawPrint, CigaretteOff, PartyPopper } from 'lucide-react';
+import { AvailabilityWindow, CancellationPolicy, CANCELLATION_POLICY_META } from '@/types';
+import { Calendar, CalendarOff, Zap, DollarSign, Clock, PawPrint, CigaretteOff, PartyPopper, Shield, Tag } from 'lucide-react';
 
 interface Step5PricingAvailabilityProps {
   formData: {
@@ -15,6 +15,8 @@ interface Step5PricingAvailabilityProps {
     checkInTime: string;
     checkOutTime: string;
     additionalRules: string;
+    cancellationPolicy: CancellationPolicy;
+    nonRefundableOptionEnabled: boolean;
     advanceNoticeDays: number;
     availabilityWindow: AvailabilityWindow;
   };
@@ -39,6 +41,12 @@ const AVAILABILITY_WINDOWS: { value: AvailabilityWindow; label: string; desc: st
 ];
 
 export function Step5PricingAvailability({ formData, onChange }: Step5PricingAvailabilityProps) {
+  const nightlyRate = Math.max(0, formData.pricePerNight || 0);
+  const platformFee = nightlyRate * 0.1;
+  const hostPayout = nightlyRate - platformFee;
+  const discountedGuestRate = nightlyRate * 0.9;
+  const discountedHostPayout = discountedGuestRate * 0.9;
+
   return (
     <div className="space-y-6">
       <div>
@@ -96,6 +104,47 @@ export function Step5PricingAvailability({ formData, onChange }: Step5PricingAva
         </div>
       </div>
 
+      {/* Host Earnings Preview (Minimalist) */}
+      <div className="p-4 rounded-2xl bg-stone-50/70 border border-stone-200 space-y-2.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-charcoal">Host Payout Breakdown</span>
+          <span className="text-[11px] text-stone-400">Per night · 10% Stayz fee</span>
+        </div>
+        <div className="grid grid-cols-3 gap-3 text-xs">
+          <div className="bg-white rounded-xl px-3 py-2 border border-stone-200/80">
+            <span className="text-[10px] uppercase tracking-wider text-stone-400 font-medium block">
+              Guest Pays
+            </span>
+            <span className="text-sm font-semibold text-charcoal tabular-nums">
+              ${nightlyRate.toFixed(2)}
+            </span>
+          </div>
+          <div className="bg-white rounded-xl px-3 py-2 border border-stone-200/80">
+            <span className="text-[10px] uppercase tracking-wider text-stone-400 font-medium block">
+              Stayz Fee (10%)
+            </span>
+            <span className="text-sm font-semibold text-stone-500 tabular-nums">
+              −${platformFee.toFixed(2)}
+            </span>
+          </div>
+          <div className="bg-white rounded-xl px-3 py-2 border border-stone-200/80">
+            <span className="text-[10px] uppercase tracking-wider text-stone-500 font-semibold block">
+              You Earn
+            </span>
+            <span className="text-sm font-display font-bold text-burgundy tabular-nums">
+              ${hostPayout.toFixed(2)}
+            </span>
+          </div>
+        </div>
+        {formData.nonRefundableOptionEnabled && (
+          <p className="text-[11px] text-stone-500">
+            Non-refundable option (-10%): guest pays{' '}
+            <strong className="text-charcoal">${discountedGuestRate.toFixed(2)}</strong> · you earn{' '}
+            <strong className="text-charcoal">${discountedHostPayout.toFixed(2)}</strong>/night.
+          </p>
+        )}
+      </div>
+
       {/* Instant Book Toggle */}
       <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
         <div>
@@ -120,6 +169,63 @@ export function Step5PricingAvailability({ formData, onChange }: Step5PricingAva
             }`}
           />
         </button>
+      </div>
+
+      {/* Cancellation Policy & Non-Refundable Option */}
+      <div className="space-y-3 pt-2 border-t border-stone-100">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 uppercase tracking-wider">
+          <Shield className="w-3.5 h-3.5 text-burgundy" />
+          Cancellation Policy
+        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {(['FLEXIBLE', 'MODERATE', 'STRICT'] as CancellationPolicy[]).map((policy) => {
+            const meta = CANCELLATION_POLICY_META[policy];
+            const isSelected = formData.cancellationPolicy === policy;
+            return (
+              <button
+                key={policy}
+                type="button"
+                onClick={() => onChange({ cancellationPolicy: policy })}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                  isSelected
+                    ? 'border-burgundy bg-burgundy/5 shadow-xs'
+                    : 'border-stone-200 bg-white hover:border-stone-300'
+                }`}
+              >
+                <div className={`text-xs font-bold ${isSelected ? 'text-burgundy' : 'text-charcoal'}`}>
+                  {meta.label}
+                </div>
+                <div className="text-[11px] text-stone-500 mt-1 leading-snug">{meta.shortDesc}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Non-Refundable 10% Discount Option */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <div>
+            <div className="flex items-center gap-1.5 text-sm font-bold text-charcoal">
+              <Tag className="w-4 h-4 text-burgundy" />
+              Offer Non-Refundable Option (10% Off)
+            </div>
+            <p className="text-xs text-stone-500 mt-0.5">
+              Let guests book at 10% off in exchange for no refund if they cancel
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange({ nonRefundableOptionEnabled: !formData.nonRefundableOptionEnabled })}
+            className={`w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+              formData.nonRefundableOptionEnabled ? 'bg-burgundy' : 'bg-stone-300'
+            }`}
+          >
+            <div
+              className={`w-4 h-4 rounded-full bg-white transition-transform ${
+                formData.nonRefundableOptionEnabled ? 'translate-x-6' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       {/* Pets Allowed Toggle */}

@@ -1,6 +1,7 @@
 package com.stayz.entity;
 
 import com.stayz.enums.AvailabilityWindow;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.PropertyType;
 import com.stayz.enums.PublicationStatus;
 import com.stayz.enums.SpaceType;
@@ -109,6 +110,14 @@ public class Accommodation {
 
     @Column(columnDefinition = "TEXT")
     private String additionalRules;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    @Builder.Default
+    private CancellationPolicy cancellationPolicy = CancellationPolicy.FLEXIBLE;
+
+    @Builder.Default
+    private Boolean nonRefundableOptionEnabled = false;
 
     @Column(nullable = false)
     @Builder.Default

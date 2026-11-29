@@ -6,6 +6,7 @@ import com.stayz.entity.Accommodation;
 import com.stayz.entity.Booking;
 import com.stayz.entity.User;
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.NotificationType;
 import com.stayz.enums.PublicationStatus;
 import com.stayz.enums.Role;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -97,7 +99,7 @@ public class BookingService {
             throw new BadRequestException("Requested dates are already booked");
         }
 
-        BigDecimal totalPrice = accommodation.getPricePerNight().multiply(BigDecimal.valueOf(nights));
+        PricingBreakdown pricing = calculatePricing(accommodation, nights, request.getNonRefundable());
 
         BookingStatus initialStatus = Boolean.TRUE.equals(accommodation.getInstantBook())
                 ? BookingStatus.CONFIRMED
@@ -113,7 +115,11 @@ public class BookingService {
                 .children(children)
                 .infants(infants)
                 .pets(pets)
-                .totalPrice(totalPrice)
+                .totalPrice(pricing.totalPrice())
+                .platformFee(pricing.platformFee())
+                .hostPayout(pricing.hostPayout())
+                .nonRefundable(pricing.nonRefundable())
+                .cancellationPolicy(accommodation.getCancellationPolicy() != null ? accommodation.getCancellationPolicy() : CancellationPolicy.FLEXIBLE)
                 .status(initialStatus)
                 .build();
 
@@ -277,6 +283,8 @@ public class BookingService {
             throw new BadRequestException("Cannot cancel a booking that has already started or passed");
         }
 
+        BigDecimal refundAmount = calculateRefundAmount(booking, isHost);
+        booking.setRefundAmount(refundAmount);
         booking.setStatus(BookingStatus.CANCELLED);
         Booking saved = bookingRepository.save(booking);
 
@@ -284,14 +292,17 @@ public class BookingService {
             notificationService.createNotification(
                     booking.getAccommodation().getHost(),
                     NotificationType.BOOKING_CANCELLED,
-                    booking.getGuest().getFirstName() + " " + booking.getGuest().getLastName() + " cancelled their reservation for '" + booking.getAccommodation().getTitle() + "'.",
+                    booking.getGuest().getFirstName() + " " + booking.getGuest().getLastName()
+                            + " cancelled their reservation for '" + booking.getAccommodation().getTitle()
+                            + "' (Refund issued: $" + refundAmount + ").",
                     "/host/" + booking.getAccommodation().getId() + "/bookings"
             );
         } else {
             notificationService.createNotification(
                     booking.getGuest(),
                     NotificationType.BOOKING_CANCELLED,
-                    "Your reservation for '" + booking.getAccommodation().getTitle() + "' was cancelled by the host.",
+                    "Your reservation for '" + booking.getAccommodation().getTitle()
+                            + "' was cancelled by the host (Full refund: $" + refundAmount + ").",
                     "/bookings"
             );
         }
@@ -363,6 +374,17 @@ public class BookingService {
                 .nights(nights)
                 .pricePerNight(acc.getPricePerNight())
                 .totalPrice(booking.getTotalPrice())
+                .platformFee(booking.getPlatformFee() != null
+                        ? booking.getPlatformFee()
+                        : booking.getTotalPrice().multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP))
+                .hostPayout(booking.getHostPayout() != null
+                        ? booking.getHostPayout()
+                        : booking.getTotalPrice().multiply(new BigDecimal("0.90")).setScale(2, RoundingMode.HALF_UP))
+                .nonRefundable(Boolean.TRUE.equals(booking.getNonRefundable()))
+                .cancellationPolicy(booking.getCancellationPolicy() != null
+                        ? booking.getCancellationPolicy()
+                        : (acc.getCancellationPolicy() != null ? acc.getCancellationPolicy() : CancellationPolicy.FLEXIBLE))
+                .refundAmount(booking.getRefundAmount())
                 .status(booking.getStatus())
                 .creationDate(booking.getCreationDate())
                 .build();
@@ -409,5 +431,59 @@ public class BookingService {
 
         int countedGuests = adults + children; // Infants and pets do not count toward maxCapacity
         return new int[]{adults, children, infants, pets, countedGuests};
+    }
+
+    public record PricingBreakdown(
+            BigDecimal totalPrice,
+            BigDecimal platformFee,
+            BigDecimal hostPayout,
+            boolean nonRefundable
+    ) {}
+
+    public static PricingBreakdown calculatePricing(Accommodation acc, long nights, Boolean nonRefundableReq) {
+        boolean isNonRefundable = Boolean.TRUE.equals(nonRefundableReq);
+        if (isNonRefundable && !Boolean.TRUE.equals(acc.getNonRefundableOptionEnabled())) {
+            throw new BadRequestException("This property does not offer a non-refundable discount option");
+        }
+
+        BigDecimal baseTotal = acc.getPricePerNight().multiply(BigDecimal.valueOf(nights));
+        BigDecimal totalPrice = isNonRefundable
+                ? baseTotal.multiply(new BigDecimal("0.90")).setScale(2, RoundingMode.HALF_UP)
+                : baseTotal.setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal platformFee = totalPrice.multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal hostPayout = totalPrice.subtract(platformFee);
+
+        return new PricingBreakdown(totalPrice, platformFee, hostPayout, isNonRefundable);
+    }
+
+    public static BigDecimal calculateRefundAmount(Booking booking, boolean cancelledByHost) {
+        BigDecimal total = booking.getTotalPrice() != null ? booking.getTotalPrice() : BigDecimal.ZERO;
+        if (cancelledByHost || booking.getStatus() == BookingStatus.PENDING) {
+            return total;
+        }
+        if (Boolean.TRUE.equals(booking.getNonRefundable())) {
+            return BigDecimal.ZERO;
+        }
+
+        CancellationPolicy policy = booking.getCancellationPolicy() != null
+                ? booking.getCancellationPolicy()
+                : (booking.getAccommodation().getCancellationPolicy() != null
+                    ? booking.getAccommodation().getCancellationPolicy()
+                    : CancellationPolicy.FLEXIBLE);
+
+        long daysBefore = ChronoUnit.DAYS.between(LocalDate.now(), booking.getCheckInDate());
+
+        return switch (policy) {
+            case FLEXIBLE -> daysBefore >= 1 ? total : BigDecimal.ZERO;
+            case MODERATE -> {
+                if (daysBefore >= 5) yield total;
+                if (daysBefore >= 1) yield total.multiply(new BigDecimal("0.50")).setScale(2, RoundingMode.HALF_UP);
+                yield BigDecimal.ZERO;
+            }
+            case STRICT -> daysBefore >= 7
+                    ? total.multiply(new BigDecimal("0.50")).setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+        };
     }
 }

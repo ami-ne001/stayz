@@ -183,7 +183,7 @@ export default function HostPropertyBookingsPage() {
       </div>
 
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6">
         <span className="text-xs font-semibold text-burgundy uppercase tracking-wider">
           Reservation Management
         </span>
@@ -191,9 +191,60 @@ export default function HostPropertyBookingsPage() {
           {accommodation?.title || `Property #${accommodationId}`}
         </h1>
         <p className="text-xs text-stone-500 mt-1">
-          Review guest inquiries, accept or decline bookings for this accommodation
+          Review guest inquiries, accept or decline bookings, and track your property payouts (after 10% Stayz fee)
         </p>
       </div>
+
+      {/* Property Earnings Summary */}
+      {!isLoading && propertyBookings.length > 0 && (() => {
+        const earningBookings = propertyBookings.filter(
+          (b) =>
+            b.status === 'CONFIRMED' ||
+            b.status === 'COMPLETED' ||
+            (b.status === 'CANCELLED' && b.nonRefundable)
+        );
+        const totalEarned = earningBookings.reduce(
+          (sum, b) => sum + Number(b.hostPayout ?? b.totalPrice * 0.9),
+          0
+        );
+        const totalFees = earningBookings.reduce(
+          (sum, b) => sum + Number(b.platformFee ?? b.totalPrice * 0.1),
+          0
+        );
+        const totalNights = earningBookings.reduce((sum, b) => sum + (b.nights || 0), 0);
+
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div className="bg-white border border-emerald-200 rounded-2xl p-4 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 block">
+                Your Property Earnings
+              </span>
+              <span className="text-2xl font-display font-black text-emerald-700 mt-1 block">
+                ${totalEarned.toFixed(2)}
+              </span>
+              <span className="text-[11px] text-stone-400">Net payout across {earningBookings.length} booking(s)</span>
+            </div>
+            <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+                Stayz Platform Fee (10%)
+              </span>
+              <span className="text-2xl font-display font-black text-charcoal mt-1 block">
+                ${totalFees.toFixed(2)}
+              </span>
+              <span className="text-[11px] text-stone-400">Service &amp; protection fee</span>
+            </div>
+            <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+                Booked Nights
+              </span>
+              <span className="text-2xl font-display font-black text-charcoal mt-1 block">
+                {totalNights}
+              </span>
+              <span className="text-[11px] text-stone-400">Confirmed &amp; completed nights</span>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 border-b border-stone-200 mb-8 overflow-x-auto pb-1">
@@ -267,9 +318,14 @@ export default function HostPropertyBookingsPage() {
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   {/* Guest Info */}
                   <div>
-                    <div className="flex items-center gap-3 mb-2">
+                    <div className="flex items-center gap-2.5 mb-2 flex-wrap">
                       {getStatusBadge(b.status)}
                       <span className="text-xs text-stone-400">Request #{b.id}</span>
+                      {b.nonRefundable && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          Non-refundable (-10%)
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 mt-2">
@@ -312,13 +368,18 @@ export default function HostPropertyBookingsPage() {
 
                   {/* Pricing */}
                   <div className="text-left sm:text-right">
-                    <span className="text-xs text-stone-400 block">Total Payout</span>
-                    <span className="text-2xl font-display font-bold text-burgundy">
-                      ${b.totalPrice.toFixed(2)}
+                    <span className="text-xs text-stone-400 block">Your Payout (90%)</span>
+                    <span className="text-2xl font-display font-bold text-emerald-700">
+                      ${Number(b.hostPayout ?? b.totalPrice * 0.9).toFixed(2)}
                     </span>
                     <span className="text-[11px] text-stone-400 block">
-                      ${b.pricePerNight.toFixed(2)}/night
+                      Guest paid ${b.totalPrice.toFixed(2)} · Stayz fee ${Number(b.platformFee ?? b.totalPrice * 0.1).toFixed(2)}
                     </span>
+                    {b.status === 'CANCELLED' && b.refundAmount != null && (
+                      <span className="text-[11px] font-medium text-rose-600 block mt-0.5">
+                        Refunded to guest: ${Number(b.refundAmount).toFixed(2)}
+                      </span>
+                    )}
                   </div>
                 </div>
 

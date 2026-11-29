@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { accommodationsApi, photosApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
-import { PropertyType, SpaceType, AvailabilityWindow, AccommodationRequest } from '@/types';
+import { PropertyType, SpaceType, CancellationPolicy, AvailabilityWindow, AccommodationRequest } from '@/types';
 import {
   Step1Details,
   Step2Location,
@@ -54,6 +54,8 @@ export default function NewListingPage() {
     checkInTime: '15:00',
     checkOutTime: '11:00',
     additionalRules: '',
+    cancellationPolicy: 'FLEXIBLE' as CancellationPolicy,
+    nonRefundableOptionEnabled: false,
     minNights: 1,
     maxNights: 30,
     availabilityWindow: 'MONTHS_12' as AvailabilityWindow,
@@ -101,6 +103,8 @@ export default function NewListingPage() {
         checkInTime: details.checkInTime,
         checkOutTime: details.checkOutTime,
         additionalRules: details.additionalRules.trim() || undefined,
+        cancellationPolicy: details.cancellationPolicy,
+        nonRefundableOptionEnabled: details.nonRefundableOptionEnabled,
         minNights: details.minNights,
         maxNights: details.maxNights,
         availabilityWindow: availability.availabilityWindow,
@@ -402,6 +406,8 @@ export default function NewListingPage() {
                   checkInTime: details.checkInTime,
                   checkOutTime: details.checkOutTime,
                   additionalRules: details.additionalRules,
+                  cancellationPolicy: details.cancellationPolicy,
+                  nonRefundableOptionEnabled: details.nonRefundableOptionEnabled,
                   advanceNoticeDays: availability.advanceNoticeDays,
                   availabilityWindow: availability.availabilityWindow,
                 }}
@@ -416,7 +422,9 @@ export default function NewListingPage() {
                     'eventsAllowed' in updates ||
                     'checkInTime' in updates ||
                     'checkOutTime' in updates ||
-                    'additionalRules' in updates
+                    'additionalRules' in updates ||
+                    'cancellationPolicy' in updates ||
+                    'nonRefundableOptionEnabled' in updates
                   ) {
                     setDetails((prev) => ({ ...prev, ...updates }));
                   }

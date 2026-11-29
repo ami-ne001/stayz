@@ -16,8 +16,8 @@ import { DateRangeCalendar } from '@/components/accommodation/date-range-calenda
 import { ReviewsSection } from '@/components/property/reviews-section';
 import { ReportModal } from '@/components/report/report-modal';
 import { PaymentModal } from '@/components/booking/payment-modal';
-import type { AccommodationCalendarResponse } from '@/types';
-import { formatGuestSummary, SPACE_TYPE_LABELS } from '@/types';
+import type { AccommodationCalendarResponse, CancellationPolicy } from '@/types';
+import { formatGuestSummary, SPACE_TYPE_LABELS, CANCELLATION_POLICY_META } from '@/types';
 import { PropertyMap } from '@/components/map/property-map';
 import { AmenityIcon } from '@/components/ui/amenity-icon';
 
@@ -127,6 +127,8 @@ function BookingPanel({
     maxCapacity: number;
     instantBook: boolean;
     petsAllowed?: boolean;
+    cancellationPolicy?: CancellationPolicy;
+    nonRefundableOptionEnabled?: boolean;
     photoUrls?: string[];
     hostId?: number;
   };
@@ -146,6 +148,7 @@ function BookingPanel({
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const [pets, setPets] = useState(0);
+  const [nonRefundable, setNonRefundable] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -213,7 +216,9 @@ function BookingPanel({
   }, [isCalendarOpen]);
 
   const nights = nightsBetween(checkIn, checkOut);
-  const total = nights * accommodation.pricePerNight;
+  const subtotal = nights * accommodation.pricePerNight;
+  const discount = nonRefundable ? subtotal * 0.1 : 0;
+  const total = subtotal - discount;
 
   const { mutate: book, isPending } = useMutation({
     mutationFn: () =>
@@ -226,6 +231,7 @@ function BookingPanel({
         children,
         infants,
         pets,
+        nonRefundable,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
@@ -484,16 +490,73 @@ function BookingPanel({
         )}
       </div>
 
+      {/* Cancellation / Rate Option (when host enables Non-Refundable 10% off) */}
+      {accommodation.nonRefundableOptionEnabled && (
+        <div className="mb-4 space-y-2">
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#777] block">
+            Choose rate option
+          </span>
+          <button
+            type="button"
+            onClick={() => setNonRefundable(false)}
+            className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+              !nonRefundable
+                ? 'border-[#6E1E2A] bg-[#6E1E2A]/5'
+                : 'border-[#E0DBD4] hover:border-[#bbb]'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[12px] font-bold text-[#1E1E1E]">
+              <span>Standard · Refundable</span>
+              <span>${Math.round(accommodation.pricePerNight)}/night</span>
+            </div>
+            <p className="text-[11px] text-[#777] mt-0.5">
+              {CANCELLATION_POLICY_META[accommodation.cancellationPolicy || 'FLEXIBLE'].shortDesc}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setNonRefundable(true)}
+            className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+              nonRefundable
+                ? 'border-[#6E1E2A] bg-[#6E1E2A]/5'
+                : 'border-[#E0DBD4] hover:border-[#bbb]'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[12px] font-bold text-[#1E1E1E]">
+              <span className="flex items-center gap-1.5">
+                Non-refundable
+                <span className="px-1.5 py-0.5 rounded bg-[#F2ECE4] text-[#6E1E2A] text-[10px] font-bold">
+                  -10%
+                </span>
+              </span>
+              <span className="text-[#1E1E1E]">
+                ${Math.round(accommodation.pricePerNight * 0.9)}/night
+              </span>
+            </div>
+            <p className="text-[11px] text-[#777] mt-0.5">
+              Save 10% — no refund if you cancel
+            </p>
+          </button>
+        </div>
+      )}
+
       {/* Price breakdown */}
       {nights > 0 && (
         <div className="border-t border-[#F0EDE9] pt-4 mb-4 space-y-2 text-[13px]">
           <div className="flex justify-between">
             <span className="text-[#777]">${Math.round(accommodation.pricePerNight)} × {nights} night{nights !== 1 ? 's' : ''}</span>
-            <span className="font-semibold">${Math.round(total)}</span>
+            <span className="font-semibold">${subtotal.toFixed(2)}</span>
           </div>
+          {nonRefundable && (
+            <div className="flex justify-between text-[#555]">
+              <span>Non-refundable discount (10%)</span>
+              <span className="font-semibold text-[#6E1E2A]">−${discount.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex justify-between font-bold text-[14px] pt-1 border-t border-[#F0EDE9]">
             <span>Total</span>
-            <span>${Math.round(total)}</span>
+            <span>${total.toFixed(2)}</span>
           </div>
         </div>
       )}
@@ -526,6 +589,7 @@ function BookingPanel({
           children={children}
           infants={infants}
           pets={pets}
+          nonRefundable={nonRefundable}
           nights={nights}
         />
       )}
@@ -788,6 +852,24 @@ export default function AccommodationDetailPage({
                 {acc.additionalRules}
               </div>
             )}
+
+            <div className="mt-4 pt-3.5 border-t border-[#E8E4DE] text-[13px] text-[#555]">
+              <div className="flex items-center gap-2 font-semibold text-[#1E1E1E] mb-1">
+                <ShieldCheck size={15} className="text-[#6E1E2A]" />
+                <span>
+                  Cancellation policy:{' '}
+                  {CANCELLATION_POLICY_META[acc.cancellationPolicy || 'FLEXIBLE'].label}
+                </span>
+              </div>
+              <p className="text-[12px] text-[#666]">
+                {CANCELLATION_POLICY_META[acc.cancellationPolicy || 'FLEXIBLE'].fullDesc}
+                {acc.nonRefundableOptionEnabled && (
+                  <span className="block mt-1 text-[#6E1E2A] font-medium">
+                    10% non-refundable discount option available at checkout.
+                  </span>
+                )}
+              </p>
+            </div>
           </div>
 
           {/* ── Availability Calendar (full-width, interactive) ── */}
