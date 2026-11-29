@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Star, Zap, Heart } from 'lucide-react';
-import type { AccommodationResponse } from '@/types';
+import { SPACE_TYPE_LABELS, type AccommodationResponse } from '@/types';
 import { useWishlist } from '@/components/wishlist/wishlist-context';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -90,6 +90,7 @@ export function PropertyCard({
         <div className="p-4 flex flex-col flex-1">
           {/* Type tag */}
           <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-[#6E1E2A] mb-1.5">
+            {item.spaceType ? `${SPACE_TYPE_LABELS[item.spaceType]} · ` : ''}
             {typeLabel}
           </p>
 
@@ -113,8 +114,14 @@ export function PropertyCard({
           <p className="text-[12px] text-[#999] mb-1 truncate">
             {item.city}, {item.country}
           </p>
-          <p className="text-[11px] text-[#bbb] mb-3">
-            Up to {item.maxCapacity} guest{item.maxCapacity !== 1 ? 's' : ''}
+          <p className="text-[11px] text-[#bbb] mb-3 truncate">
+            {item.maxCapacity} guest{item.maxCapacity !== 1 ? 's' : ''}
+            {' · '}
+            {(item.bedrooms ?? 1) === 0 ? 'Studio' : `${item.bedrooms ?? 1} bd`}
+            {' · '}
+            {item.beds ?? 1} bed{(item.beds ?? 1) !== 1 ? 's' : ''}
+            {' · '}
+            {item.bathrooms ?? 1} ba
           </p>
 
           {/* Footer */}

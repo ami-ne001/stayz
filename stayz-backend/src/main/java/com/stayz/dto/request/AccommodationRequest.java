@@ -3,6 +3,7 @@ package com.stayz.dto.request;
 import com.stayz.enums.AvailabilityWindow;
 import com.stayz.enums.PropertyType;
 import com.stayz.enums.PublicationStatus;
+import com.stayz.enums.SpaceType;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,6 +22,8 @@ public class AccommodationRequest {
 
     @NotNull(message = "Property type is required")
     private PropertyType propertyType;
+
+    private SpaceType spaceType = SpaceType.ENTIRE_PLACE;
 
     @NotBlank(message = "Address is required")
     private String address;
@@ -41,6 +44,15 @@ public class AccommodationRequest {
     @Min(value = 1, message = "Max capacity must be at least 1")
     private Integer maxCapacity;
 
+    @Min(value = 0, message = "Bedrooms cannot be negative")
+    private Integer bedrooms = 1;
+
+    @Min(value = 1, message = "Beds must be at least 1")
+    private Integer beds = 1;
+
+    @DecimalMin(value = "0.5", message = "Bathrooms must be at least 0.5")
+    private BigDecimal bathrooms = BigDecimal.ONE;
+
     @NotNull(message = "Price per night is required")
     @DecimalMin(value = "0.01", message = "Price per night must be greater than 0")
     private BigDecimal pricePerNight;
@@ -54,6 +66,18 @@ public class AccommodationRequest {
     private Boolean instantBook = false;
 
     private Boolean petsAllowed = false;
+
+    private Boolean smokingAllowed = false;
+
+    private Boolean eventsAllowed = false;
+
+    @Size(max = 10)
+    private String checkInTime = "15:00";
+
+    @Size(max = 10)
+    private String checkOutTime = "11:00";
+
+    private String additionalRules;
 
     @Min(value = 1, message = "Minimum nights must be at least 1")
     private Integer minNights = 1;

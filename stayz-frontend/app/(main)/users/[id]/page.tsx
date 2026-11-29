@@ -29,6 +29,7 @@ import {
 import { usersApi, photosApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
 import { ReportModal } from '@/components/report/report-modal';
+import { CityCountrySelect, LanguagesMultiSelect } from '@/components/profile/profile-selectors';
 import { toast } from 'sonner';
 
 const FALLBACK_LISTING_IMG =
@@ -376,13 +377,21 @@ function UserPublicProfileInner({ userId }: { userId: number }) {
                   <MapPin className="w-3.5 h-3.5 text-stone-400" />
                   Where You Live
                 </label>
-                <input
-                  type="text"
+                <CityCountrySelect
                   value={editLocation}
-                  maxLength={100}
-                  onChange={(e) => setEditLocation(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy text-sm"
-                  placeholder="e.g. Marrakech, Morocco"
+                  onChange={setEditLocation}
+                  placeholder="Search city (e.g. Marrakech, Madrid)..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5 text-stone-400" />
+                  Languages Spoken
+                </label>
+                <LanguagesMultiSelect
+                    value={editLanguages}
+                    onChange={setEditLanguages}
                 />
               </div>
 
@@ -398,21 +407,6 @@ function UserPublicProfileInner({ userId }: { userId: number }) {
                   onChange={(e) => setEditOccupation(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy text-sm"
                   placeholder="e.g. Architect"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Globe className="w-3.5 h-3.5 text-stone-400" />
-                  Languages Spoken
-                </label>
-                <input
-                  type="text"
-                  value={editLanguages}
-                  maxLength={150}
-                  onChange={(e) => setEditLanguages(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy text-sm"
-                  placeholder="e.g. English, French, Arabic"
                 />
               </div>
             </div>

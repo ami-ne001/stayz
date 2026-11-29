@@ -1,7 +1,7 @@
 'use client';
 
 import { AvailabilityWindow } from '@/types';
-import { Calendar, CalendarOff, Zap, DollarSign, Clock, PawPrint } from 'lucide-react';
+import { Calendar, CalendarOff, Zap, DollarSign, Clock, PawPrint, CigaretteOff, PartyPopper } from 'lucide-react';
 
 interface Step5PricingAvailabilityProps {
   formData: {
@@ -10,11 +10,21 @@ interface Step5PricingAvailabilityProps {
     maxNights: number;
     instantBook: boolean;
     petsAllowed: boolean;
+    smokingAllowed: boolean;
+    eventsAllowed: boolean;
+    checkInTime: string;
+    checkOutTime: string;
+    additionalRules: string;
     advanceNoticeDays: number;
     availabilityWindow: AvailabilityWindow;
   };
   onChange: (updates: Partial<Step5PricingAvailabilityProps['formData']>) => void;
 }
+
+const TIME_OPTIONS = [
+  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00',
+  '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00',
+];
 
 const AVAILABILITY_WINDOWS: { value: AvailabilityWindow; label: string; desc: string }[] = [
   { value: 'MONTHS_3', label: '3 Months Ahead', desc: 'Guests can book up to 90 days in advance' },
@@ -113,29 +123,139 @@ export function Step5PricingAvailability({ formData, onChange }: Step5PricingAva
       </div>
 
       {/* Pets Allowed Toggle */}
-      <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
-        <div>
-          <div className="flex items-center gap-1.5 text-sm font-bold text-charcoal">
-            <PawPrint className="w-4 h-4 text-burgundy" />
-            Pets Allowed
+      <div className="space-y-3 pt-2 border-t border-stone-100">
+        <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">
+          Check-in, Check-out &amp; House Rules
+        </label>
+
+        {/* Check-in / Check-out Times */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-stone-600 mb-1.5">
+              Check-in After
+            </label>
+            <select
+              value={formData.checkInTime}
+              onChange={(e) => onChange({ checkInTime: e.target.value })}
+              className="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy text-sm font-medium cursor-pointer"
+            >
+              {TIME_OPTIONS.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
           </div>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Allow guests to bring pet animals to your property
-          </p>
+          <div>
+            <label className="block text-xs font-semibold text-stone-600 mb-1.5">
+              Check-out Before
+            </label>
+            <select
+              value={formData.checkOutTime}
+              onChange={(e) => onChange({ checkOutTime: e.target.value })}
+              className="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy text-sm font-medium cursor-pointer"
+            >
+              {TIME_OPTIONS.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onChange({ petsAllowed: !formData.petsAllowed })}
-          className={`w-12 h-6 rounded-full p-1 transition-colors cursor-pointer ${
-            formData.petsAllowed ? 'bg-burgundy' : 'bg-stone-300'
-          }`}
-        >
-          <div
-            className={`w-4 h-4 rounded-full bg-white transition-transform ${
-              formData.petsAllowed ? 'translate-x-6' : 'translate-x-0'
+
+        {/* Pets Allowed */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <div>
+            <div className="flex items-center gap-1.5 text-sm font-bold text-charcoal">
+              <PawPrint className="w-4 h-4 text-burgundy" />
+              Pets Allowed
+            </div>
+            <p className="text-xs text-stone-500 mt-0.5">
+              Allow guests to bring pet animals to your property
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange({ petsAllowed: !formData.petsAllowed })}
+            className={`w-12 h-6 rounded-full p-1 transition-colors cursor-pointer ${
+              formData.petsAllowed ? 'bg-burgundy' : 'bg-stone-300'
             }`}
+          >
+            <div
+              className={`w-4 h-4 rounded-full bg-white transition-transform ${
+                formData.petsAllowed ? 'translate-x-6' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Smoking Allowed */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <div>
+            <div className="flex items-center gap-1.5 text-sm font-bold text-charcoal">
+              <CigaretteOff className="w-4 h-4 text-burgundy" />
+              Smoking Allowed
+            </div>
+            <p className="text-xs text-stone-500 mt-0.5">
+              Permit smoking inside or in designated areas
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange({ smokingAllowed: !formData.smokingAllowed })}
+            className={`w-12 h-6 rounded-full p-1 transition-colors cursor-pointer ${
+              formData.smokingAllowed ? 'bg-burgundy' : 'bg-stone-300'
+            }`}
+          >
+            <div
+              className={`w-4 h-4 rounded-full bg-white transition-transform ${
+                formData.smokingAllowed ? 'translate-x-6' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Events / Parties Allowed */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <div>
+            <div className="flex items-center gap-1.5 text-sm font-bold text-charcoal">
+              <PartyPopper className="w-4 h-4 text-burgundy" />
+              Events &amp; Parties Allowed
+            </div>
+            <p className="text-xs text-stone-500 mt-0.5">
+              Allow gatherings, celebrations, or small events
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange({ eventsAllowed: !formData.eventsAllowed })}
+            className={`w-12 h-6 rounded-full p-1 transition-colors cursor-pointer ${
+              formData.eventsAllowed ? 'bg-burgundy' : 'bg-stone-300'
+            }`}
+          >
+            <div
+              className={`w-4 h-4 rounded-full bg-white transition-transform ${
+                formData.eventsAllowed ? 'translate-x-6' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Additional House Rules */}
+        <div>
+          <label className="block text-xs font-semibold text-stone-600 mb-1.5">
+            Additional House Rules (optional)
+          </label>
+          <textarea
+            rows={2}
+            value={formData.additionalRules}
+            maxLength={500}
+            onChange={(e) => onChange({ additionalRules: e.target.value })}
+            placeholder="e.g. Quiet hours after 10 PM, please remove shoes indoors..."
+            className="w-full px-4 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy text-xs leading-relaxed"
           />
-        </button>
+        </div>
       </div>
 
       {/* Booking Horizon (Availability Window) */}
