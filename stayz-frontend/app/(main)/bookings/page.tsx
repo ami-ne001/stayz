@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { WriteAccommodationReviewModal } from '@/components/reviews/write-accommodation-review-modal';
+import { PaymentModal } from '@/components/booking/payment-modal';
 
 function computeEstimatedRefund(b: BookingResponse): { amount: number; percent: number; reason: string } {
   const total = Number(b.totalPrice || 0);
@@ -81,6 +82,7 @@ export default function BookingsPage() {
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [cancelTarget, setCancelTarget] = useState<BookingResponse | null>(null);
   const [reviewBooking, setReviewBooking] = useState<{ id: number; title: string } | null>(null);
+  const [paymentBooking, setPaymentBooking] = useState<BookingResponse | null>(null);
 
   // Auth guard
   useEffect(() => {
@@ -152,9 +154,19 @@ export default function BookingsPage() {
     if (activeTab === 'UPCOMING') return categorized.upcoming;
     if (activeTab === 'COMPLETED') return categorized.completed;
     if (activeTab === 'CANCELLED') return categorized.cancelled;
-    // ALL: show upcoming first, then others
-    return [...categorized.upcoming, ...categorized.completed, ...categorized.cancelled];
-  }, [activeTab, categorized]);
+    // ALL: show trips from newest to oldest
+    return [...bookings].sort((a, b) => {
+      if (a.creationDate && b.creationDate) {
+        const cmp = b.creationDate.localeCompare(a.creationDate);
+        if (cmp !== 0) return cmp;
+      }
+      if (a.checkInDate && b.checkInDate) {
+        const cmp = b.checkInDate.localeCompare(a.checkInDate);
+        if (cmp !== 0) return cmp;
+      }
+      return b.id - a.id;
+    });
+  }, [activeTab, categorized, bookings]);
 
   const handleCancelClick = (booking: BookingResponse) => {
     setCancelTarget(booking);
@@ -368,15 +380,30 @@ export default function BookingsPage() {
                         Refund: ${Number(b.refundAmount).toFixed(2)}
                       </span>
                     )}
-                    {(b.status === 'CONFIRMED' || b.status === 'COMPLETED') && (
+                    {b.paid ? (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full mt-1.5">
                         <CreditCard className="w-3 h-3 text-emerald-600" />
                         <span>Paid with Card</span>
                       </span>
-                    )}
+                    ) : b.status === 'CONFIRMED' ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full mt-1.5">
+                        <Clock className="w-3 h-3 text-amber-600" />
+                        <span>Awaiting Payment</span>
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {b.status === 'CONFIRMED' && !b.paid && (
+                      <button
+                        type="button"
+                        onClick={() => setPaymentBooking(b)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#6E1E2A] hover:bg-[#581822] shadow-[2px_2px_0_#E8A838] hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CreditCard size={13} />
+                        <span>Pay Now (${Number(b.totalPrice || 0).toFixed(2)})</span>
+                      </button>
+                    )}
                     {canCancel && (
                       <button
                         onClick={() => handleCancelClick(b)}
@@ -424,6 +451,31 @@ export default function BookingsPage() {
           accommodationTitle={reviewBooking.title}
           isOpen={true}
           onClose={() => setReviewBooking(null)}
+        />
+      )}
+
+      {/* Payment Modal for Confirmed Bookings Awaiting Payment */}
+      {paymentBooking && (
+        <PaymentModal
+          isOpen={true}
+          onClose={() => setPaymentBooking(null)}
+          bookingId={paymentBooking.id}
+          accommodation={{
+            id: paymentBooking.accommodationId,
+            title: paymentBooking.accommodationTitle,
+            city: paymentBooking.accommodationCity,
+            pricePerNight: paymentBooking.pricePerNight,
+            cancellationPolicy: paymentBooking.cancellationPolicy,
+          }}
+          checkInDate={paymentBooking.checkInDate}
+          checkOutDate={paymentBooking.checkOutDate}
+          numberOfGuests={paymentBooking.numberOfGuests}
+          adults={paymentBooking.adults}
+          children={paymentBooking.children}
+          infants={paymentBooking.infants}
+          pets={paymentBooking.pets}
+          nonRefundable={paymentBooking.nonRefundable}
+          nights={paymentBooking.nights}
         />
       )}
 

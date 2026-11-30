@@ -16,14 +16,12 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class CreatePaymentIntentRequest {
 
-    @NotNull
+    private Long bookingId;
+
     private Long accommodationId;
 
-    @NotNull
-    @FutureOrPresent
     private LocalDate checkInDate;
 
-    @NotNull
     private LocalDate checkOutDate;
 
     @Min(1)

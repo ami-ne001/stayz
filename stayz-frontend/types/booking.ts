@@ -99,6 +99,7 @@ export interface BookingResponse {
   refundAmount?: number | null;
   status: BookingStatus;
   creationDate: string;
+  paid?: boolean;
 }
 
 export interface BookingRequest {

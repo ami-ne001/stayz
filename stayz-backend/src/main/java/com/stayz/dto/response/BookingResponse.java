@@ -39,4 +39,5 @@ public class BookingResponse {
     private BigDecimal refundAmount;
     private BookingStatus status;
     private LocalDateTime creationDate;
+    private Boolean paid;
 }

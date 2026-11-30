@@ -27,6 +27,7 @@ import { formatGuestBreakdown, CANCELLATION_POLICY_META, type CancellationPolicy
 interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
+  bookingId?: number;
   accommodation: {
     id: number;
     title?: string;
@@ -63,6 +64,7 @@ function detectCardBrand(digitsOnly: string): CardBrand {
 export function PaymentModal({
   isOpen,
   onClose,
+  bookingId,
   accommodation,
   checkInDate,
   checkOutDate,
@@ -141,6 +143,7 @@ export function PaymentModal({
 
     paymentsApi
       .createIntent({
+        bookingId,
         accommodationId: accommodation.id,
         checkInDate,
         checkOutDate,
@@ -263,6 +266,7 @@ export function PaymentModal({
       let intentId = intentData?.paymentIntentId;
       if (!intentId) {
         const freshIntent = await paymentsApi.createIntent({
+          bookingId,
           accommodationId: accommodation.id,
           checkInDate,
           checkOutDate,
@@ -282,6 +286,7 @@ export function PaymentModal({
       // 3. Confirm booking & record validated payment on backend
       const cardLast4 = cleanDigits.slice(-4) || '4242';
       await paymentsApi.confirm({
+        bookingId,
         accommodationId: accommodation.id,
         checkInDate,
         checkOutDate,
@@ -301,9 +306,11 @@ export function PaymentModal({
 
       setPaymentSuccess(true);
       toast.success(
-        accommodation.instantBook
-          ? '🎉 Payment validated! Your reservation is confirmed.'
-          : '💳 Payment authorized! Booking request sent to host.'
+        bookingId
+          ? '🎉 Payment successful! Your trip is ready.'
+          : accommodation.instantBook
+            ? '🎉 Payment validated! Your reservation is confirmed.'
+            : '📋 Reservation request sent to host.'
       );
 
       // Brief celebration then redirect

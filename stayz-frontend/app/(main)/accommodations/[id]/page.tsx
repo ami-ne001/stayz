@@ -274,7 +274,12 @@ function BookingPanel({
       toast.error(`Maximum stay is ${accommodation.maxNights} nights.`);
       return;
     }
-    setIsPaymentOpen(true);
+
+    if (accommodation.instantBook) {
+      setIsPaymentOpen(true);
+    } else {
+      book();
+    }
   };
 
   return (
@@ -581,6 +586,12 @@ function BookingPanel({
         {isPending && <Loader2 size={15} className="animate-spin" />}
         {accommodation.instantBook ? 'Pay & Reserve' : 'Request to Book'}
       </button>
+
+      {!accommodation.instantBook && (
+        <p className="text-center text-[11px] text-[#777] mt-2">
+          You won&apos;t be charged until the host accepts your reservation.
+        </p>
+      )}
 
       {!isAuthenticated && (
         <p className="text-center text-[11px] text-[#999] mt-2">

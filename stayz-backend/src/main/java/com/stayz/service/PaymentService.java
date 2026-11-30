@@ -50,6 +50,44 @@ public class PaymentService {
     // ── 1. Create PaymentIntent for a pending reservation ────────────────────
     @Transactional(readOnly = true)
     public PaymentIntentResponse createPaymentIntent(CreatePaymentIntentRequest request, User guest) {
+        if (request.getBookingId() != null) {
+            Booking booking = bookingRepository.findById(request.getBookingId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + request.getBookingId()));
+
+            if (!booking.getGuest().getId().equals(guest.getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to pay for this booking");
+            }
+            if (paymentRepository.existsByBookingId(booking.getId())) {
+                throw new BadRequestException("This booking is already paid");
+            }
+            if (booking.getStatus() != BookingStatus.CONFIRMED) {
+                throw new BadRequestException("Only confirmed bookings can be paid");
+            }
+
+            BigDecimal amount = booking.getTotalPrice();
+            Accommodation accommodation = booking.getAccommodation();
+            long nights = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate());
+
+            Map<String, String> metadata = new HashMap<>();
+            metadata.put("bookingId", booking.getId().toString());
+            metadata.put("accommodationId", accommodation.getId().toString());
+            metadata.put("guestId", guest.getId().toString());
+            metadata.put("guestEmail", guest.getEmail());
+
+            StripeService.StripeIntentResult result = stripeService.createPaymentIntent(amount, "usd", metadata);
+
+            return PaymentIntentResponse.builder()
+                    .clientSecret(result.clientSecret())
+                    .paymentIntentId(result.paymentIntentId())
+                    .publishableKey(stripeService.getPublishableKey())
+                    .amount(amount)
+                    .currency("usd")
+                    .nights(nights)
+                    .pricePerNight(accommodation.getPricePerNight())
+                    .simulated(result.simulated())
+                    .build();
+        }
+
         int[] guestBreakdown = BookingService.resolveGuestCounts(
                 request.getAdults(),
                 request.getChildren(),
@@ -100,6 +138,49 @@ public class PaymentService {
     // ── 2. Confirm booking and record payment ────────────────────────────────
     @Transactional
     public PaymentResponse confirmBookingPayment(ConfirmBookingPaymentRequest request, User guest) {
+        if (request.getBookingId() != null) {
+            Booking booking = bookingRepository.findById(request.getBookingId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + request.getBookingId()));
+
+            if (!booking.getGuest().getId().equals(guest.getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to pay for this booking");
+            }
+            if (paymentRepository.existsByBookingId(booking.getId())) {
+                throw new BadRequestException("This booking is already paid");
+            }
+            if (booking.getStatus() != BookingStatus.CONFIRMED) {
+                throw new BadRequestException("Only confirmed bookings can be paid");
+            }
+
+            Payment payment = Payment.builder()
+                    .booking(booking)
+                    .amount(booking.getTotalPrice())
+                    .currency("usd")
+                    .paymentMethod(PaymentMethod.STRIPE_CARD)
+                    .paymentStatus(PaymentStatus.VALIDATED)
+                    .stripePaymentIntentId(request.getPaymentIntentId())
+                    .cardLast4(request.getCardLast4() != null && !request.getCardLast4().isBlank() ? request.getCardLast4() : "4242")
+                    .transactionDate(LocalDateTime.now())
+                    .build();
+
+            Payment savedPayment = paymentRepository.save(payment);
+
+            notificationService.createNotification(
+                    booking.getAccommodation().getHost(),
+                    NotificationType.BOOKING_CONFIRMED,
+                    "Payment received for confirmed booking '" + booking.getAccommodation().getTitle() + "' from " + guest.getFirstName() + ".",
+                    "/host/" + booking.getAccommodation().getId() + "/bookings"
+            );
+            notificationService.createNotification(
+                    guest,
+                    NotificationType.BOOKING_CONFIRMED,
+                    "Payment confirmed for your trip to '" + booking.getAccommodation().getTitle() + "'!",
+                    "/bookings"
+            );
+
+            return toPaymentResponse(savedPayment);
+        }
+
         int[] guestBreakdown = BookingService.resolveGuestCounts(
                 request.getAdults(),
                 request.getChildren(),
