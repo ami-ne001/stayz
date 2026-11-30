@@ -3,7 +3,9 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks';
+import { authApi } from '@/lib/api';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,7 +55,13 @@ function StayzLogo() {
 function UserMenu() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isAuthenticated, isHydrated, isHost, logout } = useAuth();
+  const { user, isAuthenticated, isHydrated, isHost, isGuest, logout } = useAuth();
+
+  const { data: hostApp } = useQuery({
+    queryKey: ['my-host-application'],
+    queryFn: authApi.getHostApplicationStatus,
+    enabled: isHydrated && isAuthenticated && isGuest,
+  });
 
   // Route-based hosting mode detection
   const isHostMode = pathname.startsWith('/host');
@@ -111,10 +119,20 @@ function UserMenu() {
         >
           Switch to hosting
         </Link>
+      ) : hostApp?.status === 'PENDING' ? (
+        // Case 2a: Guest with demand pending review (unclickable)
+        <button
+          type="button"
+          disabled
+          className="text-[13px] font-semibold text-stone-400 px-2.5 py-1.5 rounded-md cursor-not-allowed opacity-60 hidden sm:block select-none"
+          title="Your host demand is submitted and under review by administration"
+        >
+          Become a Host
+        </button>
       ) : (
-        // Case 2: Auth guest (not host)
+        // Case 2b: Auth guest (not host)
         <Link
-          href="/settings"
+          href="/settings?becomeHost=true"
           className="text-[13px] font-semibold text-[#1E1E1E] px-2.5 py-1.5 rounded-md hover:bg-[#F5F4F2] transition-colors hidden sm:block"
         >
           Become a Host

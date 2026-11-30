@@ -6,6 +6,7 @@ import com.stayz.entity.Booking;
 import com.stayz.entity.User;
 import com.stayz.enums.AccountStatus;
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.HostApplicationStatus;
 import com.stayz.enums.NotificationType;
 import com.stayz.enums.PaymentStatus;
 import com.stayz.enums.PublicationStatus;
@@ -15,6 +16,7 @@ import com.stayz.exception.BadRequestException;
 import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
 import com.stayz.repository.BookingRepository;
+import com.stayz.repository.HostApplicationRepository;
 import com.stayz.repository.PaymentRepository;
 import com.stayz.repository.ReportRepository;
 import com.stayz.repository.ReviewRepository;
@@ -41,6 +43,7 @@ public class AdminService {
     private final PaymentRepository paymentRepository;
     private final StripeService stripeService;
     private final NotificationService notificationService;
+    private final HostApplicationRepository hostApplicationRepository;
 
     // ── STATS ───────────────────────────────────────────────────
 
@@ -77,6 +80,9 @@ public class AdminService {
         long resolvedReports = reportRepository.countByStatus(ReportStatus.RESOLVED);
         long dismissedReports = reportRepository.countByStatus(ReportStatus.DISMISSED);
 
+        // Host Applications
+        long pendingHostApplications = hostApplicationRepository.countByStatus(HostApplicationStatus.PENDING);
+
         return AdminStatsResponse.builder()
                 .totalUsers(totalUsers)
                 .activeUsers(activeUsers)
@@ -99,6 +105,7 @@ public class AdminService {
                 .openReports(openReports)
                 .resolvedReports(resolvedReports)
                 .dismissedReports(dismissedReports)
+                .pendingHostApplications(pendingHostApplications)
                 .build();
     }
 
@@ -267,6 +274,8 @@ public class AdminService {
                 .location(user.getLocation())
                 .occupation(user.getOccupation())
                 .languages(user.getLanguages())
+                .identityDocumentUrl(user.getIdentityDocumentUrl())
+                .termsAccepted(user.getTermsAccepted())
                 .role(user.getRole())
                 .accountStatus(user.getAccountStatus())
                 .registrationDate(user.getRegistrationDate())

@@ -11,6 +11,7 @@ import {
   Sparkles,
   LogOut,
   ChevronRight,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '@/hooks';
 import { adminApi } from '@/lib/api';
@@ -19,12 +20,13 @@ interface SidebarLink {
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
-  badgeKey?: 'openReports';
+  badgeKey?: 'openReports' | 'pendingHostApplications';
 }
 
 const sidebarLinks: SidebarLink[] = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/users', label: 'Users', icon: Users },
+  { href: '/admin/host-applications', label: 'Host Demands', icon: ShieldCheck, badgeKey: 'pendingHostApplications' },
   { href: '/admin/reports', label: 'Reports', icon: Flag, badgeKey: 'openReports' },
   { href: '/admin/amenities', label: 'Amenities', icon: Sparkles },
 ];
@@ -105,7 +107,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {sidebarLinks.map(({ href, label, icon: Icon, badgeKey }) => {
             const isActive =
               pathname === href || (href !== '/admin' && pathname.startsWith(href));
-            const badgeCount = badgeKey === 'openReports' ? stats?.openReports : undefined;
+            const badgeCount =
+              badgeKey === 'openReports'
+                ? stats?.openReports
+                : badgeKey === 'pendingHostApplications'
+                ? stats?.pendingHostApplications
+                : undefined;
 
             return (
               <Link

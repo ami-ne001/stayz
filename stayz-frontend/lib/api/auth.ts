@@ -8,6 +8,8 @@ import {
   UpdateProfileRequest,
   User,
   ResetPasswordRequest,
+  BecomeHostRequest,
+  HostApplication,
 } from '@/types';
 
 export const authApi = {
@@ -59,8 +61,13 @@ export const authApi = {
     return response.data;
   },
 
-  becomeHost: async (): Promise<AuthResponse> => {
-    const response = await apiClient.post<AuthResponse>('/users/become-host');
+  becomeHost: async (data: BecomeHostRequest): Promise<HostApplication> => {
+    const response = await apiClient.post<HostApplication>('/users/become-host', data);
+    return response.data;
+  },
+
+  getHostApplicationStatus: async (): Promise<HostApplication | null> => {
+    const response = await apiClient.get<HostApplication | null>('/users/host-application/status');
     return response.data;
   },
 };

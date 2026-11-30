@@ -20,6 +20,8 @@ public class UserResponse {
     private String location;
     private String occupation;
     private String languages;
+    private String identityDocumentUrl;
+    private Boolean termsAccepted;
     private Role role;
     private AccountStatus accountStatus;
     private LocalDateTime registrationDate;

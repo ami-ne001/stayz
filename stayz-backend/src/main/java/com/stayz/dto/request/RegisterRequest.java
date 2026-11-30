@@ -26,4 +26,10 @@ public class RegisterRequest {
     private String phone;
 
     private boolean host;
+
+    private String identityDocumentUrl;
+
+    private String documentType;
+
+    private Boolean acceptTerms;
 }

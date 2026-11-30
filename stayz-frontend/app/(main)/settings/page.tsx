@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks';
 import { toast } from 'sonner';
+import { authApi } from '@/lib/api';
+import { BecomeHostModal } from '@/components/host/become-host-modal';
 import {
   Lock,
   Phone,
@@ -13,17 +16,18 @@ import {
   Sparkles,
   CheckCircle2,
   ShieldCheck,
+  Clock,
 } from 'lucide-react';
 
-export default function AccountSettingsPage() {
+function AccountSettingsContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     user,
     isAuthenticated,
     isHydrated,
     isGuest,
     updateProfile,
-    becomeHost,
   } = useAuth();
 
   // Contact Info State
@@ -36,8 +40,23 @@ export default function AccountSettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
-  // Become Host State
-  const [isBecomingHost, setIsBecomingHost] = useState(false);
+  const queryClient = useQueryClient();
+
+  // Host Application Query
+  const { data: hostApp } = useQuery({
+    queryKey: ['my-host-application'],
+    queryFn: authApi.getHostApplicationStatus,
+    enabled: isHydrated && isAuthenticated && isGuest,
+  });
+
+  // Become Host State & Modal
+  const [isBecomeHostModalOpen, setIsBecomeHostModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('becomeHost') === 'true' && hostApp?.status !== 'PENDING') {
+      setIsBecomeHostModalOpen(true);
+    }
+  }, [searchParams, hostApp]);
 
   // Auth guard
   useEffect(() => {
@@ -107,20 +126,6 @@ export default function AccountSettingsPage() {
       setConfirmPassword('');
     } else {
       toast.error('Failed to change password. Please check your current password.');
-    }
-  };
-
-  // Handle become host
-  const handleBecomeHost = async () => {
-    setIsBecomingHost(true);
-    const res = await becomeHost();
-    setIsBecomingHost(false);
-
-    if (res) {
-      toast.success('Congratulations! You are now a Host.');
-      router.push('/host/dashboard');
-    } else {
-      toast.error('Failed to upgrade account to host.');
     }
   };
 
@@ -305,25 +310,65 @@ export default function AccountSettingsPage() {
               </div>
 
               <div className="shrink-0">
-                <button
-                  type="button"
-                  onClick={handleBecomeHost}
-                  disabled={isBecomingHost}
-                  className="px-6 py-3 rounded-2xl bg-burgundy text-white font-semibold text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
-                >
-                  {isBecomingHost ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
+                {hostApp?.status === 'PENDING' ? (
+                  <div className="max-w-xs p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                    <div className="flex items-center gap-1.5 font-bold mb-1 text-amber-900">
+                      <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Demand Under Review</span>
+                    </div>
+                    <p className="text-[11px] text-amber-800 leading-relaxed">
+                      Your identity document has been submitted and is currently being reviewed by Stayz administration.
+                    </p>
+                  </div>
+                ) : hostApp?.status === 'REJECTED' ? (
+                  <div className="max-w-xs space-y-2">
+                    <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-950">
+                      <span className="font-bold text-rose-900 block mb-0.5">Previous Demand Refused:</span>
+                      <span className="text-[11px] text-rose-800 leading-relaxed block">
+                        {hostApp.rejectionReason || 'Identity verification did not meet standards.'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsBecomeHostModalOpen(true)}
+                      className="w-full px-5 py-2.5 rounded-2xl bg-burgundy text-white font-semibold text-xs shadow-xs hover:bg-burgundy/90 transition-all cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <Building className="w-4 h-4" />
+                      <span>Re-submit Demand</span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsBecomeHostModalOpen(true)}
+                    className="px-6 py-3 rounded-2xl bg-burgundy text-white font-semibold text-sm shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px] transition-all cursor-pointer flex items-center gap-2"
+                  >
                     <Building className="w-4 h-4" />
-                  )}
-                  {isBecomingHost ? 'Upgrading...' : 'Become a Host'}
-                </button>
+                    <span>Become a Host</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
         )}
       </div>
+
+      <BecomeHostModal
+        isOpen={isBecomeHostModalOpen}
+        onClose={() => {
+          setIsBecomeHostModalOpen(false);
+          queryClient.invalidateQueries({ queryKey: ['my-host-application'] });
+        }}
+      />
     </div>
+  );
+}
+
+export default function AccountSettingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <AccountSettingsContent />
+    </Suspense>
   );
 }
 

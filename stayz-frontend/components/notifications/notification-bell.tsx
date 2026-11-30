@@ -67,6 +67,21 @@ function getNotificationVisuals(type: NotificationType) {
         icon: <Star className="w-4 h-4 text-[#E8A838] fill-[#E8A838]" />,
         bg: 'bg-amber-50/80 border-amber-100',
       };
+    case 'HOST_APPLICATION_SUBMITTED':
+      return {
+        icon: <Clock className="w-4 h-4 text-amber-600" />,
+        bg: 'bg-amber-50 border-amber-100',
+      };
+    case 'HOST_APPLICATION_APPROVED':
+      return {
+        icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />,
+        bg: 'bg-emerald-50 border-emerald-100',
+      };
+    case 'HOST_APPLICATION_REJECTED':
+      return {
+        icon: <XCircle className="w-4 h-4 text-rose-600" />,
+        bg: 'bg-rose-50 border-rose-100',
+      };
     default:
       return {
         icon: <CalendarDays className="w-4 h-4 text-stone-600" />,
