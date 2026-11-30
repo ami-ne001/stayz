@@ -350,6 +350,27 @@ export default function BookingsPage() {
                     <span>Host: {b.hostName}</span>
                   </div>
 
+                  {/* Admin / Cancellation Cause Notice directly under Host Name */}
+                  {b.status === 'CANCELLED' && (
+                    <div className="mt-2.5 p-3 rounded-xl bg-rose-50/90 border border-rose-200 text-xs text-rose-950">
+                      <div className="flex items-start gap-1.5">
+                        <AlertTriangle size={14} className="shrink-0 text-rose-600 mt-0.5" />
+                        <div>
+                          <span className="font-bold text-rose-800">Cancellation Cause: </span>
+                          <span className="font-semibold text-rose-950">
+                            {b.cancellationReason || 'Listing was archived and unlisted by administration — safety & policy compliance'}
+                          </span>
+                        </div>
+                      </div>
+                      {b.refundAmount != null && Number(b.refundAmount) > 0 && (
+                        <div className="mt-1.5 pl-5 text-[11px] font-semibold text-emerald-800 flex items-center gap-1">
+                          <CheckCircle2 size={12} className="text-emerald-600 shrink-0" />
+                          <span>Full refund of ${Number(b.refundAmount).toFixed(2)} was refunded to your payment method</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Trip details */}
                   <div className="flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-stone-600 mt-4 pt-3 border-t border-stone-100">
                     <div className="flex items-center gap-1.5">

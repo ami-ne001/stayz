@@ -37,6 +37,7 @@ public class BookingResponse {
     private Boolean nonRefundable;
     private CancellationPolicy cancellationPolicy;
     private BigDecimal refundAmount;
+    private String cancellationReason;
     private BookingStatus status;
     private LocalDateTime creationDate;
     private Boolean paid;

@@ -116,8 +116,8 @@ export const adminApi = {
   },
 
   // Accommodation moderation
-  suspendAccommodation: async (id: number): Promise<void> => {
-    await apiClient.put(`/admin/accommodations/${id}/suspend`);
+  suspendAccommodation: async (id: number, reason?: string): Promise<void> => {
+    await apiClient.put(`/admin/accommodations/${id}/suspend`, { reason });
   },
 
   restoreAccommodation: async (id: number): Promise<void> => {

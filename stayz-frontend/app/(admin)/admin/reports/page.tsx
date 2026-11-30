@@ -22,6 +22,8 @@ import {
   AlertTriangle,
   X,
   ShieldAlert,
+  Archive,
+  Loader2,
 } from 'lucide-react';
 import { adminApi, type AdminReport } from '@/lib/api';
 
@@ -138,6 +140,188 @@ function ConfirmDialog({
   );
 }
 
+// ── Archive Listing & Refund Modal ──────────────────────────────────────────
+const PRESET_ARCHIVE_REASONS = [
+  'Safety and community guidelines violation',
+  'Misleading listing details or inaccurate photos',
+  'Fraudulent property details or unresponsive host',
+  'Sanitary and hygiene issues reported by guests',
+  'Property unavailable or permit compliance issue',
+  'Other (specify custom reason)',
+];
+
+interface ArchiveListingModalProps {
+  open: boolean;
+  target: { id: number; title: string; defaultReason?: string } | null;
+  isPending: boolean;
+  onConfirm: (reason: string) => void;
+  onCancel: () => void;
+}
+
+function ArchiveListingModal({
+  open,
+  target,
+  isPending,
+  onConfirm,
+  onCancel,
+}: ArchiveListingModalProps) {
+  const [selectedPreset, setSelectedPreset] = useState(PRESET_ARCHIVE_REASONS[0]);
+  const [customReason, setCustomReason] = useState('');
+
+  if (!open || !target) return null;
+
+  const effectiveReason =
+    selectedPreset === 'Other (specify custom reason)'
+      ? customReason.trim()
+      : customReason.trim()
+      ? `${selectedPreset}: ${customReason.trim()}`
+      : selectedPreset;
+
+  const handleConfirm = () => {
+    if (!effectiveReason) {
+      toast.error('Please specify a reason for archiving');
+      return;
+    }
+    onConfirm(effectiveReason);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="absolute inset-0" onClick={isPending ? undefined : onCancel} />
+
+      <div
+        className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-stone-200 p-6 z-10 animate-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+              <Archive size={22} />
+            </div>
+            <div>
+              <h3 className="text-base font-display font-bold text-charcoal">
+                Archive & Delist Accommodation
+              </h3>
+              <p className="text-xs text-stone-500 line-clamp-1 mt-0.5">
+                {target.title}
+              </p>
+            </div>
+          </div>
+          {!isPending && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="p-1.5 rounded-xl text-stone-400 hover:text-stone-600 hover:bg-stone-100 transition-colors cursor-pointer"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        {/* Reporter Context if available */}
+        {target.defaultReason && (
+          <div className="mb-4 text-[11px] text-stone-600 bg-stone-50 p-3 rounded-2xl border border-stone-200">
+            <span className="font-semibold text-stone-700">Flagged reason from report: </span>
+            <span className="italic text-rose-900">"{target.defaultReason}"</span>
+          </div>
+        )}
+
+        {/* Automatic actions warning callout */}
+        <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 text-xs text-rose-950 space-y-1.5 mb-5">
+          <div className="flex items-center gap-1.5 font-bold text-rose-900">
+            <AlertTriangle size={15} className="shrink-0 text-rose-600" />
+            <span>Automatic Actions Triggered Upon Archiving:</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 text-rose-900/90 leading-relaxed">
+            <li>The listing is immediately hidden and excluded from search results.</li>
+            <li>All active & upcoming bookings will be <strong>cancelled</strong>.</li>
+            <li>Each booked guest will receive a <strong>100% full refund</strong>.</li>
+            <li>
+              Guests will be sent an official notification that the listing is no longer
+              available with the cause you specify below, confirming their refund.
+            </li>
+          </ul>
+        </div>
+
+        {/* Reason Selection */}
+        <div className="space-y-3.5 mb-5">
+          <div>
+            <label className="block text-xs font-bold text-charcoal mb-1.5">
+              Select Cause for Archiving
+            </label>
+            <div className="grid grid-cols-1 gap-1.5 max-h-44 overflow-y-auto pr-1">
+              {PRESET_ARCHIVE_REASONS.map((preset) => {
+                const isSelected = selectedPreset === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setSelectedPreset(preset)}
+                    className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer flex items-center justify-between ${
+                      isSelected
+                        ? 'bg-rose-50 border-rose-300 text-rose-900 font-semibold'
+                        : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                    }`}
+                  >
+                    <span>{preset}</span>
+                    {isSelected && (
+                      <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-charcoal mb-1.5">
+              Additional Details / Cause to Inform Guests:
+            </label>
+            <textarea
+              rows={3}
+              value={customReason}
+              onChange={(e) => setCustomReason(e.target.value)}
+              placeholder="Provide specific details about why this listing was archived. Guests will see this in their cancellation & refund notification..."
+              className="w-full p-3 rounded-xl border border-stone-200 text-xs text-charcoal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 resize-none"
+            />
+          </div>
+        </div>
+
+        {/* Footer Buttons */}
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-100">
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={onCancel}
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={isPending || !effectiveReason}
+            onClick={handleConfirm}
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 shadow-xs shadow-rose-200 transition-all cursor-pointer"
+          >
+            {isPending ? (
+              <>
+                <Loader2 size={13} className="animate-spin" />
+                <span>Archiving & Refunding...</span>
+              </>
+            ) : (
+              <>
+                <Archive size={13} />
+                <span>Archive Listing & Refund Guests</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Admin Reports Page Component ──────────────────────────────────────────────
 export default function AdminReportsPage() {
   const queryClient = useQueryClient();
@@ -154,6 +338,13 @@ export default function AdminReportsPage() {
     confirmLabel: string;
     destructive?: boolean;
     onConfirm: () => void;
+  } | null>(null);
+
+  // Archive accommodation state
+  const [archiveTarget, setArchiveTarget] = useState<{
+    id: number;
+    title: string;
+    defaultReason?: string;
   } | null>(null);
 
   // ── Query ───────────────────────────────────────────────────────────────────
@@ -211,13 +402,16 @@ export default function AdminReportsPage() {
   });
 
   const suspendAccMutation = useMutation({
-    mutationFn: (id: number) => adminApi.suspendAccommodation(id),
+    mutationFn: ({ id, reason }: { id: number; reason?: string }) =>
+      adminApi.suspendAccommodation(id, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success('Accommodation suspended successfully');
-      setDialog(null);
+      toast.success('Listing archived, active bookings cancelled, and guests refunded.');
+      setArchiveTarget(null);
     },
-    onError: () => toast.error('Failed to suspend accommodation'),
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Failed to archive accommodation');
+    },
   });
 
   const suspendUserMutation = useMutation({
@@ -585,19 +779,16 @@ export default function AdminReportsPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              setDialog({
-                                title: `Suspend Listing "${report.targetTitle}"?`,
-                                description:
-                                  'This accommodation will immediately be unpublished and removed from search results.',
-                                confirmLabel: 'Suspend Listing',
-                                destructive: true,
-                                onConfirm: () => suspendAccMutation.mutate(report.targetId),
+                              setArchiveTarget({
+                                id: report.targetId,
+                                title: report.targetTitle,
+                                defaultReason: report.reason,
                               })
                             }
                             className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
                           >
-                            <ShieldAlert size={13} />
-                            <span>Suspend Listing</span>
+                            <Archive size={13} />
+                            <span>Archive Listing</span>
                           </button>
                         )}
 
@@ -649,6 +840,19 @@ export default function AdminReportsPage() {
           })}
         </div>
       )}
+
+      {/* ── Archive Accommodation Modal ───────────────────────────── */}
+      <ArchiveListingModal
+        open={!!archiveTarget}
+        target={archiveTarget}
+        isPending={suspendAccMutation.isPending}
+        onConfirm={(reason) => {
+          if (archiveTarget) {
+            suspendAccMutation.mutate({ id: archiveTarget.id, reason });
+          }
+        }}
+        onCancel={() => setArchiveTarget(null)}
+      />
 
       {/* ── Confirmation Modal ────────────────────────────────────── */}
       <ConfirmDialog

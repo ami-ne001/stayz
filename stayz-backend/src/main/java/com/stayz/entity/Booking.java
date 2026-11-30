@@ -74,6 +74,9 @@ public class Booking {
     @Column(precision = 10, scale = 2)
     private BigDecimal refundAmount;
 
+    @Column(length = 500)
+    private String cancellationReason;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default

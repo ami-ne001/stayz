@@ -387,6 +387,7 @@ public class BookingService {
                         ? booking.getCancellationPolicy()
                         : (acc.getCancellationPolicy() != null ? acc.getCancellationPolicy() : CancellationPolicy.FLEXIBLE))
                 .refundAmount(booking.getRefundAmount())
+                .cancellationReason(booking.getCancellationReason())
                 .status(booking.getStatus())
                 .creationDate(booking.getCreationDate())
                 .paid(paymentRepository.existsByBookingId(booking.getId()))

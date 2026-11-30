@@ -1,6 +1,7 @@
 package com.stayz.controller;
 
 import com.stayz.dto.request.AdminStatusRequest;
+import com.stayz.dto.request.ArchiveReasonRequest;
 import com.stayz.dto.response.AdminStatsResponse;
 import com.stayz.dto.response.ReportResponse;
 import com.stayz.dto.response.UserResponse;
@@ -97,8 +98,11 @@ public class AdminController {
     // ══════════════════════════════════════════════════════════════
 
     @PutMapping("/accommodations/{id}/suspend")
-    public ResponseEntity<Void> suspendAccommodation(@PathVariable Long id) {
-        adminService.suspendAccommodation(id);
+    public ResponseEntity<Void> suspendAccommodation(
+            @PathVariable Long id,
+            @RequestBody(required = false) ArchiveReasonRequest request) {
+        String reason = request != null ? request.getReason() : null;
+        adminService.suspendAccommodation(id, reason);
         return ResponseEntity.noContent().build();
     }
 
