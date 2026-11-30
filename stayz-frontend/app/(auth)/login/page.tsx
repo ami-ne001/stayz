@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -44,6 +44,8 @@ function AuthLogo() {
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect');
   const { login, isAuthenticated, isAdmin, isLoading, error, clearError } = useAuth();
 
   const {
@@ -52,12 +54,18 @@ export default function LoginPage() {
     formState: { errors },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  // Redirect if already logged in (send admin to /admin, others to /)
+  // Redirect if already logged in
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(isAdmin ? '/admin' : '/');
+      if (isAdmin) {
+        router.replace('/admin');
+      } else if (redirectTo) {
+        router.replace(redirectTo);
+      } else {
+        router.replace('/');
+      }
     }
-  }, [isAuthenticated, isAdmin, router]);
+  }, [isAuthenticated, isAdmin, redirectTo, router]);
 
   // Show server error as toast
   useEffect(() => {
@@ -78,7 +86,14 @@ export default function LoginPage() {
             : result.user.firstName;
 
       toast.success(`Welcome back, ${displayName}!`);
-      router.push(result.user.role === 'ADMIN' ? '/admin' : '/');
+
+      if (result.user.role === 'ADMIN') {
+        router.push('/admin');
+      } else if (redirectTo) {
+        router.push(redirectTo);
+      } else {
+        router.push('/');
+      }
     }
   };
 
@@ -172,7 +187,7 @@ export default function LoginPage() {
 
           <p className="text-center text-[13px] text-[#777]">
             Don&apos;t have an account?{' '}
-            <Link href="/register" className="text-[#6E1E2A] font-semibold hover:underline">
+            <Link href={redirectTo ? `/register?redirect=${encodeURIComponent(redirectTo)}` : '/register'} className="text-[#6E1E2A] font-semibold hover:underline">
               Sign up
             </Link>
           </p>

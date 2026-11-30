@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -82,6 +82,8 @@ const inputCls =
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect');
   const {
     register: registerUser,
     verifyEmail,
@@ -111,7 +113,7 @@ export default function RegisterPage() {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
-    if (isAuthenticated) router.replace('/');
+    if (isAuthenticated) router.replace(redirectTo || '/');
   }, [isAuthenticated, router]);
 
   useEffect(() => {
@@ -221,7 +223,7 @@ export default function RegisterPage() {
 
     if (result) {
       toast.success(`Welcome to Stayz, ${result.user.firstName}!`);
-      router.push('/');
+      router.push(redirectTo || '/');
     } else {
       setVerifyError('The code you entered is incorrect or has expired. Please try again.');
     }
@@ -483,7 +485,7 @@ export default function RegisterPage() {
 
               <p className="text-center text-[13px] text-[#777]">
                 Already have an account?{' '}
-                <Link href="/login" className="text-[#6E1E2A] font-semibold hover:underline">
+                <Link href={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'} className="text-[#6E1E2A] font-semibold hover:underline">
                   Sign in
                 </Link>
               </p>

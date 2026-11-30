@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, use, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -115,6 +115,7 @@ function BookingPanel({
   setCheckIn,
   setCheckOut,
   calendarData,
+  initialGuests,
 }: {
   accommodation: {
     id: number;
@@ -137,6 +138,7 @@ function BookingPanel({
   setCheckIn: (d: string) => void;
   setCheckOut: (d: string) => void;
   calendarData?: AccommodationCalendarResponse | null;
+  initialGuests?: number;
 }) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
@@ -144,7 +146,7 @@ function BookingPanel({
 
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isGuestsOpen, setIsGuestsOpen] = useState(false);
-  const [adults, setAdults] = useState(1);
+  const [adults, setAdults] = useState(initialGuests && initialGuests > 1 ? initialGuests : 1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const [pets, setPets] = useState(0);
@@ -248,7 +250,16 @@ function BookingPanel({
 
   const handleBook = () => {
     if (!isAuthenticated) {
-      router.push('/login');
+      // Build a return URL that preserves booking progress
+      const currentPath = `/accommodations/${accommodation.id}`;
+      const bookingParams = new URLSearchParams();
+      if (checkIn) bookingParams.set('checkIn', checkIn);
+      if (checkOut) bookingParams.set('checkOut', checkOut);
+      if (countedGuests > 1) bookingParams.set('guests', String(countedGuests));
+      const returnUrl = bookingParams.toString()
+        ? `${currentPath}?${bookingParams.toString()}`
+        : currentPath;
+      router.push(`/login?redirect=${encodeURIComponent(returnUrl)}`);
       return;
     }
     if (!checkIn || !checkOut) {
@@ -604,9 +615,10 @@ export default function AccommodationDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const searchParams = useSearchParams();
   const [galleryIdx, setGalleryIdx] = useState(0);
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
+  const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') || '');
+  const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') || '');
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isReportHostOpen, setIsReportHostOpen] = useState(false);
   const { isSaved, openWishlistModal } = useWishlist();
@@ -1030,6 +1042,7 @@ export default function AccommodationDetailPage({
             setCheckIn={setCheckIn}
             setCheckOut={setCheckOut}
             calendarData={calendarData}
+            initialGuests={Number(searchParams.get('guests')) || undefined}
           />
         </div>
       </div>
