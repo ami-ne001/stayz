@@ -82,4 +82,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("hostId") Long hostId,
             @Param("guestId") Long guestId
     );
+
+    @Query("""
+            SELECT b.accommodation.id, b.hostPayout, b.totalPrice
+            FROM Booking b
+            WHERE b.accommodation.host.id = :hostId
+              AND (
+                b.status IN (com.stayz.enums.BookingStatus.CONFIRMED, com.stayz.enums.BookingStatus.COMPLETED)
+                OR (b.status = com.stayz.enums.BookingStatus.CANCELLED AND b.nonRefundable = true AND (b.refundAmount IS NULL OR b.refundAmount = 0))
+              )
+            """)
+    List<Object[]> findHostEarningRows(@Param("hostId") Long hostId);
 }

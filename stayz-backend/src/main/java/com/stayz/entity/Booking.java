@@ -1,6 +1,7 @@
 package com.stayz.entity;
 
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.CancellationPolicy;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -56,6 +57,22 @@ public class Booking {
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal platformFee;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal hostPayout;
+
+    @Builder.Default
+    private Boolean nonRefundable = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private CancellationPolicy cancellationPolicy;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal refundAmount;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

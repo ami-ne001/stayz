@@ -1,3 +1,5 @@
+import type { CancellationPolicy } from './accommodation';
+
 export type BookingStatus =
   | 'PENDING'
   | 'CONFIRMED'
@@ -90,6 +92,11 @@ export interface BookingResponse {
   nights: number;
   pricePerNight: number;
   totalPrice: number;
+  platformFee?: number;
+  hostPayout?: number;
+  nonRefundable?: boolean;
+  cancellationPolicy?: CancellationPolicy;
+  refundAmount?: number | null;
   status: BookingStatus;
   creationDate: string;
 }
@@ -103,4 +110,5 @@ export interface BookingRequest {
   children?: number;
   infants?: number;
   pets?: number;
+  nonRefundable?: boolean;
 }

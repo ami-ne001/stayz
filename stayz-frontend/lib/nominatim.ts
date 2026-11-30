@@ -114,3 +114,78 @@ export function extractStreetAddress(place: NominatimPlace): string {
   return place.display_name.split(',')[0] || '';
 }
 
+interface PhotonFeature {
+  properties?: {
+    name?: string;
+    city?: string;
+    country?: string;
+  };
+}
+
+/**
+ * Search for cities using Photon (OpenStreetMap typeahead) with Nominatim fallback.
+ * Returns deduplicated strings formatted as "City, Country".
+ */
+export async function searchCities(
+  query: string,
+  limit = 8,
+  signal?: AbortSignal
+): Promise<string[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+
+  const seen = new Set<string>();
+  const results: string[] = [];
+
+  try {
+    const params = new URLSearchParams({
+      q,
+      lang: 'en',
+      limit: String(limit * 2),
+      layer: 'city',
+    });
+    const res = await fetch(`https://photon.komoot.io/api/?${params}`, { signal });
+    if (res.ok) {
+      const data: { features?: PhotonFeature[] } = await res.json();
+      for (const f of data.features ?? []) {
+        const props = f.properties;
+        if (!props) continue;
+        const cityName = (props.name || props.city || '').trim();
+        const country = (props.country || '').trim();
+        if (!cityName || !country) continue;
+        const formatted =
+          cityName.toLowerCase() === country.toLowerCase()
+            ? country
+            : `${cityName}, ${country}`;
+        if (!seen.has(formatted.toLowerCase())) {
+          seen.add(formatted.toLowerCase());
+          results.push(formatted);
+          if (results.length >= limit) return results;
+        }
+      }
+      if (results.length > 0) return results;
+    }
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') return [];
+  }
+
+  try {
+    const places = await nominatimSearch(q, limit);
+    for (const p of places) {
+      const cityName = extractCity(p).trim();
+      const country = (p.address?.country || '').trim();
+      if (!cityName || !country) continue;
+      const formatted = `${cityName}, ${country}`;
+      if (!seen.has(formatted.toLowerCase())) {
+        seen.add(formatted.toLowerCase());
+        results.push(formatted);
+        if (results.length >= limit) break;
+      }
+    }
+  } catch {
+    // Ignore network error
+  }
+
+  return results;
+}
+

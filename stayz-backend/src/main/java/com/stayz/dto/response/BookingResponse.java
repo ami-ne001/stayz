@@ -1,6 +1,7 @@
 package com.stayz.dto.response;
 
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.CancellationPolicy;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -31,6 +32,11 @@ public class BookingResponse {
     private Long nights;
     private BigDecimal pricePerNight;
     private BigDecimal totalPrice;
+    private BigDecimal platformFee;
+    private BigDecimal hostPayout;
+    private Boolean nonRefundable;
+    private CancellationPolicy cancellationPolicy;
+    private BigDecimal refundAmount;
     private BookingStatus status;
     private LocalDateTime creationDate;
 }

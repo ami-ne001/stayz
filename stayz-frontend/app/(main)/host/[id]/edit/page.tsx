@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { accommodationsApi, amenitiesApi, photosApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
-import { PropertyType, AvailabilityWindow, AccommodationRequest } from '@/types';
+import { PropertyType, SpaceType, CancellationPolicy, AvailabilityWindow, AccommodationRequest } from '@/types';
 import {
   Step1Details,
   Step2Location,
@@ -42,6 +42,7 @@ export default function EditListingPage() {
     title: '',
     description: '',
     propertyType: 'VILLA' as PropertyType,
+    spaceType: 'ENTIRE_PLACE' as SpaceType,
     address: '',
     city: '',
     postalCode: '',
@@ -49,9 +50,19 @@ export default function EditListingPage() {
     latitude: undefined as number | undefined,
     longitude: undefined as number | undefined,
     maxCapacity: 4,
+    bedrooms: 1,
+    beds: 1,
+    bathrooms: 1,
     pricePerNight: 120,
     instantBook: true,
     petsAllowed: false,
+    smokingAllowed: false,
+    eventsAllowed: false,
+    checkInTime: '15:00',
+    checkOutTime: '11:00',
+    additionalRules: '',
+    cancellationPolicy: 'FLEXIBLE' as CancellationPolicy,
+    nonRefundableOptionEnabled: false,
     minNights: 1,
     maxNights: 30,
     availabilityWindow: 'MONTHS_12' as AvailabilityWindow,
@@ -95,6 +106,7 @@ export default function EditListingPage() {
         title: listing.title || '',
         description: listing.description || '',
         propertyType: listing.propertyType || 'VILLA',
+        spaceType: listing.spaceType || 'ENTIRE_PLACE',
         address: listing.address || '',
         city: listing.city || '',
         postalCode: listing.postalCode || '',
@@ -102,9 +114,19 @@ export default function EditListingPage() {
         latitude: listing.latitude,
         longitude: listing.longitude,
         maxCapacity: listing.maxCapacity || 2,
+        bedrooms: listing.bedrooms ?? 1,
+        beds: listing.beds ?? 1,
+        bathrooms: listing.bathrooms ?? 1,
         pricePerNight: listing.pricePerNight || 100,
         instantBook: listing.instantBook ?? true,
         petsAllowed: listing.petsAllowed ?? false,
+        smokingAllowed: listing.smokingAllowed ?? false,
+        eventsAllowed: listing.eventsAllowed ?? false,
+        checkInTime: listing.checkInTime || '15:00',
+        checkOutTime: listing.checkOutTime || '11:00',
+        additionalRules: listing.additionalRules || '',
+        cancellationPolicy: listing.cancellationPolicy || 'FLEXIBLE',
+        nonRefundableOptionEnabled: listing.nonRefundableOptionEnabled ?? false,
         minNights: listing.minNights || 1,
         maxNights: listing.maxNights || 30,
         availabilityWindow: listing.availabilityWindow || 'MONTHS_12',
@@ -135,6 +157,7 @@ export default function EditListingPage() {
         title: details.title.trim(),
         description: details.description.trim() || undefined,
         propertyType: details.propertyType,
+        spaceType: details.spaceType,
         address: details.address.trim(),
         city: details.city.trim(),
         postalCode: details.postalCode.trim() || undefined,
@@ -142,9 +165,19 @@ export default function EditListingPage() {
         latitude: details.latitude,
         longitude: details.longitude,
         maxCapacity: details.maxCapacity,
+        bedrooms: details.bedrooms,
+        beds: details.beds,
+        bathrooms: details.bathrooms,
         pricePerNight: details.pricePerNight,
         instantBook: details.instantBook,
         petsAllowed: details.petsAllowed,
+        smokingAllowed: details.smokingAllowed,
+        eventsAllowed: details.eventsAllowed,
+        checkInTime: details.checkInTime,
+        checkOutTime: details.checkOutTime,
+        additionalRules: details.additionalRules.trim() || undefined,
+        cancellationPolicy: details.cancellationPolicy,
+        nonRefundableOptionEnabled: details.nonRefundableOptionEnabled,
         minNights: details.minNights,
         maxNights: details.maxNights,
         availabilityWindow: availability.availabilityWindow,
@@ -455,6 +488,13 @@ export default function EditListingPage() {
                   maxNights: details.maxNights,
                   instantBook: details.instantBook,
                   petsAllowed: details.petsAllowed,
+                  smokingAllowed: details.smokingAllowed,
+                  eventsAllowed: details.eventsAllowed,
+                  checkInTime: details.checkInTime,
+                  checkOutTime: details.checkOutTime,
+                  additionalRules: details.additionalRules,
+                  cancellationPolicy: details.cancellationPolicy,
+                  nonRefundableOptionEnabled: details.nonRefundableOptionEnabled,
                   advanceNoticeDays: availability.advanceNoticeDays,
                   availabilityWindow: availability.availabilityWindow,
                 }}
@@ -464,7 +504,14 @@ export default function EditListingPage() {
                     'minNights' in updates ||
                     'maxNights' in updates ||
                     'instantBook' in updates ||
-                    'petsAllowed' in updates
+                    'petsAllowed' in updates ||
+                    'smokingAllowed' in updates ||
+                    'eventsAllowed' in updates ||
+                    'checkInTime' in updates ||
+                    'checkOutTime' in updates ||
+                    'additionalRules' in updates ||
+                    'cancellationPolicy' in updates ||
+                    'nonRefundableOptionEnabled' in updates
                   ) {
                     setDetails((prev) => ({ ...prev, ...updates }));
                   }

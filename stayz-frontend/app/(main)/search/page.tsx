@@ -30,7 +30,7 @@ import {
 import { accommodationsApi } from '@/lib/api';
 import { PropertyCard, PropertyCardSkeleton } from '@/components/property/property-card';
 import { SearchMapView } from '@/components/map/search-map-view';
-import type { PropertyType } from '@/types';
+import { SPACE_TYPE_LABELS, type PropertyType, type SpaceType } from '@/types';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
 type SortOption = 'rating' | 'price_asc' | 'price_desc' | 'capacity_desc' | 'newest';
@@ -96,6 +96,10 @@ function SearchInner() {
 
   // Filter States
   const [selectedTypes, setSelectedTypes] = useState<PropertyType[]>([]);
+  const [selectedSpaceTypes, setSelectedSpaceTypes] = useState<SpaceType[]>([]);
+  const [minBedrooms, setMinBedrooms] = useState<number>(0);
+  const [minBeds, setMinBeds] = useState<number>(0);
+  const [minBathrooms, setMinBathrooms] = useState<number>(0);
   const [minPriceInput, setMinPriceInput] = useState<string>('');
   const [maxPriceInput, setMaxPriceInput] = useState<string>('');
   const [appliedPriceRange, setAppliedPriceRange] = useState<{ min?: number; max?: number } | null>(null);
@@ -193,6 +197,17 @@ function SearchInner() {
         if (selectedTypes.length > 0 && !selectedTypes.includes(item.propertyType)) {
           return false;
         }
+        // Space Type filter
+        if (
+          selectedSpaceTypes.length > 0 &&
+          !selectedSpaceTypes.includes(item.spaceType || 'ENTIRE_PLACE')
+        ) {
+          return false;
+        }
+        // Rooms & Beds filters
+        if (minBedrooms > 0 && (item.bedrooms ?? 1) < minBedrooms) return false;
+        if (minBeds > 0 && (item.beds ?? 1) < minBeds) return false;
+        if (minBathrooms > 0 && (item.bathrooms ?? 1) < minBathrooms) return false;
         // Amenities filter
         if (selectedAmenities.length > 0) {
           const itemAmenitiesLower = (item.amenityNames || []).map((a) => a.toLowerCase());
@@ -213,12 +228,18 @@ function SearchInner() {
         // Default: rating
         return (b.averageRating ?? 0) - (a.averageRating ?? 0);
       });
-  }, [results, selectedTypes, selectedAmenities, sortOption]);
+  }, [results, selectedTypes, selectedSpaceTypes, minBedrooms, minBeds, minBathrooms, selectedAmenities, sortOption]);
 
   // Handlers
   const handleToggleType = (type: PropertyType) => {
     setSelectedTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
+    );
+  };
+
+  const handleToggleSpaceType = (spaceType: SpaceType) => {
+    setSelectedSpaceTypes((prev) =>
+      prev.includes(spaceType) ? prev.filter((s) => s !== spaceType) : [...prev, spaceType]
     );
   };
 
@@ -250,6 +271,10 @@ function SearchInner() {
 
   const handleClearAllFilters = () => {
     setSelectedTypes([]);
+    setSelectedSpaceTypes([]);
+    setMinBedrooms(0);
+    setMinBeds(0);
+    setMinBathrooms(0);
     setAppliedPriceRange(null);
     setMinPriceInput('');
     setMaxPriceInput('');
@@ -266,6 +291,10 @@ function SearchInner() {
   // Active filter count for badge
   const activeFiltersCount =
     (selectedTypes.length > 0 ? 1 : 0) +
+    (selectedSpaceTypes.length > 0 ? 1 : 0) +
+    (minBedrooms > 0 ? 1 : 0) +
+    (minBeds > 0 ? 1 : 0) +
+    (minBathrooms > 0 ? 1 : 0) +
     (appliedPriceRange ? 1 : 0) +
     (instantBookOnly ? 1 : 0) +
     (petsAllowedOnly ? 1 : 0) +
@@ -989,36 +1018,141 @@ function SearchInner() {
                 </div>
               </div>
 
-              {/* 3. Guests Stepper */}
-              <div className="pt-5 border-t border-stone-100 flex items-center justify-between">
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                    Minimum Guests Capacity
-                  </h3>
-                  <p className="text-xs text-stone-400 mt-0.5">
-                    Show stays accommodating at least this many guests
-                  </p>
+              {/* 3. Guests & Rooms Steppers */}
+              <div className="pt-5 border-t border-stone-100 space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                  Rooms &amp; Capacity
+                </h3>
+
+                {/* Guests */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-sm font-semibold text-charcoal">Minimum Guests</div>
+                    <div className="text-xs text-stone-400">Show stays accommodating at least this many guests</div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={guestsCount <= 0}
+                      onClick={() => setGuestsCount((g) => Math.max(0, g - 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-bold text-charcoal w-8 text-center">
+                      {guestsCount > 0 ? guestsCount : 'Any'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={guestsCount >= 20}
+                      onClick={() => setGuestsCount((g) => Math.min(20, g + 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={guestsCount <= 0}
-                    onClick={() => setGuestsCount((g) => Math.max(0, g - 1))}
-                    className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold"
-                  >
-                    −
-                  </button>
-                  <span className="text-sm font-bold text-charcoal w-6 text-center">
-                    {guestsCount > 0 ? guestsCount : 'Any'}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={guestsCount >= 20}
-                    onClick={() => setGuestsCount((g) => Math.min(20, g + 1))}
-                    className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold"
-                  >
-                    +
-                  </button>
+
+                {/* Bedrooms */}
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-semibold text-charcoal">Minimum Bedrooms</div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={minBedrooms <= 0}
+                      onClick={() => setMinBedrooms((b) => Math.max(0, b - 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-bold text-charcoal w-8 text-center">
+                      {minBedrooms > 0 ? minBedrooms : 'Any'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={minBedrooms >= 10}
+                      onClick={() => setMinBedrooms((b) => Math.min(10, b + 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Beds */}
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-semibold text-charcoal">Minimum Beds</div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={minBeds <= 0}
+                      onClick={() => setMinBeds((b) => Math.max(0, b - 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-bold text-charcoal w-8 text-center">
+                      {minBeds > 0 ? minBeds : 'Any'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={minBeds >= 15}
+                      onClick={() => setMinBeds((b) => Math.min(15, b + 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bathrooms */}
+                <div className="flex items-center justify-between">
+                  <div className="text-sm font-semibold text-charcoal">Minimum Bathrooms</div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={minBathrooms <= 0}
+                      onClick={() => setMinBathrooms((b) => Math.max(0, b - 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-bold text-charcoal w-8 text-center">
+                      {minBathrooms > 0 ? minBathrooms : 'Any'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={minBathrooms >= 10}
+                      onClick={() => setMinBathrooms((b) => Math.min(10, b + 1))}
+                      className="w-8 h-8 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:border-charcoal disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-sm font-semibold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Space Type */}
+                <div className="pt-2">
+                  <div className="text-xs font-semibold text-stone-600 mb-2">Type of place</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['ENTIRE_PLACE', 'PRIVATE_ROOM', 'SHARED_ROOM'] as SpaceType[]).map((st) => {
+                      const isSelected = selectedSpaceTypes.includes(st);
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => handleToggleSpaceType(st)}
+                          className={`px-3 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                            isSelected
+                              ? 'border-burgundy bg-burgundy/5 text-burgundy font-semibold'
+                              : 'border-stone-200 text-stone-700 hover:border-stone-300'
+                          }`}
+                        >
+                          {SPACE_TYPE_LABELS[st]}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 

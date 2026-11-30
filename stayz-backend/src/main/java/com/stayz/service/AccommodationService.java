@@ -7,7 +7,9 @@ import com.stayz.entity.Accommodation;
 import com.stayz.entity.Amenity;
 import com.stayz.entity.Photo;
 import com.stayz.entity.User;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.PublicationStatus;
+import com.stayz.enums.SpaceType;
 import com.stayz.exception.BadRequestException;
 import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -66,9 +69,20 @@ public class AccommodationService {
 
     @Transactional(readOnly = true)
     public List<AccommodationResponse> getMyListings(User host) {
+        Map<Long, BigDecimal> earningsByAcc = new HashMap<>();
+        for (Object[] row : bookingRepository.findHostEarningRows(host.getId())) {
+            Long accId = (Long) row[0];
+            BigDecimal payout = (BigDecimal) row[1];
+            BigDecimal total = (BigDecimal) row[2];
+            BigDecimal amount = payout != null
+                    ? payout
+                    : (total != null ? total.multiply(new BigDecimal("0.90")).setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+            earningsByAcc.merge(accId, amount, BigDecimal::add);
+        }
+
         return accommodationRepository.findByHostId(host.getId())
                 .stream()
-                .map(this::toResponse)
+                .map(a -> toResponse(a, earningsByAcc.getOrDefault(a.getId(), BigDecimal.ZERO)))
                 .toList();
     }
 
@@ -85,6 +99,7 @@ public class AccommodationService {
                 .title(request.getTitle().trim())
                 .description(request.getDescription())
                 .propertyType(request.getPropertyType())
+                .spaceType(request.getSpaceType() != null ? request.getSpaceType() : SpaceType.ENTIRE_PLACE)
                 .address(request.getAddress().trim())
                 .city(request.getCity().trim())
                 .postalCode(request.getPostalCode())
@@ -92,11 +107,21 @@ public class AccommodationService {
                 .latitude(request.getLatitude())
                 .longitude(request.getLongitude())
                 .maxCapacity(request.getMaxCapacity())
+                .bedrooms(request.getBedrooms() != null ? request.getBedrooms() : 1)
+                .beds(request.getBeds() != null ? request.getBeds() : 1)
+                .bathrooms(request.getBathrooms() != null ? request.getBathrooms() : BigDecimal.ONE)
                 .pricePerNight(request.getPricePerNight())
                 .availabilityWindow(request.getAvailabilityWindow())
                 .advanceNoticeDays(request.getAdvanceNoticeDays())
                 .instantBook(Boolean.TRUE.equals(request.getInstantBook()))
                 .petsAllowed(Boolean.TRUE.equals(request.getPetsAllowed()))
+                .smokingAllowed(Boolean.TRUE.equals(request.getSmokingAllowed()))
+                .eventsAllowed(Boolean.TRUE.equals(request.getEventsAllowed()))
+                .checkInTime(request.getCheckInTime() != null && !request.getCheckInTime().isBlank() ? request.getCheckInTime().trim() : "15:00")
+                .checkOutTime(request.getCheckOutTime() != null && !request.getCheckOutTime().isBlank() ? request.getCheckOutTime().trim() : "11:00")
+                .additionalRules(request.getAdditionalRules() != null && !request.getAdditionalRules().isBlank() ? request.getAdditionalRules().trim() : null)
+                .cancellationPolicy(request.getCancellationPolicy() != null ? request.getCancellationPolicy() : CancellationPolicy.FLEXIBLE)
+                .nonRefundableOptionEnabled(Boolean.TRUE.equals(request.getNonRefundableOptionEnabled()))
                 .minNights(request.getMinNights())
                 .maxNights(request.getMaxNights())
                 .publicationStatus(request.getPublicationStatus() != null ? request.getPublicationStatus() : PublicationStatus.PUBLISHED)
@@ -119,6 +144,7 @@ public class AccommodationService {
         accommodation.setTitle(request.getTitle().trim());
         accommodation.setDescription(request.getDescription());
         accommodation.setPropertyType(request.getPropertyType());
+        accommodation.setSpaceType(request.getSpaceType() != null ? request.getSpaceType() : SpaceType.ENTIRE_PLACE);
         accommodation.setAddress(request.getAddress().trim());
         accommodation.setCity(request.getCity().trim());
         accommodation.setPostalCode(request.getPostalCode());
@@ -126,11 +152,21 @@ public class AccommodationService {
         accommodation.setLatitude(request.getLatitude());
         accommodation.setLongitude(request.getLongitude());
         accommodation.setMaxCapacity(request.getMaxCapacity());
+        accommodation.setBedrooms(request.getBedrooms() != null ? request.getBedrooms() : 1);
+        accommodation.setBeds(request.getBeds() != null ? request.getBeds() : 1);
+        accommodation.setBathrooms(request.getBathrooms() != null ? request.getBathrooms() : BigDecimal.ONE);
         accommodation.setPricePerNight(request.getPricePerNight());
         accommodation.setAvailabilityWindow(request.getAvailabilityWindow());
         accommodation.setAdvanceNoticeDays(request.getAdvanceNoticeDays());
         accommodation.setInstantBook(Boolean.TRUE.equals(request.getInstantBook()));
         accommodation.setPetsAllowed(Boolean.TRUE.equals(request.getPetsAllowed()));
+        accommodation.setSmokingAllowed(Boolean.TRUE.equals(request.getSmokingAllowed()));
+        accommodation.setEventsAllowed(Boolean.TRUE.equals(request.getEventsAllowed()));
+        accommodation.setCheckInTime(request.getCheckInTime() != null && !request.getCheckInTime().isBlank() ? request.getCheckInTime().trim() : "15:00");
+        accommodation.setCheckOutTime(request.getCheckOutTime() != null && !request.getCheckOutTime().isBlank() ? request.getCheckOutTime().trim() : "11:00");
+        accommodation.setAdditionalRules(request.getAdditionalRules() != null && !request.getAdditionalRules().isBlank() ? request.getAdditionalRules().trim() : null);
+        accommodation.setCancellationPolicy(request.getCancellationPolicy() != null ? request.getCancellationPolicy() : CancellationPolicy.FLEXIBLE);
+        accommodation.setNonRefundableOptionEnabled(Boolean.TRUE.equals(request.getNonRefundableOptionEnabled()));
         accommodation.setMinNights(request.getMinNights());
         accommodation.setMaxNights(request.getMaxNights());
         if (request.getPublicationStatus() != null) {
@@ -262,6 +298,10 @@ public class AccommodationService {
     }
 
     private AccommodationResponse toResponse(Accommodation a) {
+        return toResponse(a, null);
+    }
+
+    private AccommodationResponse toResponse(Accommodation a, BigDecimal totalEarnings) {
         Double avgRating = reviewRepository.findAverageRatingByAccommodationId(a.getId());
         Double roundedAvg = avgRating != null ? Math.round(avgRating * 10.0) / 10.0 : null;
 
@@ -290,6 +330,7 @@ public class AccommodationService {
                 .title(a.getTitle())
                 .description(a.getDescription())
                 .propertyType(a.getPropertyType())
+                .spaceType(a.getSpaceType() != null ? a.getSpaceType() : SpaceType.ENTIRE_PLACE)
                 .address(a.getAddress())
                 .city(a.getCity())
                 .postalCode(a.getPostalCode())
@@ -297,11 +338,22 @@ public class AccommodationService {
                 .latitude(a.getLatitude())
                 .longitude(a.getLongitude())
                 .maxCapacity(a.getMaxCapacity())
+                .bedrooms(a.getBedrooms() != null ? a.getBedrooms() : 1)
+                .beds(a.getBeds() != null ? a.getBeds() : 1)
+                .bathrooms(a.getBathrooms() != null ? a.getBathrooms() : BigDecimal.ONE)
                 .pricePerNight(a.getPricePerNight())
                 .availabilityWindow(a.getAvailabilityWindow())
                 .advanceNoticeDays(a.getAdvanceNoticeDays())
                 .instantBook(a.getInstantBook())
                 .petsAllowed(Boolean.TRUE.equals(a.getPetsAllowed()))
+                .smokingAllowed(Boolean.TRUE.equals(a.getSmokingAllowed()))
+                .eventsAllowed(Boolean.TRUE.equals(a.getEventsAllowed()))
+                .checkInTime(a.getCheckInTime() != null ? a.getCheckInTime() : "15:00")
+                .checkOutTime(a.getCheckOutTime() != null ? a.getCheckOutTime() : "11:00")
+                .additionalRules(a.getAdditionalRules())
+                .cancellationPolicy(a.getCancellationPolicy() != null ? a.getCancellationPolicy() : CancellationPolicy.FLEXIBLE)
+                .nonRefundableOptionEnabled(Boolean.TRUE.equals(a.getNonRefundableOptionEnabled()))
+                .totalEarnings(totalEarnings)
                 .minNights(a.getMinNights())
                 .maxNights(a.getMaxNights())
                 .publicationStatus(a.getPublicationStatus())

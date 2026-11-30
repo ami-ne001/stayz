@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -9,7 +10,6 @@ import {
   CreditCard,
   Calendar,
   Users,
-  ShieldCheck,
   Loader2,
   AlertCircle,
   CheckCircle2,
@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 import { paymentsApi, type PaymentIntentResponse } from '@/lib/api';
 import { getErrorMessage } from '@/lib/api/client';
 import { useAuth } from '@/hooks';
-import { formatGuestBreakdown } from '@/types';
+import { formatGuestBreakdown, CANCELLATION_POLICY_META, type CancellationPolicy } from '@/types';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -35,6 +35,7 @@ interface PaymentModalProps {
     pricePerNight: number;
     photoUrls?: string[];
     instantBook?: boolean;
+    cancellationPolicy?: CancellationPolicy;
     hostId?: number;
   };
   checkInDate: string;
@@ -44,6 +45,7 @@ interface PaymentModalProps {
   children?: number;
   infants?: number;
   pets?: number;
+  nonRefundable?: boolean;
   nights: number;
 }
 
@@ -69,6 +71,7 @@ export function PaymentModal({
   children,
   infants,
   pets,
+  nonRefundable = false,
   nights,
 }: PaymentModalProps) {
   const router = useRouter();
@@ -135,6 +138,7 @@ export function PaymentModal({
         children: children ?? 0,
         infants: infants ?? 0,
         pets: pets ?? 0,
+        nonRefundable,
       })
       .then((data) => {
         if (!isMounted) return;
@@ -158,7 +162,7 @@ export function PaymentModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, accommodation.id, accommodation.hostId, checkInDate, checkOutDate, numberOfGuests, isAuthenticated, isHost, user]);
+  }, [isOpen, accommodation.id, accommodation.hostId, checkInDate, checkOutDate, numberOfGuests, nonRefundable, isAuthenticated, isHost, user]);
 
   // Card formatting helpers
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,7 +195,9 @@ export function PaymentModal({
   const brand = useMemo(() => detectCardBrand(cleanDigits), [cleanDigits]);
 
   // Pricing calculations
-  const totalAmount = intentData?.amount ?? accommodation.pricePerNight * nights;
+  const subtotalAmount = accommodation.pricePerNight * nights;
+  const discountAmount = nonRefundable ? subtotalAmount * 0.1 : 0;
+  const totalAmount = intentData?.amount ?? (subtotalAmount - discountAmount);
   const formattedTotal = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -200,7 +206,12 @@ export function PaymentModal({
   const formattedSubtotal = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-  }).format(accommodation.pricePerNight * nights);
+  }).format(subtotalAmount);
+
+  const formattedDiscount = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(discountAmount);
 
   // Form submission & payment confirmation
   const handlePaymentSubmit = async (e: React.FormEvent) => {
@@ -249,6 +260,7 @@ export function PaymentModal({
           children: children ?? 0,
           infants: infants ?? 0,
           pets: pets ?? 0,
+          nonRefundable,
         });
         intentId = freshIntent.paymentIntentId;
       }
@@ -267,6 +279,7 @@ export function PaymentModal({
         children: children ?? 0,
         infants: infants ?? 0,
         pets: pets ?? 0,
+        nonRefundable,
         paymentIntentId: intentId,
         cardLast4,
       });
@@ -296,40 +309,38 @@ export function PaymentModal({
 
   if (!isOpen) return null;
 
+  if (!isOpen || typeof document === 'undefined') return null;
+
   const photo =
     accommodation.photoUrls && accommodation.photoUrls.length > 0
       ? accommodation.photoUrls[0]
       : 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=600&h=400&fit=crop';
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 sm:p-6 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3 sm:p-4 animate-in fade-in duration-200 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-[#E8E4DE] overflow-hidden my-auto"
+        className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-[#E8E4DE] my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 sm:px-8 py-5 border-b border-[#EFECE6] bg-[#FAF8F5]">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-[#EFECE6] bg-[#FAF8F5]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#6E1E2A] text-white flex items-center justify-center shadow-sm">
-              <CreditCard size={20} />
+            <div className="w-9 h-9 rounded-xl bg-[#6E1E2A] text-white flex items-center justify-center shadow-sm">
+              <CreditCard size={18} />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2
-                  className="text-[18px] sm:text-[20px] font-black text-[#1E1E1E]"
+                  className="text-[17px] sm:text-[18px] font-black text-[#1E1E1E]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Confirm and Pay
                 </h2>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  <ShieldCheck size={12} />
-                  Stripe SSL
-                </span>
               </div>
-              <p className="text-[12px] text-[#777]">
+              <p className="text-[11px] text-[#777]">
                 Complete your reservation securely • Instant confirmation
               </p>
             </div>
@@ -426,10 +437,10 @@ export function PaymentModal({
           /* Main 2-Column Checkout Layout */
           <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#EFECE6]">
             {/* Left Column: Interactive Payment & Card Details (7 cols) */}
-            <div className="lg:col-span-7 p-6 sm:p-8 space-y-6">
+            <div className="lg:col-span-7 p-5 sm:p-6 space-y-4">
               {/* Realistic Virtual Card Preview */}
               <div
-                className="relative w-full max-w-[370px] mx-auto h-[210px] rounded-2xl p-6 text-white shadow-xl overflow-hidden transition-transform duration-300 select-none"
+                className="relative w-full max-w-[330px] mx-auto h-[168px] rounded-2xl p-4 text-white shadow-xl overflow-hidden transition-transform duration-300 select-none"
                 style={{
                   background:
                     'linear-gradient(135deg, #18090C 0%, #46111C 45%, #6E1E2A 85%, #240B10 100%)',
@@ -437,14 +448,14 @@ export function PaymentModal({
                 }}
               >
                 {/* Subtle Card Ambient Accents */}
-                <div className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-white/5 blur-2xl pointer-events-none" />
-                <div className="absolute -left-12 -bottom-12 w-44 h-44 rounded-full bg-[#E8A838]/10 blur-2xl pointer-events-none" />
+                <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-white/5 blur-2xl pointer-events-none" />
+                <div className="absolute -left-12 -bottom-12 w-40 h-40 rounded-full bg-[#E8A838]/10 blur-2xl pointer-events-none" />
 
                 {/* Card Top Row: Chip + Brand */}
-                <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center justify-between mb-3">
                   {/* EMV Chip & Contactless */}
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-8 rounded-md bg-gradient-to-tr from-amber-200 via-amber-300 to-amber-100 border border-amber-400/50 shadow-inner flex items-center justify-center p-1 relative overflow-hidden">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-7 rounded-md bg-gradient-to-tr from-amber-200 via-amber-300 to-amber-100 border border-amber-400/50 shadow-inner flex items-center justify-center p-1 relative overflow-hidden">
                       <div className="w-full h-full border border-amber-700/20 rounded-xs flex flex-col justify-between py-0.5">
                         <div className="w-full h-[1px] bg-amber-700/30" />
                         <div className="w-full h-[1px] bg-amber-700/30" />
@@ -496,14 +507,14 @@ export function PaymentModal({
                 </div>
 
                 {/* Card Number Embossed */}
-                <div className="my-3">
-                  <div className="font-mono text-[17px] sm:text-[19px] tracking-[0.16em] font-bold text-white drop-shadow-sm whitespace-nowrap">
+                <div className="my-2">
+                  <div className="font-mono text-[15px] sm:text-[17px] tracking-[0.15em] font-bold text-white drop-shadow-sm whitespace-nowrap">
                     {cardNumber || '••••  ••••  ••••  ••••'}
                   </div>
                 </div>
 
                 {/* Card Bottom Row: Holder Name + Expiry */}
-                <div className="flex items-end justify-between pt-2">
+                <div className="flex items-end justify-between pt-1">
                   <div className="min-w-0 pr-4">
                     <div className="text-[8px] uppercase tracking-[0.18em] text-white/60 font-semibold mb-0.5">
                       Cardholder
@@ -524,28 +535,29 @@ export function PaymentModal({
               </div>
 
               {/* Interactive Card Inputs Form */}
-              <form onSubmit={handlePaymentSubmit} className="space-y-4 pt-1">
+              <form onSubmit={handlePaymentSubmit} className="space-y-3">
                 {/* Cardholder Name Input */}
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1">
                     Cardholder Name
                   </label>
                   <input
                     type="text"
                     required
+                    autoComplete="off"
                     value={cardholderName}
                     onChange={(e) => {
                       setCardholderName(e.target.value.toUpperCase());
                       if (formError) setFormError(null);
                     }}
                     placeholder="e.g. JANE DOE"
-                    className="w-full h-11 px-4 rounded-xl border border-[#D5D0C9] bg-white text-[14px] text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition uppercase tracking-wide font-medium"
+                    className="w-full h-10 px-4 rounded-xl border border-[#D5D0C9] bg-white text-[14px] text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition uppercase tracking-wide font-medium [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] [&:-webkit-autofill]:[-webkit-text-fill-color:#1E1E1E]"
                   />
                 </div>
 
                 {/* Card Number Input */}
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between mb-1">
                     <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555]">
                       Card Number
                     </label>
@@ -555,14 +567,15 @@ export function PaymentModal({
                     <input
                       type="text"
                       inputMode="numeric"
+                      autoComplete="off"
                       required
                       value={cardNumber}
                       onChange={handleCardNumberChange}
                       placeholder="1234 1234 1234 1234"
-                      className="w-full h-11 pl-4 pr-12 rounded-xl border border-[#D5D0C9] bg-white text-[15px] font-mono font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition tracking-wider"
+                      className="w-full h-10 pl-4 pr-12 rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-mono font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition tracking-wider [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] [&:-webkit-autofill]:[-webkit-text-fill-color:#1E1E1E]"
                     />
                     <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#888] pointer-events-none">
-                      <CreditCard size={18} className="text-[#6E1E2A]" />
+                      <CreditCard size={17} className="text-[#6E1E2A]" />
                     </div>
                   </div>
                 </div>
@@ -570,22 +583,23 @@ export function PaymentModal({
                 {/* Expiry + CVV + ZIP in 3 columns */}
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1">
                       Expiry Date
                     </label>
                     <input
                       type="text"
                       inputMode="numeric"
+                      autoComplete="off"
                       required
                       value={expiry}
                       onChange={handleExpiryChange}
                       placeholder="MM/YY"
-                      className="w-full h-11 px-3 text-center rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-mono font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition"
+                      className="w-full h-10 px-3 text-center rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-mono font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] [&:-webkit-autofill]:[-webkit-text-fill-color:#1E1E1E]"
                     />
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center justify-between mb-1">
                       <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555]">
                         CVV / CVC
                       </label>
@@ -594,27 +608,29 @@ export function PaymentModal({
                       <input
                         type="password"
                         inputMode="numeric"
+                        autoComplete="new-password"
                         maxLength={4}
                         required
                         value={cvv}
                         onChange={handleCvvChange}
                         placeholder="123"
-                        className="w-full h-11 pl-3 pr-7 text-center rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-mono font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition tracking-widest"
+                        className="w-full h-10 pl-3 pr-7 text-center rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-mono font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition tracking-widest [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] [&:-webkit-autofill]:[-webkit-text-fill-color:#1E1E1E]"
                       />
                       <Lock size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#aaa]" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1.5">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1">
                       ZIP / Postal
                     </label>
                     <input
                       type="text"
+                      autoComplete="off"
                       value={zipCode}
                       onChange={(e) => setZipCode(e.target.value)}
                       placeholder="10001"
-                      className="w-full h-11 px-3 text-center rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition"
+                      className="w-full h-10 px-3 text-center rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] [&:-webkit-autofill]:[-webkit-text-fill-color:#1E1E1E]"
                     />
                   </div>
                 </div>
@@ -651,27 +667,27 @@ export function PaymentModal({
             </div>
 
             {/* Right Column: Order Summary & Guarantee (5 cols) */}
-            <div className="lg:col-span-5 p-6 sm:p-8 bg-[#FAF8F5] flex flex-col justify-between space-y-6">
-              <div className="space-y-5">
+            <div className="lg:col-span-5 p-5 sm:p-6 bg-[#FAF8F5] flex flex-col justify-between space-y-4">
+              <div className="space-y-3.5">
                 <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#777] block">
                   Reservation Summary
                 </span>
 
                 {/* Accommodation Card */}
-                <div className="flex gap-3.5 items-start bg-white p-3.5 rounded-2xl border border-[#E8E4DE] shadow-2xs">
+                <div className="flex gap-3 items-start bg-white p-3 rounded-2xl border border-[#E8E4DE] shadow-2xs">
                   <img
                     src={photo}
                     alt={accommodation.title || 'Accommodation'}
-                    className="w-20 h-20 rounded-xl object-cover shrink-0 border border-[#E8E4DE]"
+                    className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#E8E4DE]"
                   />
                   <div className="min-w-0 flex-1">
                     <h4 className="text-[13px] font-bold text-[#1E1E1E] leading-snug line-clamp-2">
                       {accommodation.title}
                     </h4>
-                    <p className="text-[11px] text-[#777] mt-1 truncate">
+                    <p className="text-[11px] text-[#777] mt-0.5 truncate">
                       {accommodation.city}, {accommodation.country}
                     </p>
-                    <div className="flex items-center gap-2 mt-2">
+                    <div className="flex items-center gap-2 mt-1.5">
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#6E1E2A] bg-[#6E1E2A]/10 px-2 py-0.5 rounded-md">
                         {accommodation.instantBook ? '⚡ Instant Book' : '📋 Request Approval'}
                       </span>
@@ -680,7 +696,7 @@ export function PaymentModal({
                 </div>
 
                 {/* Stay Details */}
-                <div className="bg-white rounded-2xl border border-[#E8E4DE] p-4 space-y-2.5 text-[12px] shadow-2xs">
+                <div className="bg-white rounded-2xl border border-[#E8E4DE] p-3 space-y-2 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between text-[#555]">
                     <span className="flex items-center gap-1.5 font-medium">
                       <Calendar size={13} className="text-[#6E1E2A]" />
@@ -711,16 +727,22 @@ export function PaymentModal({
                 </div>
 
                 {/* Price Breakdown */}
-                <div className="bg-white rounded-2xl border border-[#E8E4DE] p-4 space-y-2.5 text-[12px] shadow-2xs">
+                <div className="bg-white rounded-2xl border border-[#E8E4DE] p-3 space-y-2 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between text-[#555]">
                     <span>
                       ${Math.round(accommodation.pricePerNight)} × {nights} nights
                     </span>
                     <span className="font-medium text-[#1E1E1E]">{formattedSubtotal}</span>
                   </div>
+                  {nonRefundable && (
+                    <div className="flex items-center justify-between text-[#555]">
+                      <span>Non-refundable discount (10%)</span>
+                      <span className="font-semibold text-[#6E1E2A]">−{formattedDiscount}</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-[#555]">
                     <span>Stayz Service Fee</span>
-                    <span className="font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                    <span className="font-medium bg-[#FAFAF9] px-1.5 py-0.5 rounded">
                       Free
                     </span>
                   </div>
@@ -740,21 +762,31 @@ export function PaymentModal({
                 </div>
               </div>
 
-              {/* Trust signals footer */}
-              <div className="space-y-2 pt-2 border-t border-[#EFECE6]">
-                <div className="flex items-center gap-2 text-[11px] text-[#666]">
-                  <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
-                  <span>Encrypted 256-bit SSL transaction via Stripe</span>
-                </div>
-                <div className="flex items-center gap-2 text-[11px] text-[#666]">
-                  <BadgeCheck size={14} className="text-[#6E1E2A] shrink-0" />
-                  <span>Free cancellation up to 48h before check-in</span>
+              {/* Cancellation policy footer */}
+              <div className="pt-2 border-t border-[#EFECE6]">
+                <div className="flex items-start gap-2 text-[11px] text-[#666]">
+                  <BadgeCheck size={14} className="text-[#6E1E2A] shrink-0 mt-0.5" />
+                  <span>
+                    {nonRefundable ? (
+                      <>
+                        <strong className="text-[#1E1E1E]">Non-refundable (-10%):</strong> No refund if cancelled.
+                      </>
+                    ) : (
+                      <>
+                        <strong className="text-[#1E1E1E]">
+                          {CANCELLATION_POLICY_META[accommodation.cancellationPolicy || 'FLEXIBLE'].label} policy:
+                        </strong>{' '}
+                        {CANCELLATION_POLICY_META[accommodation.cancellationPolicy || 'FLEXIBLE'].shortDesc}
+                      </>
+                    )}
+                  </span>
                 </div>
               </div>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

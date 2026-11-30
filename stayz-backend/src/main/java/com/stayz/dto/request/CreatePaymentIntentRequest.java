@@ -40,5 +40,7 @@ public class CreatePaymentIntentRequest {
 
     @Min(0)
     private Integer pets;
+
+    private Boolean nonRefundable = false;
 }
 

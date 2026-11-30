@@ -1,8 +1,10 @@
 package com.stayz.entity;
 
 import com.stayz.enums.AvailabilityWindow;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.PropertyType;
 import com.stayz.enums.PublicationStatus;
+import com.stayz.enums.SpaceType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -38,6 +40,11 @@ public class Accommodation {
     @Column(nullable = false, length = 30)
     private PropertyType propertyType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    @Builder.Default
+    private SpaceType spaceType = SpaceType.ENTIRE_PLACE;
+
     @Column(nullable = false)
     private String address;
 
@@ -58,6 +65,16 @@ public class Accommodation {
     @Column(nullable = false)
     private Integer maxCapacity;
 
+    @Builder.Default
+    private Integer bedrooms = 1;
+
+    @Builder.Default
+    private Integer beds = 1;
+
+    @Column(precision = 3, scale = 1)
+    @Builder.Default
+    private BigDecimal bathrooms = BigDecimal.ONE;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal pricePerNight;
 
@@ -76,6 +93,31 @@ public class Accommodation {
     @Column(nullable = false)
     @Builder.Default
     private Boolean petsAllowed = false;
+
+    @Builder.Default
+    private Boolean smokingAllowed = false;
+
+    @Builder.Default
+    private Boolean eventsAllowed = false;
+
+    @Column(length = 10)
+    @Builder.Default
+    private String checkInTime = "15:00";
+
+    @Column(length = 10)
+    @Builder.Default
+    private String checkOutTime = "11:00";
+
+    @Column(columnDefinition = "TEXT")
+    private String additionalRules;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    @Builder.Default
+    private CancellationPolicy cancellationPolicy = CancellationPolicy.FLEXIBLE;
+
+    @Builder.Default
+    private Boolean nonRefundableOptionEnabled = false;
 
     @Column(nullable = false)
     @Builder.Default

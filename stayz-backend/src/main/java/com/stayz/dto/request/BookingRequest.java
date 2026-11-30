@@ -38,4 +38,6 @@ public class BookingRequest {
 
     @Min(value = 0, message = "Pets count cannot be negative")
     private Integer pets;
+
+    private Boolean nonRefundable = false;
 }

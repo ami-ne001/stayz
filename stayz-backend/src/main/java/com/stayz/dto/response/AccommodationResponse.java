@@ -1,8 +1,10 @@
 package com.stayz.dto.response;
 
 import com.stayz.enums.AvailabilityWindow;
+import com.stayz.enums.CancellationPolicy;
 import com.stayz.enums.PropertyType;
 import com.stayz.enums.PublicationStatus;
+import com.stayz.enums.SpaceType;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -28,6 +30,7 @@ public class AccommodationResponse {
     private String title;
     private String description;
     private PropertyType propertyType;
+    private SpaceType spaceType;
     private String address;
     private String city;
     private String postalCode;
@@ -35,11 +38,22 @@ public class AccommodationResponse {
     private BigDecimal latitude;
     private BigDecimal longitude;
     private Integer maxCapacity;
+    private Integer bedrooms;
+    private Integer beds;
+    private BigDecimal bathrooms;
     private BigDecimal pricePerNight;
     private AvailabilityWindow availabilityWindow;
     private Integer advanceNoticeDays;
     private Boolean instantBook;
     private Boolean petsAllowed;
+    private Boolean smokingAllowed;
+    private Boolean eventsAllowed;
+    private String checkInTime;
+    private String checkOutTime;
+    private String additionalRules;
+    private CancellationPolicy cancellationPolicy;
+    private Boolean nonRefundableOptionEnabled;
+    private BigDecimal totalEarnings;
     private Integer minNights;
     private Integer maxNights;
     private PublicationStatus publicationStatus;

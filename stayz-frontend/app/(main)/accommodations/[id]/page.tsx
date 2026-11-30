@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Star, MapPin, Users, BedDouble, Bath, Zap, PawPrint, ChevronLeft, ChevronRight, ChevronDown, Plus, Minus, Loader2, Heart, Calendar as CalendarIcon, Flag, User, Globe, Briefcase, ShieldCheck
+  Star, MapPin, Users, BedDouble, Bath, Zap, PawPrint, DoorOpen, Clock, CigaretteOff, PartyPopper, ChevronLeft, ChevronRight, ChevronDown, Plus, Minus, Loader2, Heart, Calendar as CalendarIcon, Flag, User, Globe, Briefcase, ShieldCheck
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { accommodationsApi, bookingsApi } from '@/lib/api';
@@ -16,8 +16,8 @@ import { DateRangeCalendar } from '@/components/accommodation/date-range-calenda
 import { ReviewsSection } from '@/components/property/reviews-section';
 import { ReportModal } from '@/components/report/report-modal';
 import { PaymentModal } from '@/components/booking/payment-modal';
-import type { AccommodationCalendarResponse } from '@/types';
-import { formatGuestSummary } from '@/types';
+import type { AccommodationCalendarResponse, CancellationPolicy } from '@/types';
+import { formatGuestSummary, SPACE_TYPE_LABELS, CANCELLATION_POLICY_META } from '@/types';
 import { PropertyMap } from '@/components/map/property-map';
 import { AmenityIcon } from '@/components/ui/amenity-icon';
 
@@ -127,6 +127,8 @@ function BookingPanel({
     maxCapacity: number;
     instantBook: boolean;
     petsAllowed?: boolean;
+    cancellationPolicy?: CancellationPolicy;
+    nonRefundableOptionEnabled?: boolean;
     photoUrls?: string[];
     hostId?: number;
   };
@@ -146,6 +148,7 @@ function BookingPanel({
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const [pets, setPets] = useState(0);
+  const [nonRefundable, setNonRefundable] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -213,7 +216,9 @@ function BookingPanel({
   }, [isCalendarOpen]);
 
   const nights = nightsBetween(checkIn, checkOut);
-  const total = nights * accommodation.pricePerNight;
+  const subtotal = nights * accommodation.pricePerNight;
+  const discount = nonRefundable ? subtotal * 0.1 : 0;
+  const total = subtotal - discount;
 
   const { mutate: book, isPending } = useMutation({
     mutationFn: () =>
@@ -226,6 +231,7 @@ function BookingPanel({
         children,
         infants,
         pets,
+        nonRefundable,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
@@ -484,16 +490,73 @@ function BookingPanel({
         )}
       </div>
 
+      {/* Cancellation / Rate Option (when host enables Non-Refundable 10% off) */}
+      {accommodation.nonRefundableOptionEnabled && (
+        <div className="mb-4 space-y-2">
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#777] block">
+            Choose rate option
+          </span>
+          <button
+            type="button"
+            onClick={() => setNonRefundable(false)}
+            className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+              !nonRefundable
+                ? 'border-[#6E1E2A] bg-[#6E1E2A]/5'
+                : 'border-[#E0DBD4] hover:border-[#bbb]'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[12px] font-bold text-[#1E1E1E]">
+              <span>Standard · Refundable</span>
+              <span>${Math.round(accommodation.pricePerNight)}/night</span>
+            </div>
+            <p className="text-[11px] text-[#777] mt-0.5">
+              {CANCELLATION_POLICY_META[accommodation.cancellationPolicy || 'FLEXIBLE'].shortDesc}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setNonRefundable(true)}
+            className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+              nonRefundable
+                ? 'border-[#6E1E2A] bg-[#6E1E2A]/5'
+                : 'border-[#E0DBD4] hover:border-[#bbb]'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[12px] font-bold text-[#1E1E1E]">
+              <span className="flex items-center gap-1.5">
+                Non-refundable
+                <span className="px-1.5 py-0.5 rounded bg-[#F2ECE4] text-[#6E1E2A] text-[10px] font-bold">
+                  -10%
+                </span>
+              </span>
+              <span className="text-[#1E1E1E]">
+                ${Math.round(accommodation.pricePerNight * 0.9)}/night
+              </span>
+            </div>
+            <p className="text-[11px] text-[#777] mt-0.5">
+              Save 10% — no refund if you cancel
+            </p>
+          </button>
+        </div>
+      )}
+
       {/* Price breakdown */}
       {nights > 0 && (
         <div className="border-t border-[#F0EDE9] pt-4 mb-4 space-y-2 text-[13px]">
           <div className="flex justify-between">
             <span className="text-[#777]">${Math.round(accommodation.pricePerNight)} × {nights} night{nights !== 1 ? 's' : ''}</span>
-            <span className="font-semibold">${Math.round(total)}</span>
+            <span className="font-semibold">${subtotal.toFixed(2)}</span>
           </div>
+          {nonRefundable && (
+            <div className="flex justify-between text-[#555]">
+              <span>Non-refundable discount (10%)</span>
+              <span className="font-semibold text-[#6E1E2A]">−${discount.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex justify-between font-bold text-[14px] pt-1 border-t border-[#F0EDE9]">
             <span>Total</span>
-            <span>${Math.round(total)}</span>
+            <span>${total.toFixed(2)}</span>
           </div>
         </div>
       )}
@@ -526,6 +589,7 @@ function BookingPanel({
           children={children}
           infants={infants}
           pets={pets}
+          nonRefundable={nonRefundable}
           nights={nights}
         />
       )}
@@ -648,6 +712,7 @@ export default function AccommodationDetailPage({
           {acc.city}, {acc.country}
         </span>
         <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#6E1E2A]">
+          {acc.spaceType ? `${SPACE_TYPE_LABELS[acc.spaceType]} · ` : ''}
           {acc.propertyType.charAt(0) + acc.propertyType.slice(1).toLowerCase()}
         </span>
         {acc.hostId && (
@@ -681,22 +746,34 @@ export default function AccommodationDetailPage({
           <Thumbnails photos={photos} active={galleryIdx} onSelect={setGalleryIdx} />
 
           {/* Quick stats */}
-          <div className="flex flex-wrap gap-6 py-5 border-t border-b border-[#F0EDE9] mb-6">
+          <div className="flex flex-wrap gap-x-6 gap-y-3 py-5 border-t border-b border-[#F0EDE9] mb-6">
             <div className="flex items-center gap-2 text-[13px] text-[#555]">
               <Users size={16} className="text-[#6E1E2A]" />
-              <span className="font-semibold">{acc.maxCapacity}</span> guests
+              <span className="font-semibold">{acc.maxCapacity}</span> guest{acc.maxCapacity !== 1 ? 's' : ''}
+            </div>
+            <div className="flex items-center gap-2 text-[13px] text-[#555]">
+              <DoorOpen size={16} className="text-[#6E1E2A]" />
+              {(acc.bedrooms ?? 1) === 0 ? (
+                <span className="font-semibold">Studio</span>
+              ) : (
+                <>
+                  <span className="font-semibold">{acc.bedrooms ?? 1}</span> bedroom{(acc.bedrooms ?? 1) !== 1 ? 's' : ''}
+                </>
+              )}
             </div>
             <div className="flex items-center gap-2 text-[13px] text-[#555]">
               <BedDouble size={16} className="text-[#6E1E2A]" />
-              Min <span className="font-semibold ml-1">{acc.minNights}</span>&nbsp;night{acc.minNights !== 1 ? 's' : ''}
+              <span className="font-semibold">{acc.beds ?? 1}</span> bed{(acc.beds ?? 1) !== 1 ? 's' : ''}
             </div>
             <div className="flex items-center gap-2 text-[13px] text-[#555]">
               <Bath size={16} className="text-[#6E1E2A]" />
-              Max <span className="font-semibold ml-1">{acc.maxNights}</span>&nbsp;nights
+              <span className="font-semibold">{acc.bathrooms ?? 1}</span> bath{(acc.bathrooms ?? 1) !== 1 ? 's' : ''}
             </div>
             <div className="flex items-center gap-2 text-[13px] text-[#555]">
-              <PawPrint size={16} className={acc.petsAllowed ? 'text-[#6E1E2A]' : 'text-[#aaa]'} />
-              <span className="font-semibold">{acc.petsAllowed ? 'Pets allowed' : 'No pets'}</span>
+              <Clock size={16} className="text-[#6E1E2A]" />
+              <span>
+                <span className="font-semibold">{acc.minNights}</span>–<span className="font-semibold">{acc.maxNights}</span> nights
+              </span>
             </div>
           </div>
 
@@ -741,6 +818,59 @@ export default function AccommodationDetailPage({
               </div>
             </div>
           )}
+
+          {/* House Rules & Check-in */}
+          <div className="mb-8 bg-[#FAFAF9] border border-[#E8E4DE] rounded-2xl p-5">
+            <h2 className="text-[17px] font-bold text-[#1E1E1E] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
+              Things to know &amp; House rules
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px] text-[#444]">
+              <div className="flex items-center gap-2.5">
+                <Clock size={15} className="text-[#6E1E2A] shrink-0" />
+                <span>Check-in after <strong className="text-[#1E1E1E]">{acc.checkInTime || '15:00'}</strong></span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Clock size={15} className="text-[#6E1E2A] shrink-0" />
+                <span>Check-out before <strong className="text-[#1E1E1E]">{acc.checkOutTime || '11:00'}</strong></span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <PawPrint size={15} className={acc.petsAllowed ? 'text-[#6E1E2A] shrink-0' : 'text-[#999] shrink-0'} />
+                <span>{acc.petsAllowed ? 'Pets allowed' : 'No pets allowed'}</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <CigaretteOff size={15} className={acc.smokingAllowed ? 'text-[#6E1E2A] shrink-0' : 'text-[#999] shrink-0'} />
+                <span>{acc.smokingAllowed ? 'Smoking allowed' : 'No smoking'}</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <PartyPopper size={15} className={acc.eventsAllowed ? 'text-[#6E1E2A] shrink-0' : 'text-[#999] shrink-0'} />
+                <span>{acc.eventsAllowed ? 'Events & parties allowed' : 'No parties or events'}</span>
+              </div>
+            </div>
+            {acc.additionalRules && (
+              <div className="mt-4 pt-3.5 border-t border-[#E8E4DE] text-[13px] text-[#555] leading-relaxed whitespace-pre-line">
+                <span className="font-semibold text-[#1E1E1E] block mb-1">Additional rules</span>
+                {acc.additionalRules}
+              </div>
+            )}
+
+            <div className="mt-4 pt-3.5 border-t border-[#E8E4DE] text-[13px] text-[#555]">
+              <div className="flex items-center gap-2 font-semibold text-[#1E1E1E] mb-1">
+                <ShieldCheck size={15} className="text-[#6E1E2A]" />
+                <span>
+                  Cancellation policy:{' '}
+                  {CANCELLATION_POLICY_META[acc.cancellationPolicy || 'FLEXIBLE'].label}
+                </span>
+              </div>
+              <p className="text-[12px] text-[#666]">
+                {CANCELLATION_POLICY_META[acc.cancellationPolicy || 'FLEXIBLE'].fullDesc}
+                {acc.nonRefundableOptionEnabled && (
+                  <span className="block mt-1 text-[#6E1E2A] font-medium">
+                    10% non-refundable discount option available at checkout.
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
 
           {/* ── Availability Calendar (full-width, interactive) ── */}
           <div id="availability-calendar" className="mb-8 scroll-mt-24 relative z-0">

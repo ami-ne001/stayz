@@ -25,6 +25,7 @@ import {
   Loader2,
   AlertCircle,
   Image as ImageIcon,
+  DollarSign,
 } from 'lucide-react';
 
 export default function HostDashboardPage() {
@@ -80,6 +81,7 @@ export default function HostDashboardPage() {
   const totalCount = listings.length;
   const liveCount = listings.filter((l) => l.publicationStatus === 'PUBLISHED').length;
   const draftCount = listings.filter((l) => l.publicationStatus === 'DRAFT').length;
+  const totalEarnings = listings.reduce((sum, l) => sum + Number(l.totalEarnings ?? 0), 0);
 
   if (!isHydrated || (!isHost && isHydrated)) {
     return (
@@ -110,7 +112,7 @@ export default function HostDashboardPage() {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-burgundy/10 text-burgundy flex items-center justify-center">
             <Building className="w-6 h-6" />
@@ -138,6 +140,18 @@ export default function HostDashboardPage() {
           <div>
             <span className="text-2xl font-display font-bold text-amber-700">{draftCount}</span>
             <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Draft Listings</p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-emerald-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <DollarSign className="w-6 h-6" />
+          </div>
+          <div>
+            <span className="text-2xl font-display font-bold text-emerald-700">
+              ${totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Total Earnings</p>
           </div>
         </div>
       </div>
@@ -230,7 +244,7 @@ export default function HostDashboardPage() {
                         {item.title}
                       </h3>
 
-                      <div className="flex items-center gap-2 text-xs text-stone-500 mt-1">
+                      <div className="flex items-center gap-2 text-xs text-stone-500 mt-1 flex-wrap">
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-burgundy" />
                           {item.city}, {item.country}
@@ -238,6 +252,10 @@ export default function HostDashboardPage() {
                         <span className="text-stone-300">·</span>
                         <span className="font-semibold text-burgundy">${item.pricePerNight}</span>
                         <span className="text-stone-400">/night</span>
+                        <span className="text-stone-300">·</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full text-[11px]">
+                          Earned: ${Number(item.totalEarnings ?? 0).toFixed(2)}
+                        </span>
                       </div>
                     </div>
                   </div>
