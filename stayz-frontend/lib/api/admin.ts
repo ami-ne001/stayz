@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { HostApplication } from '@/types';
 
 // ── Types ───────────────────────────────────────────────────────
 
@@ -24,6 +25,7 @@ export interface AdminStats {
   openReports: number;
   resolvedReports: number;
   dismissedReports: number;
+  pendingHostApplications?: number;
 }
 
 export interface AdminUser {
@@ -116,8 +118,8 @@ export const adminApi = {
   },
 
   // Accommodation moderation
-  suspendAccommodation: async (id: number): Promise<void> => {
-    await apiClient.put(`/admin/accommodations/${id}/suspend`);
+  suspendAccommodation: async (id: number, reason?: string): Promise<void> => {
+    await apiClient.put(`/admin/accommodations/${id}/suspend`, { reason });
   },
 
   restoreAccommodation: async (id: number): Promise<void> => {
@@ -127,5 +129,22 @@ export const adminApi = {
   // Review moderation
   deleteReview: async (id: number): Promise<void> => {
     await apiClient.delete(`/admin/reviews/${id}`);
+  },
+
+  // Host Applications moderation
+  getHostApplications: async (status?: string): Promise<HostApplication[]> => {
+    const params = status ? { status } : {};
+    const res = await apiClient.get<HostApplication[]>('/admin/host-applications', { params });
+    return res.data;
+  },
+
+  approveHostApplication: async (id: number): Promise<HostApplication> => {
+    const res = await apiClient.put<HostApplication>(`/admin/host-applications/${id}/approve`);
+    return res.data;
+  },
+
+  rejectHostApplication: async (id: number, reason?: string): Promise<HostApplication> => {
+    const res = await apiClient.put<HostApplication>(`/admin/host-applications/${id}/reject`, { reason });
+    return res.data;
   },
 };

@@ -1,14 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod/v4';
 import { toast } from 'sonner';
-import { Loader2, Home, ArrowLeft, RotateCw } from 'lucide-react';
+import {
+  Loader2,
+  Home,
+  ArrowLeft,
+  RotateCw,
+  UploadCloud,
+  FileCheck,
+  Trash2,
+  ShieldCheck,
+  CheckCircle2,
+} from 'lucide-react';
 import { useAuth } from '@/hooks';
+import { photosApi } from '@/lib/api/photos';
 
 // ── Validation schema ─────────────────────────────────────────────────────────
 const schema = z
@@ -82,6 +93,8 @@ const inputCls =
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect');
   const {
     register: registerUser,
     verifyEmail,
@@ -92,6 +105,12 @@ export default function RegisterPage() {
     clearError,
   } = useAuth();
   const [isHost, setIsHost] = useState(false);
+  const [documentType, setDocumentType] = useState('NATIONAL_ID');
+  const [identityDocumentUrl, setIdentityDocumentUrl] = useState('');
+  const [documentFileName, setDocumentFileName] = useState('');
+  const [isUploadingDoc, setIsUploadingDoc] = useState(false);
+  const [acceptHostTerms, setAcceptHostTerms] = useState(false);
+  const docInputRef = useRef<HTMLInputElement>(null);
 
   // Flow step: 'FORM' | 'VERIFY'
   const [step, setStep] = useState<'FORM' | 'VERIFY'>('FORM');
@@ -111,7 +130,7 @@ export default function RegisterPage() {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
-    if (isAuthenticated) router.replace('/');
+    if (isAuthenticated) router.replace(redirectTo || '/');
   }, [isAuthenticated, router]);
 
   useEffect(() => {
@@ -132,6 +151,17 @@ export default function RegisterPage() {
 
   // Step 1: Submit Form
   const onSubmitForm = async (data: FormData) => {
+    if (isHost) {
+      if (!identityDocumentUrl) {
+        toast.error('Please upload an identity verification document to register as a host');
+        return;
+      }
+      if (!acceptHostTerms) {
+        toast.error('You must accept the Host Terms & Conditions to register as a host');
+        return;
+      }
+    }
+
     const result = await registerUser({
       firstName: data.firstName,
       lastName: data.lastName,
@@ -139,6 +169,9 @@ export default function RegisterPage() {
       password: data.password,
       phone: data.phone || undefined,
       host: isHost,
+      identityDocumentUrl: isHost ? identityDocumentUrl : undefined,
+      documentType: isHost ? documentType : undefined,
+      acceptTerms: isHost ? acceptHostTerms : undefined,
     });
 
     if (result) {
@@ -221,7 +254,7 @@ export default function RegisterPage() {
 
     if (result) {
       toast.success(`Welcome to Stayz, ${result.user.firstName}!`);
-      router.push('/');
+      router.push(redirectTo || '/');
     } else {
       setVerifyError('The code you entered is incorrect or has expired. Please try again.');
     }
@@ -464,6 +497,118 @@ export default function RegisterPage() {
                   </div>
                 </button>
 
+                {/* Host Verification & Terms section when toggle is enabled */}
+                {isHost && (
+                  <div className="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 space-y-4 animate-in fade-in duration-200">
+                    <div className="flex items-center gap-2 text-xs font-bold text-charcoal">
+                      <ShieldCheck size={16} className="text-[#6E1E2A]" />
+                      <span>Host Identity Verification & Terms</span>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#555] uppercase tracking-wider mb-1.5">
+                        Identity Document Type
+                      </label>
+                      <select
+                        value={documentType}
+                        onChange={(e) => setDocumentType(e.target.value)}
+                        className="w-full h-9 px-3 rounded-lg border border-[#E0DBD4] bg-white text-xs font-medium text-charcoal focus:outline-none focus:border-[#6E1E2A]"
+                      >
+                        <option value="NATIONAL_ID">National ID Card (Carte Nationale d'Identité)</option>
+                        <option value="PASSPORT">Passport (Passeport)</option>
+                        <option value="DRIVERS_LICENSE">Driver's License (Permis de Conduire)</option>
+                        <option value="RESIDENCE_PERMIT">Residence Permit (Titre de Séjour)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#555] uppercase tracking-wider mb-1.5">
+                        Upload Identity Document (Image or PDF)
+                      </label>
+
+                      <input
+                        ref={docInputRef}
+                        type="file"
+                        accept="image/*,application/pdf"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 10 * 1024 * 1024) {
+                            toast.error('File size must be less than 10MB');
+                            return;
+                          }
+                          try {
+                            setIsUploadingDoc(true);
+                            const res = await photosApi.uploadSingle(file);
+                            setIdentityDocumentUrl(res.url);
+                            setDocumentFileName(file.name);
+                            toast.success('Document uploaded');
+                          } catch (err: any) {
+                            toast.error(err?.response?.data?.message || 'Failed to upload document');
+                          } finally {
+                            setIsUploadingDoc(false);
+                            if (docInputRef.current) docInputRef.current.value = '';
+                          }
+                        }}
+                      />
+
+                      {!identityDocumentUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => docInputRef.current?.click()}
+                          disabled={isUploadingDoc}
+                          className="w-full py-3 px-4 border border-dashed border-stone-300 rounded-lg text-center hover:border-[#6E1E2A] bg-white transition-colors cursor-pointer flex items-center justify-center gap-2"
+                        >
+                          {isUploadingDoc ? (
+                            <>
+                              <Loader2 size={16} className="animate-spin text-[#6E1E2A]" />
+                              <span className="text-xs font-semibold text-charcoal">Uploading...</span>
+                            </>
+                          ) : (
+                            <>
+                              <UploadCloud size={16} className="text-[#6E1E2A]" />
+                              <span className="text-xs font-semibold text-charcoal">Click to choose document</span>
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileCheck size={16} className="text-emerald-600 shrink-0" />
+                            <span className="text-xs font-medium text-emerald-950 truncate max-w-[200px]">
+                              {documentFileName || 'Document uploaded'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIdentityDocumentUrl('');
+                              setDocumentFileName('');
+                            }}
+                            className="p-1 text-rose-600 hover:text-rose-700 cursor-pointer"
+                            title="Remove"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={acceptHostTerms}
+                        onChange={(e) => setAcceptHostTerms(e.target.checked)}
+                        className="mt-0.5 rounded border-stone-300 text-[#6E1E2A] focus:ring-[#6E1E2A] w-4 h-4 cursor-pointer"
+                      />
+                      <span className="text-[11px] text-[#666] leading-snug">
+                        I accept the <strong>Stayz Host Terms & Conditions</strong> and confirm that my identity document is accurate and authentic.
+                      </span>
+                    </label>
+                  </div>
+                )}
+
                 {/* Submit */}
                 <button
                   type="submit"
@@ -483,7 +628,7 @@ export default function RegisterPage() {
 
               <p className="text-center text-[13px] text-[#777]">
                 Already have an account?{' '}
-                <Link href="/login" className="text-[#6E1E2A] font-semibold hover:underline">
+                <Link href={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'} className="text-[#6E1E2A] font-semibold hover:underline">
                   Sign in
                 </Link>
               </p>

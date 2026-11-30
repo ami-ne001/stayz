@@ -48,6 +48,17 @@ public class User {
 
     private String languages;
 
+    @Column(length = 1000)
+    private String identityDocumentUrl;
+
+    @Column(length = 50)
+    private String idDocumentType;
+
+    @Builder.Default
+    private Boolean termsAccepted = false;
+
+    private LocalDateTime termsAcceptedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default

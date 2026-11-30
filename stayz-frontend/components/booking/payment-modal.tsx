@@ -27,6 +27,7 @@ import { formatGuestBreakdown, CANCELLATION_POLICY_META, type CancellationPolicy
 interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
+  bookingId?: number;
   accommodation: {
     id: number;
     title?: string;
@@ -63,6 +64,7 @@ function detectCardBrand(digitsOnly: string): CardBrand {
 export function PaymentModal({
   isOpen,
   onClose,
+  bookingId,
   accommodation,
   checkInDate,
   checkOutDate,
@@ -78,12 +80,23 @@ export function PaymentModal({
   const queryClient = useQueryClient();
   const { user, isAuthenticated } = useAuth();
 
+  // Build a return URL that preserves booking progress for login redirect
+  const buildLoginRedirect = () => {
+    const params = new URLSearchParams();
+    if (checkInDate) params.set('checkIn', checkInDate);
+    if (checkOutDate) params.set('checkOut', checkOutDate);
+    if (numberOfGuests > 1) params.set('guests', String(numberOfGuests));
+    const returnUrl = params.toString()
+      ? `/accommodations/${accommodation.id}?${params.toString()}`
+      : `/accommodations/${accommodation.id}`;
+    return `/login?redirect=${encodeURIComponent(returnUrl)}`;
+  };
+
   // Form State
   const [cardNumber, setCardNumber] = useState('');
   const [cardholderName, setCardholderName] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
-  const [zipCode, setZipCode] = useState('10001');
 
   // Backend / Flow State
   const [intentData, setIntentData] = useState<PaymentIntentResponse | null>(null);
@@ -130,6 +143,7 @@ export function PaymentModal({
 
     paymentsApi
       .createIntent({
+        bookingId,
         accommodationId: accommodation.id,
         checkInDate,
         checkOutDate,
@@ -219,7 +233,7 @@ export function PaymentModal({
     setFormError(null);
 
     if (!isAuthenticated) {
-      router.push('/login');
+      router.push(buildLoginRedirect());
       return;
     }
 
@@ -252,6 +266,7 @@ export function PaymentModal({
       let intentId = intentData?.paymentIntentId;
       if (!intentId) {
         const freshIntent = await paymentsApi.createIntent({
+          bookingId,
           accommodationId: accommodation.id,
           checkInDate,
           checkOutDate,
@@ -271,6 +286,7 @@ export function PaymentModal({
       // 3. Confirm booking & record validated payment on backend
       const cardLast4 = cleanDigits.slice(-4) || '4242';
       await paymentsApi.confirm({
+        bookingId,
         accommodationId: accommodation.id,
         checkInDate,
         checkOutDate,
@@ -290,9 +306,11 @@ export function PaymentModal({
 
       setPaymentSuccess(true);
       toast.success(
-        accommodation.instantBook
-          ? '🎉 Payment validated! Your reservation is confirmed.'
-          : '💳 Payment authorized! Booking request sent to host.'
+        bookingId
+          ? '🎉 Payment successful! Your trip is ready.'
+          : accommodation.instantBook
+            ? '🎉 Payment validated! Your reservation is confirmed.'
+            : '📋 Reservation request sent to host.'
       );
 
       // Brief celebration then redirect
@@ -380,7 +398,7 @@ export function PaymentModal({
               <button
                 onClick={() => {
                   onClose();
-                  router.push('/login');
+                  router.push(buildLoginRedirect());
                 }}
                 className="px-6 py-2.5 rounded-xl bg-[#6E1E2A] text-white text-[13px] font-bold hover:bg-[#581822] transition shadow-sm flex items-center gap-2"
               >
@@ -425,9 +443,8 @@ export function PaymentModal({
             >
               Payment Confirmed!
             </h3>
-            <p className="text-[14px] text-[#555] leading-relaxed">
-              Your transaction was approved and your reservation has been recorded. Redirecting to your
-              bookings…
+            <p className="text-[13px] text-[#555] leading-relaxed">
+              Your transaction was approved and your official invoice has been generated. Redirecting to your trips…
             </p>
             <div className="pt-2">
               <Loader2 size={24} className="animate-spin text-[#6E1E2A] mx-auto" />
@@ -580,8 +597,8 @@ export function PaymentModal({
                   </div>
                 </div>
 
-                {/* Expiry + CVV + ZIP in 3 columns */}
-                <div className="grid grid-cols-3 gap-3">
+                {/* Expiry + CVV in 2 columns */}
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1">
                       Expiry Date
@@ -618,20 +635,6 @@ export function PaymentModal({
                       />
                       <Lock size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#aaa]" />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#555] mb-1">
-                      ZIP / Postal
-                    </label>
-                    <input
-                      type="text"
-                      autoComplete="off"
-                      value={zipCode}
-                      onChange={(e) => setZipCode(e.target.value)}
-                      placeholder="10001"
-                      className="w-full h-10 px-3 text-center rounded-xl border border-[#D5D0C9] bg-white text-[14px] font-medium text-[#1E1E1E] placeholder:text-[#BBB] focus:outline-none focus:ring-2 focus:ring-[#6E1E2A] focus:border-transparent transition [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#ffffff] [&:-webkit-autofill]:[-webkit-text-fill-color:#1E1E1E]"
-                    />
                   </div>
                 </div>
 

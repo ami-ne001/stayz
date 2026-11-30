@@ -14,6 +14,7 @@ import type {
   RegisterRequest,
   UpdateProfileRequest,
   VerifyEmailRequest,
+  BecomeHostRequest,
 } from '@/types/auth';
 
 // ─── useAuth ─────────────────────────────────────────────────────────────────
@@ -119,13 +120,12 @@ export function useAuth() {
   );
 
   const becomeHost = useCallback(
-    () =>
+    (data: BecomeHostRequest) =>
       wrap(async () => {
-        const res = await authApi.becomeHost();
-        setAuth(res.user, res.token); // new token issued after role change
+        const res = await authApi.becomeHost(data);
         return res;
       }),
-    [wrap, setAuth]
+    [wrap]
   );
 
   // ── Role helpers ──────────────────────────────────────────────────────────

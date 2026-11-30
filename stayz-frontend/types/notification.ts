@@ -4,7 +4,10 @@ export type NotificationType =
   | 'BOOKING_REJECTED'
   | 'BOOKING_CANCELLED'
   | 'BOOKING_EXPIRED'
-  | 'NEW_REVIEW';
+  | 'NEW_REVIEW'
+  | 'HOST_APPLICATION_SUBMITTED'
+  | 'HOST_APPLICATION_APPROVED'
+  | 'HOST_APPLICATION_REJECTED';
 
 export interface NotificationItem {
   id: number;

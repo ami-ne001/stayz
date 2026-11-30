@@ -43,4 +43,7 @@ public class AdminStatsResponse {
     private long openReports;
     private long resolvedReports;
     private long dismissedReports;
+
+    // ── Host Applications ──
+    private long pendingHostApplications;
 }

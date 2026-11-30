@@ -2,6 +2,7 @@ package com.stayz.controller;
 
 import com.stayz.dto.request.ConfirmBookingPaymentRequest;
 import com.stayz.dto.request.CreatePaymentIntentRequest;
+import com.stayz.dto.response.InvoiceResponse;
 import com.stayz.dto.response.PaymentIntentResponse;
 import com.stayz.dto.response.PaymentResponse;
 import com.stayz.security.SecurityUser;
@@ -43,6 +44,14 @@ public class PaymentController {
             @AuthenticationPrincipal SecurityUser principal
     ) {
         return ResponseEntity.ok(paymentService.getPaymentByBookingId(bookingId, principal.getUser()));
+    }
+
+    @GetMapping("/booking/{bookingId}/invoice")
+    public ResponseEntity<InvoiceResponse> getInvoiceByBooking(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal SecurityUser principal
+    ) {
+        return ResponseEntity.ok(paymentService.getInvoiceByBookingId(bookingId, principal.getUser()));
     }
 }
 

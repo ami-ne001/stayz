@@ -2,6 +2,7 @@ package com.stayz.service;
 
 import com.stayz.dto.request.ConfirmBookingPaymentRequest;
 import com.stayz.dto.request.CreatePaymentIntentRequest;
+import com.stayz.dto.response.InvoiceResponse;
 import com.stayz.dto.response.PaymentIntentResponse;
 import com.stayz.dto.response.PaymentResponse;
 import com.stayz.entity.Accommodation;
@@ -50,6 +51,44 @@ public class PaymentService {
     // ── 1. Create PaymentIntent for a pending reservation ────────────────────
     @Transactional(readOnly = true)
     public PaymentIntentResponse createPaymentIntent(CreatePaymentIntentRequest request, User guest) {
+        if (request.getBookingId() != null) {
+            Booking booking = bookingRepository.findById(request.getBookingId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + request.getBookingId()));
+
+            if (!booking.getGuest().getId().equals(guest.getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to pay for this booking");
+            }
+            if (paymentRepository.existsByBookingId(booking.getId())) {
+                throw new BadRequestException("This booking is already paid");
+            }
+            if (booking.getStatus() != BookingStatus.CONFIRMED) {
+                throw new BadRequestException("Only confirmed bookings can be paid");
+            }
+
+            BigDecimal amount = booking.getTotalPrice();
+            Accommodation accommodation = booking.getAccommodation();
+            long nights = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate());
+
+            Map<String, String> metadata = new HashMap<>();
+            metadata.put("bookingId", booking.getId().toString());
+            metadata.put("accommodationId", accommodation.getId().toString());
+            metadata.put("guestId", guest.getId().toString());
+            metadata.put("guestEmail", guest.getEmail());
+
+            StripeService.StripeIntentResult result = stripeService.createPaymentIntent(amount, "usd", metadata);
+
+            return PaymentIntentResponse.builder()
+                    .clientSecret(result.clientSecret())
+                    .paymentIntentId(result.paymentIntentId())
+                    .publishableKey(stripeService.getPublishableKey())
+                    .amount(amount)
+                    .currency("usd")
+                    .nights(nights)
+                    .pricePerNight(accommodation.getPricePerNight())
+                    .simulated(result.simulated())
+                    .build();
+        }
+
         int[] guestBreakdown = BookingService.resolveGuestCounts(
                 request.getAdults(),
                 request.getChildren(),
@@ -100,6 +139,49 @@ public class PaymentService {
     // ── 2. Confirm booking and record payment ────────────────────────────────
     @Transactional
     public PaymentResponse confirmBookingPayment(ConfirmBookingPaymentRequest request, User guest) {
+        if (request.getBookingId() != null) {
+            Booking booking = bookingRepository.findById(request.getBookingId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + request.getBookingId()));
+
+            if (!booking.getGuest().getId().equals(guest.getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to pay for this booking");
+            }
+            if (paymentRepository.existsByBookingId(booking.getId())) {
+                throw new BadRequestException("This booking is already paid");
+            }
+            if (booking.getStatus() != BookingStatus.CONFIRMED) {
+                throw new BadRequestException("Only confirmed bookings can be paid");
+            }
+
+            Payment payment = Payment.builder()
+                    .booking(booking)
+                    .amount(booking.getTotalPrice())
+                    .currency("usd")
+                    .paymentMethod(PaymentMethod.STRIPE_CARD)
+                    .paymentStatus(PaymentStatus.VALIDATED)
+                    .stripePaymentIntentId(request.getPaymentIntentId())
+                    .cardLast4(request.getCardLast4() != null && !request.getCardLast4().isBlank() ? request.getCardLast4() : "4242")
+                    .transactionDate(LocalDateTime.now())
+                    .build();
+
+            Payment savedPayment = paymentRepository.save(payment);
+
+            notificationService.createNotification(
+                    booking.getAccommodation().getHost(),
+                    NotificationType.BOOKING_CONFIRMED,
+                    "Payment received for confirmed booking '" + booking.getAccommodation().getTitle() + "' from " + guest.getFirstName() + ".",
+                    "/host/" + booking.getAccommodation().getId() + "/bookings"
+            );
+            notificationService.createNotification(
+                    guest,
+                    NotificationType.BOOKING_CONFIRMED,
+                    "Payment confirmed for your trip to '" + booking.getAccommodation().getTitle() + "'!",
+                    "/bookings"
+            );
+
+            return toPaymentResponse(savedPayment);
+        }
+
         int[] guestBreakdown = BookingService.resolveGuestCounts(
                 request.getAdults(),
                 request.getChildren(),
@@ -214,6 +296,61 @@ public class PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("No payment found for booking: " + bookingId));
 
         return toPaymentResponse(payment);
+    }
+
+    // ── 4. Get invoice details by booking ID ─────────────────────────────────
+    @Transactional(readOnly = true)
+    public InvoiceResponse getInvoiceByBookingId(Long bookingId, User user) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingId));
+
+        boolean isGuest = booking.getGuest().getId().equals(user.getId());
+        boolean isHost = booking.getAccommodation().getHost().getId().equals(user.getId());
+        boolean isAdmin = user.getRole() == Role.ADMIN;
+
+        if (!isGuest && !isHost && !isAdmin) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Not authorized to view the invoice for this booking");
+        }
+
+        Payment payment = paymentRepository.findByBookingId(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("No payment record found for booking: " + bookingId));
+
+        Accommodation acc = booking.getAccommodation();
+        User guest = booking.getGuest();
+        User host = acc.getHost();
+        long nights = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate());
+
+        String invoiceNumber = String.format("INV-%d-%06d", payment.getTransactionDate().getYear(), payment.getId());
+
+        return InvoiceResponse.builder()
+                .invoiceNumber(invoiceNumber)
+                .issueDate(payment.getTransactionDate())
+                .status(payment.getPaymentStatus())
+                .amountPaid(payment.getAmount())
+                .currency(payment.getCurrency() != null ? payment.getCurrency().toUpperCase() : "USD")
+                .paymentMethod(payment.getPaymentMethod())
+                .cardLast4(payment.getCardLast4())
+                .transactionReference(payment.getStripePaymentIntentId())
+                .bookingId(booking.getId())
+                .checkInDate(booking.getCheckInDate())
+                .checkOutDate(booking.getCheckOutDate())
+                .nights(nights)
+                .numberOfGuests(booking.getNumberOfGuests())
+                .pricePerNight(acc.getPricePerNight())
+                .platformFee(booking.getPlatformFee())
+                .nonRefundable(booking.getNonRefundable())
+                .totalAmount(booking.getTotalPrice())
+                .guestId(guest.getId())
+                .guestName(guest.getFirstName() + " " + guest.getLastName())
+                .guestEmail(guest.getEmail())
+                .hostId(host.getId())
+                .hostName(host.getFirstName() + " " + host.getLastName())
+                .accommodationId(acc.getId())
+                .accommodationTitle(acc.getTitle())
+                .accommodationAddress(acc.getAddress())
+                .accommodationCity(acc.getCity())
+                .accommodationCountry(acc.getCountry())
+                .build();
     }
 
     // ── Validation helper ───────────────────────────────────────────────────

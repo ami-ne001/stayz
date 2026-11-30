@@ -15,6 +15,8 @@ export interface User {
   location?: string;
   occupation?: string;
   languages?: string;
+  identityDocumentUrl?: string;
+  termsAccepted?: boolean;
 }
 
 export interface AuthResponse {
@@ -27,6 +29,32 @@ export interface LoginRequest {
   password: string;
 }
 
+export type HostApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface HostApplication {
+  id: number;
+  userId: number;
+  userFirstName: string;
+  userLastName: string;
+  userEmail: string;
+  userPhone?: string;
+  userAvatarUrl?: string;
+  userRegistrationDate: string;
+  identityDocumentUrl: string;
+  documentType: string;
+  acceptTerms: boolean;
+  status: HostApplicationStatus;
+  rejectionReason?: string;
+  creationDate: string;
+  reviewedAt?: string;
+}
+
+export interface BecomeHostRequest {
+  identityDocumentUrl: string;
+  documentType?: string;
+  acceptTerms: boolean;
+}
+
 export interface RegisterRequest {
   firstName: string;
   lastName: string;
@@ -34,6 +62,9 @@ export interface RegisterRequest {
   password: string;
   phone?: string;
   host?: boolean;
+  identityDocumentUrl?: string;
+  documentType?: string;
+  acceptTerms?: boolean;
 }
 
 export interface RegisterResponse {
@@ -59,6 +90,8 @@ export interface UpdateProfileRequest {
   location?: string;
   occupation?: string;
   languages?: string;
+  identityDocumentUrl?: string;
+  termsAccepted?: boolean;
   currentPassword?: string;
   newPassword?: string;
 }

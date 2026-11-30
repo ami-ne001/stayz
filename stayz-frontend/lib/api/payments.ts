@@ -1,11 +1,12 @@
 import { apiClient } from './client';
 
 export interface CreatePaymentIntentRequest {
-  accommodationId: number;
-  checkInDate: string;
-  checkOutDate: string;
+  bookingId?: number;
+  accommodationId?: number;
+  checkInDate?: string;
+  checkOutDate?: string;
   numberOfGuests?: number;
-  adults: number;
+  adults?: number;
   children?: number;
   infants?: number;
   pets?: number;
@@ -24,11 +25,12 @@ export interface PaymentIntentResponse {
 }
 
 export interface ConfirmBookingPaymentRequest {
-  accommodationId: number;
-  checkInDate: string;
-  checkOutDate: string;
+  bookingId?: number;
+  accommodationId?: number;
+  checkInDate?: string;
+  checkOutDate?: string;
   numberOfGuests?: number;
-  adults: number;
+  adults?: number;
   children?: number;
   infants?: number;
   pets?: number;
@@ -49,6 +51,39 @@ export interface PaymentResponse {
   transactionDate: string;
 }
 
+export interface InvoiceResponse {
+  invoiceNumber: string;
+  issueDate: string;
+  status: 'PENDING' | 'VALIDATED' | 'FAILED' | 'REFUNDED';
+  amountPaid: number;
+  currency: string;
+  paymentMethod: 'SIMULATED_CARD' | 'STRIPE_CARD';
+  cardLast4?: string;
+  transactionReference?: string;
+
+  bookingId: number;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  numberOfGuests: number;
+  pricePerNight: number;
+  platformFee?: number;
+  nonRefundable?: boolean;
+  totalAmount: number;
+
+  guestId: number;
+  guestName: string;
+  guestEmail: string;
+
+  hostId: number;
+  hostName: string;
+  accommodationId: number;
+  accommodationTitle: string;
+  accommodationAddress: string;
+  accommodationCity: string;
+  accommodationCountry: string;
+}
+
 export const paymentsApi = {
   createIntent: async (data: CreatePaymentIntentRequest): Promise<PaymentIntentResponse> => {
     const res = await apiClient.post<PaymentIntentResponse>('/payments/create-intent', data);
@@ -62,6 +97,11 @@ export const paymentsApi = {
 
   getByBookingId: async (bookingId: number): Promise<PaymentResponse> => {
     const res = await apiClient.get<PaymentResponse>(`/payments/booking/${bookingId}`);
+    return res.data;
+  },
+
+  getInvoice: async (bookingId: number): Promise<InvoiceResponse> => {
+    const res = await apiClient.get<InvoiceResponse>(`/payments/booking/${bookingId}/invoice`);
     return res.data;
   },
 };

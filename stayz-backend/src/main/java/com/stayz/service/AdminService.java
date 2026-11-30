@@ -2,9 +2,13 @@ package com.stayz.service;
 
 import com.stayz.dto.response.AdminStatsResponse;
 import com.stayz.dto.response.UserResponse;
+import com.stayz.entity.Booking;
 import com.stayz.entity.User;
 import com.stayz.enums.AccountStatus;
 import com.stayz.enums.BookingStatus;
+import com.stayz.enums.HostApplicationStatus;
+import com.stayz.enums.NotificationType;
+import com.stayz.enums.PaymentStatus;
 import com.stayz.enums.PublicationStatus;
 import com.stayz.enums.ReportStatus;
 import com.stayz.enums.Role;
@@ -12,6 +16,8 @@ import com.stayz.exception.BadRequestException;
 import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
 import com.stayz.repository.BookingRepository;
+import com.stayz.repository.HostApplicationRepository;
+import com.stayz.repository.PaymentRepository;
 import com.stayz.repository.ReportRepository;
 import com.stayz.repository.ReviewRepository;
 import com.stayz.repository.UserRepository;
@@ -22,6 +28,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +40,10 @@ public class AdminService {
     private final BookingRepository bookingRepository;
     private final ReviewRepository reviewRepository;
     private final ReportRepository reportRepository;
+    private final PaymentRepository paymentRepository;
+    private final StripeService stripeService;
+    private final NotificationService notificationService;
+    private final HostApplicationRepository hostApplicationRepository;
 
     // ── STATS ───────────────────────────────────────────────────
 
@@ -68,6 +80,9 @@ public class AdminService {
         long resolvedReports = reportRepository.countByStatus(ReportStatus.RESOLVED);
         long dismissedReports = reportRepository.countByStatus(ReportStatus.DISMISSED);
 
+        // Host Applications
+        long pendingHostApplications = hostApplicationRepository.countByStatus(HostApplicationStatus.PENDING);
+
         return AdminStatsResponse.builder()
                 .totalUsers(totalUsers)
                 .activeUsers(activeUsers)
@@ -90,6 +105,7 @@ public class AdminService {
                 .openReports(openReports)
                 .resolvedReports(resolvedReports)
                 .dismissedReports(dismissedReports)
+                .pendingHostApplications(pendingHostApplications)
                 .build();
     }
 
@@ -145,15 +161,76 @@ public class AdminService {
 
     @Transactional
     public void suspendAccommodation(Long accommodationId) {
+        suspendAccommodation(accommodationId, null);
+    }
+
+    @Transactional
+    public void suspendAccommodation(Long accommodationId, String reason) {
         var accommodation = accommodationRepository.findById(accommodationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Accommodation not found: " + accommodationId));
 
         if (accommodation.getPublicationStatus() == PublicationStatus.SUSPENDED) {
-            throw new BadRequestException("Accommodation is already suspended.");
+            throw new BadRequestException("Accommodation is already suspended / archived.");
         }
 
         accommodation.setPublicationStatus(PublicationStatus.SUSPENDED);
         accommodationRepository.save(accommodation);
+
+        String effectiveReason = (reason != null && !reason.trim().isBlank())
+                ? reason.trim()
+                : "Administrative safety and compliance review";
+
+        // Find all active/upcoming bookings that are affected
+        List<Booking> activeBookings = bookingRepository.findActiveBookings(accommodationId, LocalDate.now());
+
+        for (Booking booking : activeBookings) {
+            // Cancel booking and mark full refund
+            booking.setStatus(BookingStatus.CANCELLED);
+            booking.setRefundAmount(booking.getTotalPrice());
+            booking.setCancellationReason(effectiveReason);
+            bookingRepository.save(booking);
+
+            // If paid, mark payment as refunded and trigger Stripe refund
+            paymentRepository.findByBookingId(booking.getId()).ifPresent(payment -> {
+                payment.setPaymentStatus(PaymentStatus.REFUNDED);
+                paymentRepository.save(payment);
+                if (payment.getStripePaymentIntentId() != null) {
+                    stripeService.refund(payment.getStripePaymentIntentId());
+                }
+            });
+
+            // Send notification to the guest informing them of cancellation, cause, and refund
+            String guestMsg = String.format(
+                    "Your reservation for '%s' (%s to %s) was cancelled because this listing is no longer available. Cause: %s. A full refund of $%.2f has been issued to your account.",
+                    accommodation.getTitle(),
+                    booking.getCheckInDate(),
+                    booking.getCheckOutDate(),
+                    effectiveReason,
+                    booking.getTotalPrice()
+            );
+
+            notificationService.createNotification(
+                    booking.getGuest(),
+                    NotificationType.BOOKING_CANCELLED,
+                    guestMsg,
+                    "/bookings"
+            );
+        }
+
+        // Notify the host
+        String hostMsg = String.format(
+                "Your accommodation '%s' has been archived and removed from public view by administration. Cause: %s. %d active reservation(s) were automatically cancelled and refunded.",
+                accommodation.getTitle(),
+                effectiveReason,
+                activeBookings.size()
+        );
+
+        notificationService.createNotification(
+                accommodation.getHost(),
+                NotificationType.BOOKING_CANCELLED,
+                hostMsg,
+                "/host"
+        );
     }
 
     @Transactional
@@ -197,6 +274,8 @@ public class AdminService {
                 .location(user.getLocation())
                 .occupation(user.getOccupation())
                 .languages(user.getLanguages())
+                .identityDocumentUrl(user.getIdentityDocumentUrl())
+                .termsAccepted(user.getTermsAccepted())
                 .role(user.getRole())
                 .accountStatus(user.getAccountStatus())
                 .registrationDate(user.getRegistrationDate())

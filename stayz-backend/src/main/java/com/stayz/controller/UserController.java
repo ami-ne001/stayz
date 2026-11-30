@@ -1,11 +1,14 @@
 package com.stayz.controller;
 
+import com.stayz.dto.request.BecomeHostRequest;
 import com.stayz.dto.request.UpdateProfileRequest;
 import com.stayz.dto.response.AuthResponse;
+import com.stayz.dto.response.HostApplicationResponse;
 import com.stayz.dto.response.PublicProfileResponse;
 import com.stayz.dto.response.UserResponse;
 import com.stayz.security.SecurityUser;
 import com.stayz.service.AuthService;
+import com.stayz.service.HostApplicationService;
 import com.stayz.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ public class UserController {
 
     private final AuthService authService;
     private final UserService userService;
+    private final HostApplicationService hostApplicationService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getOwnProfile(
@@ -37,10 +41,18 @@ public class UserController {
     }
 
     @PostMapping("/become-host")
-    public ResponseEntity<AuthResponse> becomeHost(
+    public ResponseEntity<HostApplicationResponse> becomeHost(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @Valid @RequestBody BecomeHostRequest request
+    ) {
+        return ResponseEntity.ok(hostApplicationService.submitApplication(currentUser.getUser().getId(), request));
+    }
+
+    @GetMapping("/host-application/status")
+    public ResponseEntity<HostApplicationResponse> getHostApplicationStatus(
             @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        return ResponseEntity.ok(authService.becomeHost(currentUser.getUser().getId()));
+        return ResponseEntity.ok(hostApplicationService.getMyApplication(currentUser.getUser().getId()));
     }
 
     @GetMapping("/{id}/public-profile")

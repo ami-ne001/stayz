@@ -97,8 +97,10 @@ export interface BookingResponse {
   nonRefundable?: boolean;
   cancellationPolicy?: CancellationPolicy;
   refundAmount?: number | null;
+  cancellationReason?: string | null;
   status: BookingStatus;
   creationDate: string;
+  paid?: boolean;
 }
 
 export interface BookingRequest {

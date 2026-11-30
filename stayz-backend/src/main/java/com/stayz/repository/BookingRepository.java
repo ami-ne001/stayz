@@ -55,6 +55,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("currentDate") LocalDate currentDate
     );
 
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.accommodation.id = :accommodationId
+              AND b.status IN (com.stayz.enums.BookingStatus.PENDING, com.stayz.enums.BookingStatus.CONFIRMED)
+              AND b.checkOutDate >= :currentDate
+            ORDER BY b.checkInDate ASC
+            """)
+    List<Booking> findActiveBookings(
+            @Param("accommodationId") Long accommodationId,
+            @Param("currentDate") LocalDate currentDate
+    );
+
     /**
      * Confirmed bookings active on or after fromDate for calendar blocking.
      */

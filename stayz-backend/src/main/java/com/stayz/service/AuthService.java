@@ -62,6 +62,18 @@ public class AuthService {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
             user.setPhone(request.getPhone());
             user.setRole(request.isHost() ? Role.HOST : Role.GUEST);
+            if (request.isHost()) {
+                if (request.getIdentityDocumentUrl() != null && !request.getIdentityDocumentUrl().isBlank()) {
+                    user.setIdentityDocumentUrl(request.getIdentityDocumentUrl().trim());
+                }
+                if (request.getDocumentType() != null) {
+                    user.setIdDocumentType(request.getDocumentType().trim());
+                }
+                if (Boolean.TRUE.equals(request.getAcceptTerms())) {
+                    user.setTermsAccepted(true);
+                    user.setTermsAcceptedAt(LocalDateTime.now());
+                }
+            }
             user = userRepository.save(user);
         } else {
             user = User.builder()
@@ -71,6 +83,10 @@ public class AuthService {
                     .password(passwordEncoder.encode(request.getPassword()))
                     .phone(request.getPhone())
                     .role(request.isHost() ? Role.HOST : Role.GUEST)
+                    .identityDocumentUrl(request.getIdentityDocumentUrl())
+                    .idDocumentType(request.getDocumentType())
+                    .termsAccepted(request.isHost() && Boolean.TRUE.equals(request.getAcceptTerms()))
+                    .termsAcceptedAt(request.isHost() && Boolean.TRUE.equals(request.getAcceptTerms()) ? LocalDateTime.now() : null)
                     .accountStatus(AccountStatus.PENDING_VERIFICATION)
                     .build();
             user = userRepository.save(user);
@@ -204,7 +220,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse becomeHost(Long userId) {
+    public AuthResponse becomeHost(Long userId, BecomeHostRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -215,6 +231,17 @@ public class AuthService {
             throw new BadRequestException("User is already a host");
         }
 
+        if (request == null || !Boolean.TRUE.equals(request.getAcceptTerms())) {
+            throw new BadRequestException("You must accept the Host Terms and Conditions to become a host");
+        }
+        if (request.getIdentityDocumentUrl() == null || request.getIdentityDocumentUrl().trim().isBlank()) {
+            throw new BadRequestException("An identity verification document is required to become a host");
+        }
+
+        user.setIdentityDocumentUrl(request.getIdentityDocumentUrl().trim());
+        user.setIdDocumentType(request.getDocumentType() != null ? request.getDocumentType().trim() : "IDENTITY_CARD");
+        user.setTermsAccepted(true);
+        user.setTermsAcceptedAt(LocalDateTime.now());
         user.setRole(Role.HOST);
         user = userRepository.save(user);
 
@@ -286,6 +313,8 @@ public class AuthService {
                 .location(user.getLocation())
                 .occupation(user.getOccupation())
                 .languages(user.getLanguages())
+                .identityDocumentUrl(user.getIdentityDocumentUrl())
+                .termsAccepted(user.getTermsAccepted())
                 .role(user.getRole())
                 .accountStatus(user.getAccountStatus())
                 .registrationDate(user.getRegistrationDate())

@@ -16,6 +16,7 @@ import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
 import com.stayz.repository.AvailabilityRepository;
 import com.stayz.repository.BookingRepository;
+import com.stayz.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final AccommodationRepository accommodationRepository;
     private final AvailabilityRepository availabilityRepository;
+    private final PaymentRepository paymentRepository;
     private final NotificationService notificationService;
 
     // ──────────────────────── CREATE ────────────────────────
@@ -226,7 +228,7 @@ public class BookingService {
         notificationService.createNotification(
                 booking.getGuest(),
                 NotificationType.BOOKING_CONFIRMED,
-                "Your booking request for '" + booking.getAccommodation().getTitle() + "' has been confirmed by the host!",
+                "Your booking request for '" + booking.getAccommodation().getTitle() + "' has been confirmed by the host! Please complete payment to finalize your reservation.",
                 "/bookings"
         );
 
@@ -385,8 +387,10 @@ public class BookingService {
                         ? booking.getCancellationPolicy()
                         : (acc.getCancellationPolicy() != null ? acc.getCancellationPolicy() : CancellationPolicy.FLEXIBLE))
                 .refundAmount(booking.getRefundAmount())
+                .cancellationReason(booking.getCancellationReason())
                 .status(booking.getStatus())
                 .creationDate(booking.getCreationDate())
+                .paid(paymentRepository.existsByBookingId(booking.getId()))
                 .build();
     }
 
