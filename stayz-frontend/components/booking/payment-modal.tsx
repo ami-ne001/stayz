@@ -443,9 +443,8 @@ export function PaymentModal({
             >
               Payment Confirmed!
             </h3>
-            <p className="text-[14px] text-[#555] leading-relaxed">
-              Your transaction was approved and your reservation has been recorded. Redirecting to your
-              bookings…
+            <p className="text-[13px] text-[#555] leading-relaxed">
+              Your transaction was approved and your official invoice has been generated. Redirecting to your trips…
             </p>
             <div className="pt-2">
               <Loader2 size={24} className="animate-spin text-[#6E1E2A] mx-auto" />

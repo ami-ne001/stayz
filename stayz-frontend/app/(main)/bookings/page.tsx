@@ -24,9 +24,11 @@ import {
   CreditCard,
   AlertTriangle,
   X,
+  FileText,
 } from 'lucide-react';
 import { WriteAccommodationReviewModal } from '@/components/reviews/write-accommodation-review-modal';
 import { PaymentModal } from '@/components/booking/payment-modal';
+import { InvoiceModal } from '@/components/booking/invoice-modal';
 
 function computeEstimatedRefund(b: BookingResponse): { amount: number; percent: number; reason: string } {
   const total = Number(b.totalPrice || 0);
@@ -83,6 +85,7 @@ export default function BookingsPage() {
   const [cancelTarget, setCancelTarget] = useState<BookingResponse | null>(null);
   const [reviewBooking, setReviewBooking] = useState<{ id: number; title: string } | null>(null);
   const [paymentBooking, setPaymentBooking] = useState<BookingResponse | null>(null);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null);
 
   // Auth guard
   useEffect(() => {
@@ -394,6 +397,17 @@ export default function BookingsPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {b.paid && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedInvoiceId(b.id)}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                        title="View & Download Invoice"
+                      >
+                        <FileText size={13} className="text-emerald-600" />
+                        <span>Invoice</span>
+                      </button>
+                    )}
                     {b.status === 'CONFIRMED' && !b.paid && (
                       <button
                         type="button"
@@ -476,6 +490,15 @@ export default function BookingsPage() {
           pets={paymentBooking.pets}
           nonRefundable={paymentBooking.nonRefundable}
           nights={paymentBooking.nights}
+        />
+      )}
+
+      {/* Official Invoice Modal */}
+      {selectedInvoiceId && (
+        <InvoiceModal
+          isOpen={true}
+          onClose={() => setSelectedInvoiceId(null)}
+          bookingId={selectedInvoiceId}
         />
       )}
 
