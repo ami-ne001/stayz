@@ -303,6 +303,22 @@ function SearchInner() {
 
   const activeSortLabel = SORT_OPTIONS.find((s) => s.id === sortOption)?.label ?? 'Top rated';
 
+  const stayQueryString = useMemo(() => {
+    const params = new URLSearchParams();
+    if (checkIn) params.set('checkIn', checkIn);
+    if (checkOut) params.set('checkOut', checkOut);
+    const urlAdults = Number(searchParams.get('adults')) || 0;
+    const urlChildren = Number(searchParams.get('children')) || 0;
+    const urlInfants = Number(searchParams.get('infants')) || 0;
+    const urlPets = Number(searchParams.get('pets')) || 0;
+    if (urlAdults > 0) params.set('adults', String(urlAdults));
+    if (urlChildren > 0) params.set('children', String(urlChildren));
+    if (urlInfants > 0) params.set('infants', String(urlInfants));
+    if (urlPets > 0) params.set('pets', String(urlPets));
+    if (guestsCount > 0) params.set('guests', String(guestsCount));
+    return params.toString();
+  }, [checkIn, checkOut, guestsCount, searchParams]);
+
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -778,6 +794,7 @@ function SearchInner() {
                   hoveredId={hoveredStayId}
                   onHoverStay={setHoveredStayId}
                   isFullscreen={true}
+                  queryString={stayQueryString}
                   onToggleFullscreen={() => setIsMapFullscreen(false)}
                   onCloseMap={() => {
                     setShowMap(false);
@@ -803,6 +820,7 @@ function SearchInner() {
                     hoveredId={hoveredStayId}
                     onHoverStay={setHoveredStayId}
                     isFullscreen={false}
+                    queryString={stayQueryString}
                     onToggleFullscreen={() => setIsMapFullscreen(true)}
                     onCloseMap={() => setShowMap(false)}
                   />
@@ -816,6 +834,7 @@ function SearchInner() {
                       <PropertyCard
                         key={item.id}
                         item={item}
+                        queryString={stayQueryString}
                         isHovered={hoveredStayId === item.id}
                         onMouseEnter={() => setHoveredStayId(item.id)}
                         onMouseLeave={() => setHoveredStayId(null)}
@@ -835,6 +854,7 @@ function SearchInner() {
                   hoveredId={hoveredStayId}
                   onHoverStay={setHoveredStayId}
                   isFullscreen={false}
+                  queryString={stayQueryString}
                   onToggleFullscreen={() => setIsMapFullscreen(true)}
                   onCloseMap={() => setShowMap(false)}
                 />
@@ -853,6 +873,7 @@ function SearchInner() {
                 <PropertyCard
                   key={item.id}
                   item={item}
+                  queryString={stayQueryString}
                   isHovered={hoveredStayId === item.id}
                   onMouseEnter={() => setHoveredStayId(item.id)}
                   onMouseLeave={() => setHoveredStayId(null)}

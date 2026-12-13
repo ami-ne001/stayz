@@ -60,6 +60,7 @@ interface SearchMapViewProps {
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onCloseMap?: () => void;
+  queryString?: string;
 }
 
 export function SearchMapView({
@@ -70,6 +71,7 @@ export function SearchMapView({
   isFullscreen = false,
   onToggleFullscreen,
   onCloseMap,
+  queryString,
 }: SearchMapViewProps) {
   const [center, setCenter] = useState<[number, number] | null>(null);
   const [geocoding, setGeocoding] = useState(false);
@@ -144,6 +146,7 @@ export function SearchMapView({
           pricePerNight: r.pricePerNight,
           averageRating: r.averageRating,
           city: r.city,
+          href: queryString ? `/accommodations/${r.id}?${queryString}` : `/accommodations/${r.id}`,
         },
       };
     });

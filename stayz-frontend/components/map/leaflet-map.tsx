@@ -25,6 +25,7 @@ export interface MapMarker {
     pricePerNight: number;
     averageRating?: number | null;
     city: string;
+    href?: string;
   };
 }
 
@@ -120,7 +121,7 @@ function createPopupContent(d: NonNullable<MapMarker['cardData']>) {
         </div>
         ${stars ? `<div style="font-size:11px;display:flex;align-items:center">${stars}</div>` : ''}
       </div>
-      <a href="/accommodations/${d.id}" style="display:block;margin-top:8px;padding:6px 0;background:#6E1E2A;color:#FFFFFF;text-align:center;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none">
+      <a href="${d.href || `/accommodations/${d.id}`}" style="display:block;margin-top:8px;padding:6px 0;background:#6E1E2A;color:#FFFFFF;text-align:center;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none">
         View Stay
       </a>
     </div>

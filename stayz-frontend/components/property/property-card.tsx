@@ -22,21 +22,24 @@ export function PropertyCard({
   isHovered = false,
   onMouseEnter,
   onMouseLeave,
+  queryString,
 }: {
   item: AccommodationResponse;
   isHovered?: boolean;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
+  queryString?: string;
 }) {
   const { isSaved, openWishlistModal } = useWishlist();
   const photo = item.photoUrls?.[0] ?? FALLBACK_IMG;
   const rating = item.averageRating;
   const typeLabel = TYPE_LABELS[item.propertyType] ?? item.propertyType;
   const saved = isSaved(item.id);
+  const href = queryString ? `/accommodations/${item.id}?${queryString}` : `/accommodations/${item.id}`;
 
   return (
     <Link
-      href={`/accommodations/${item.id}`}
+      href={href}
       className="group flex flex-col h-full"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
