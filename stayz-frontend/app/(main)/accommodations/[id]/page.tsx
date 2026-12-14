@@ -116,6 +116,10 @@ function BookingPanel({
   setCheckOut,
   calendarData,
   initialGuests,
+  initialAdults,
+  initialChildren,
+  initialInfants,
+  initialPets,
 }: {
   accommodation: {
     id: number;
@@ -139,17 +143,34 @@ function BookingPanel({
   setCheckOut: (d: string) => void;
   calendarData?: AccommodationCalendarResponse | null;
   initialGuests?: number;
+  initialAdults?: number;
+  initialChildren?: number;
+  initialInfants?: number;
+  initialPets?: number;
 }) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
 
+  const resolvedInitialAdults = Math.min(
+    accommodation.maxCapacity,
+    Math.max(1, initialAdults || (initialGuests && initialGuests > 1 ? initialGuests : 1))
+  );
+  const resolvedInitialChildren = Math.min(
+    Math.max(0, accommodation.maxCapacity - resolvedInitialAdults),
+    Math.max(0, initialChildren || 0)
+  );
+  const resolvedInitialInfants = Math.min(5, Math.max(0, initialInfants || 0));
+  const resolvedInitialPets = accommodation.petsAllowed
+    ? Math.min(5, Math.max(0, initialPets || 0))
+    : 0;
+
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isGuestsOpen, setIsGuestsOpen] = useState(false);
-  const [adults, setAdults] = useState(initialGuests && initialGuests > 1 ? initialGuests : 1);
-  const [children, setChildren] = useState(0);
-  const [infants, setInfants] = useState(0);
-  const [pets, setPets] = useState(0);
+  const [adults, setAdults] = useState(resolvedInitialAdults);
+  const [children, setChildren] = useState(resolvedInitialChildren);
+  const [infants, setInfants] = useState(resolvedInitialInfants);
+  const [pets, setPets] = useState(resolvedInitialPets);
   const [nonRefundable, setNonRefundable] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -256,6 +277,10 @@ function BookingPanel({
       if (checkIn) bookingParams.set('checkIn', checkIn);
       if (checkOut) bookingParams.set('checkOut', checkOut);
       if (countedGuests > 1) bookingParams.set('guests', String(countedGuests));
+      if (adults > 1) bookingParams.set('adults', String(adults));
+      if (children > 0) bookingParams.set('children', String(children));
+      if (infants > 0) bookingParams.set('infants', String(infants));
+      if (pets > 0) bookingParams.set('pets', String(pets));
       const returnUrl = bookingParams.toString()
         ? `${currentPath}?${bookingParams.toString()}`
         : currentPath;
@@ -1054,6 +1079,10 @@ export default function AccommodationDetailPage({
             setCheckOut={setCheckOut}
             calendarData={calendarData}
             initialGuests={Number(searchParams.get('guests')) || undefined}
+            initialAdults={Number(searchParams.get('adults')) || undefined}
+            initialChildren={Number(searchParams.get('children')) || undefined}
+            initialInfants={Number(searchParams.get('infants')) || undefined}
+            initialPets={Number(searchParams.get('pets')) || undefined}
           />
         </div>
       </div>
