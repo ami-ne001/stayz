@@ -11,6 +11,7 @@ export interface CreatePaymentIntentRequest {
   infants?: number;
   pets?: number;
   nonRefundable?: boolean;
+  couponCode?: string;
 }
 
 export interface PaymentIntentResponse {
@@ -18,6 +19,9 @@ export interface PaymentIntentResponse {
   paymentIntentId: string;
   publishableKey: string;
   amount: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  couponCode?: string;
   currency: string;
   nights: number;
   pricePerNight: number;
@@ -35,6 +39,7 @@ export interface ConfirmBookingPaymentRequest {
   infants?: number;
   pets?: number;
   nonRefundable?: boolean;
+  couponCode?: string;
   paymentIntentId: string;
   cardLast4?: string;
 }
@@ -68,6 +73,8 @@ export interface InvoiceResponse {
   numberOfGuests: number;
   pricePerNight: number;
   platformFee?: number;
+  discountAmount?: number;
+  couponCode?: string;
   nonRefundable?: boolean;
   totalAmount: number;
 

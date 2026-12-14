@@ -1,4 +1,4 @@
-import type { CancellationPolicy } from './accommodation';
+import type { CancellationPolicy, PropertyType } from './accommodation';
 
 export type BookingStatus =
   | 'PENDING'
@@ -72,6 +72,37 @@ export function formatGuestBreakdown(counts: {
   return parts.join(', ');
 }
 
+export type CouponStatus = 'ACTIVE' | 'USED' | 'EXPIRED';
+
+export interface CompensationCoupon {
+  id: number;
+  code: string;
+  discountPercent: number;
+  originalCity?: string | null;
+  originalCheckInDate?: string | null;
+  originalCheckOutDate?: string | null;
+  reason?: string | null;
+  status: CouponStatus;
+  expiresAt: string;
+  usedAt?: string | null;
+  usedBookingId?: number | null;
+}
+
+export interface SuggestedAlternative {
+  id: number;
+  title: string;
+  city: string;
+  country: string;
+  propertyType: PropertyType;
+  pricePerNight: number;
+  originalTotal: number;
+  discountedTotal: number;
+  instantBook: boolean;
+  averageRating?: number | null;
+  primaryPhotoUrl?: string | null;
+  maxCapacity: number;
+}
+
 export interface BookingResponse {
   id: number;
   accommodationId: number;
@@ -94,6 +125,8 @@ export interface BookingResponse {
   totalPrice: number;
   platformFee?: number;
   hostPayout?: number;
+  discountAmount?: number | null;
+  couponCode?: string | null;
   nonRefundable?: boolean;
   cancellationPolicy?: CancellationPolicy;
   refundAmount?: number | null;
@@ -101,6 +134,8 @@ export interface BookingResponse {
   status: BookingStatus;
   creationDate: string;
   paid?: boolean;
+  compensationCoupon?: CompensationCoupon | null;
+  suggestedAlternatives?: SuggestedAlternative[];
 }
 
 export interface BookingRequest {
@@ -113,4 +148,5 @@ export interface BookingRequest {
   infants?: number;
   pets?: number;
   nonRefundable?: boolean;
+  couponCode?: string;
 }

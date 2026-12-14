@@ -17,6 +17,9 @@ public class PaymentIntentResponse {
     private String paymentIntentId;
     private String publishableKey;
     private BigDecimal amount;
+    private BigDecimal originalAmount;
+    private BigDecimal discountAmount;
+    private String couponCode;
     private String currency;
     private long nights;
     private BigDecimal pricePerNight;

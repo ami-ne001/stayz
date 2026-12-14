@@ -25,6 +25,11 @@ import {
   AlertTriangle,
   X,
   FileText,
+  Ticket,
+  Copy,
+  Sparkles,
+  Zap,
+  Search,
 } from 'lucide-react';
 import { WriteAccommodationReviewModal } from '@/components/reviews/write-accommodation-review-modal';
 import { PaymentModal } from '@/components/booking/payment-modal';
@@ -371,6 +376,162 @@ export default function BookingsPage() {
                     </div>
                   )}
 
+                  {/* Apology 10% Coupon & Same-City/Date Suggested Alternatives */}
+                  {b.status === 'CANCELLED' && b.compensationCoupon && (
+                    <div className="mt-3 p-4 rounded-2xl bg-gradient-to-br from-[#FDF8EE] to-[#FAF3E3] border border-[#E8A838]/40 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-xl bg-[#6E1E2A] text-white flex items-center justify-center shrink-0">
+                            <Ticket size={15} />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-bold text-charcoal">
+                                Sorry for the inconvenience — {b.compensationCoupon.discountPercent}% Off Your Next Stay
+                              </span>
+                              {b.compensationCoupon.status === 'ACTIVE' ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                  Active Coupon
+                                </span>
+                              ) : b.compensationCoupon.status === 'USED' ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200 text-stone-700">
+                                  Redeemed
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200 text-stone-500">
+                                  Expired
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-stone-600 mt-0.5">
+                              One-time {b.compensationCoupon.discountPercent}% Stayz apology discount · Valid until{' '}
+                              {new Date(b.compensationCoupon.expiresAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(b.compensationCoupon!.code);
+                            toast.success(`Coupon ${b.compensationCoupon!.code} copied!`);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#E8A838]/60 text-xs font-mono font-bold text-[#6E1E2A] hover:bg-[#FAF5EB] transition-colors cursor-pointer self-start sm:self-auto"
+                          title="Copy coupon code"
+                        >
+                          <span>{b.compensationCoupon.code}</span>
+                          <Copy size={12} className="text-stone-400" />
+                        </button>
+                      </div>
+
+                      {b.compensationCoupon.status === 'ACTIVE' && (
+                        <>
+                          {b.suggestedAlternatives && b.suggestedAlternatives.length > 0 ? (
+                            <div className="space-y-2 pt-2 border-t border-[#E8A838]/25">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-[#6E1E2A] flex items-center gap-1.5">
+                                <Sparkles size={12} className="text-[#E8A838]" />
+                                <span>
+                                  Available in {b.accommodationCity} for {b.checkInDate} → {b.checkOutDate} (with {b.compensationCoupon.discountPercent}% off)
+                                </span>
+                              </p>
+
+                              <div className="grid grid-cols-1 gap-2">
+                                {b.suggestedAlternatives.map((alt) => {
+                                  const rebookParams = new URLSearchParams({
+                                    checkIn: b.checkInDate,
+                                    checkOut: b.checkOutDate,
+                                    adults: String(b.adults ?? Math.max(1, b.numberOfGuests)),
+                                    children: String(b.children ?? 0),
+                                    infants: String(b.infants ?? 0),
+                                    pets: String(b.pets ?? 0),
+                                    coupon: b.compensationCoupon!.code,
+                                  });
+                                  return (
+                                    <div
+                                      key={alt.id}
+                                      className="bg-white rounded-xl border border-stone-200 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#6E1E2A]/40 transition-colors"
+                                    >
+                                      <div className="flex items-center gap-3 min-w-0">
+                                        {alt.primaryPhotoUrl ? (
+                                          <img
+                                            src={alt.primaryPhotoUrl}
+                                            alt={alt.title}
+                                            className="w-14 h-14 rounded-lg object-cover shrink-0 border border-stone-100"
+                                          />
+                                        ) : (
+                                          <div className="w-14 h-14 rounded-lg bg-stone-100 shrink-0" />
+                                        )}
+                                        <div className="min-w-0">
+                                          <p className="text-xs font-bold text-charcoal truncate">
+                                            {alt.title}
+                                          </p>
+                                          <div className="flex items-center gap-2 text-[11px] text-stone-500 mt-0.5 flex-wrap">
+                                            <span>{alt.city}</span>
+                                            {alt.averageRating != null && (
+                                              <span className="inline-flex items-center gap-0.5 font-semibold text-charcoal">
+                                                <Star size={11} className="fill-[#E8A838] text-[#E8A838]" />
+                                                {alt.averageRating}
+                                              </span>
+                                            )}
+                                            {alt.instantBook && (
+                                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#6E1E2A] bg-[#6E1E2A]/10 px-1.5 py-0.5 rounded">
+                                                <Zap size={10} /> Instant
+                                              </span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                        <div className="text-left sm:text-right">
+                                          <span className="text-[11px] text-stone-400 line-through block">
+                                            ${Number(alt.originalTotal).toFixed(2)}
+                                          </span>
+                                          <span className="text-sm font-display font-bold text-[#6E1E2A]">
+                                            ${Number(alt.discountedTotal).toFixed(2)}
+                                          </span>
+                                        </div>
+                                        <Link
+                                          href={`/accommodations/${alt.id}?${rebookParams.toString()}`}
+                                          className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6E1E2A] hover:bg-[#581822] shadow-[2px_2px_0_#E8A838] transition-all whitespace-nowrap"
+                                        >
+                                          Book with {b.compensationCoupon!.discountPercent}% Off
+                                        </Link>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="pt-2 border-t border-[#E8A838]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <p className="text-xs text-stone-700 leading-relaxed">
+                                No exact stays matched <strong>{b.accommodationCity}</strong> for{' '}
+                                <strong>{b.checkInDate} → {b.checkOutDate}</strong>. Use your{' '}
+                                <strong>{b.compensationCoupon.discountPercent}% apology coupon</strong> on any other dates or destination!
+                              </p>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <Link
+                                  href={`/search?city=${encodeURIComponent(b.accommodationCity)}&coupon=${encodeURIComponent(b.compensationCoupon.code)}`}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6E1E2A] hover:bg-[#581822] shadow-[2px_2px_0_#E8A838] transition-all whitespace-nowrap"
+                                >
+                                  <Search size={12} />
+                                  <span>Search {b.accommodationCity} (-{b.compensationCoupon.discountPercent}%)</span>
+                                </Link>
+                                <Link
+                                  href={`/search?coupon=${encodeURIComponent(b.compensationCoupon.code)}`}
+                                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-charcoal bg-white border border-stone-200 hover:bg-stone-50 transition-colors whitespace-nowrap"
+                                >
+                                  All Stays
+                                </Link>
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+
                   {/* Trip details */}
                   <div className="flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-stone-600 mt-4 pt-3 border-t border-stone-100">
                     <div className="flex items-center gap-1.5">
@@ -399,6 +560,12 @@ export default function BookingsPage() {
                       ${Number(b.pricePerNight || 0).toFixed(2)}/night
                       {b.nonRefundable ? ' · Non-refundable (-10%)' : ''}
                     </span>
+                    {b.discountAmount != null && Number(b.discountAmount) > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E1E2A] bg-[#FDF8EE] border border-[#E8A838]/50 px-2 py-0.5 rounded-full mt-1">
+                        <Ticket size={11} />
+                        <span>Apology Promo (-${Number(b.discountAmount).toFixed(2)})</span>
+                      </span>
+                    )}
                     {b.status === 'CANCELLED' && b.refundAmount != null && (
                       <span className="inline-block text-[11px] font-semibold text-stone-600 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-full mt-1">
                         Refund: ${Number(b.refundAmount).toFixed(2)}

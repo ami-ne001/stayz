@@ -47,6 +47,7 @@ interface PaymentModalProps {
   infants?: number;
   pets?: number;
   nonRefundable?: boolean;
+  couponCode?: string;
   nights: number;
 }
 
@@ -74,6 +75,7 @@ export function PaymentModal({
   infants,
   pets,
   nonRefundable = false,
+  couponCode,
   nights,
 }: PaymentModalProps) {
   const router = useRouter();
@@ -153,6 +155,7 @@ export function PaymentModal({
         infants: infants ?? 0,
         pets: pets ?? 0,
         nonRefundable,
+        couponCode,
       })
       .then((data) => {
         if (!isMounted) return;
@@ -176,7 +179,7 @@ export function PaymentModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, accommodation.id, accommodation.hostId, checkInDate, checkOutDate, numberOfGuests, nonRefundable, isAuthenticated, isHost, user]);
+  }, [isOpen, bookingId, accommodation.id, accommodation.hostId, checkInDate, checkOutDate, numberOfGuests, nonRefundable, couponCode, isAuthenticated, isHost, user]);
 
   // Card formatting helpers
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -211,7 +214,15 @@ export function PaymentModal({
   // Pricing calculations
   const subtotalAmount = accommodation.pricePerNight * nights;
   const discountAmount = nonRefundable ? subtotalAmount * 0.1 : 0;
-  const totalAmount = intentData?.amount ?? (subtotalAmount - discountAmount);
+  const afterNonRef = subtotalAmount - discountAmount;
+  const effectiveCouponCode = intentData?.couponCode || couponCode;
+  const couponDiscountAmount =
+    intentData?.discountAmount != null
+      ? Number(intentData.discountAmount)
+      : effectiveCouponCode
+      ? afterNonRef * 0.1
+      : 0;
+  const totalAmount = intentData?.amount ?? (afterNonRef - couponDiscountAmount);
   const formattedTotal = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -226,6 +237,11 @@ export function PaymentModal({
     style: 'currency',
     currency: 'USD',
   }).format(discountAmount);
+
+  const formattedCouponDiscount = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(couponDiscountAmount);
 
   // Form submission & payment confirmation
   const handlePaymentSubmit = async (e: React.FormEvent) => {
@@ -276,6 +292,7 @@ export function PaymentModal({
           infants: infants ?? 0,
           pets: pets ?? 0,
           nonRefundable,
+          couponCode,
         });
         intentId = freshIntent.paymentIntentId;
       }
@@ -296,12 +313,14 @@ export function PaymentModal({
         infants: infants ?? 0,
         pets: pets ?? 0,
         nonRefundable,
+        couponCode,
         paymentIntentId: intentId,
         cardLast4,
       });
 
       // 4. Invalidate relevant queries so UI refreshes
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['my-active-coupons'] });
       queryClient.invalidateQueries({ queryKey: ['accommodation-calendar', accommodation.id] });
 
       setPaymentSuccess(true);
@@ -741,6 +760,14 @@ export function PaymentModal({
                     <div className="flex items-center justify-between text-[#555]">
                       <span>Non-refundable discount (10%)</span>
                       <span className="font-semibold text-[#6E1E2A]">−{formattedDiscount}</span>
+                    </div>
+                  )}
+                  {couponDiscountAmount > 0 && (
+                    <div className="flex items-center justify-between text-emerald-800 bg-emerald-50/70 px-2 py-1 rounded-lg">
+                      <span className="font-semibold">
+                        Apology Promo{effectiveCouponCode ? ` (${effectiveCouponCode})` : ''} (-10%)
+                      </span>
+                      <span className="font-bold">−{formattedCouponDiscount}</span>
                     </div>
                   )}
                   <div className="flex items-center justify-between text-[#555]">

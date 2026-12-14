@@ -12,3 +12,4 @@ export * from './notifications';
 export * from './admin';
 export * from './reports';
 export * from './payments';
+export * from './coupons';

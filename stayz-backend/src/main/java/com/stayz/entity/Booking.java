@@ -64,6 +64,12 @@ public class Booking {
     @Column(precision = 10, scale = 2)
     private BigDecimal hostPayout;
 
+    @Column(precision = 10, scale = 2)
+    private BigDecimal discountAmount;
+
+    @Column(length = 32)
+    private String couponCode;
+
     @Builder.Default
     private Boolean nonRefundable = false;
 
