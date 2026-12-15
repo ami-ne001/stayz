@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -13,23 +12,21 @@ import {
   ExternalLink,
   Eye,
   FileText,
-  User,
   Phone,
   Mail,
   Calendar,
-  AlertTriangle,
   X,
-  RotateCcw,
   Loader2,
+  Users,
 } from 'lucide-react';
 import { adminApi } from '@/lib/api';
 import { HostApplication, HostApplicationStatus } from '@/types';
 
-const STATUS_TABS = [
-  { label: 'All Demands', value: '' },
-  { label: 'Pending Review', value: 'PENDING' },
-  { label: 'Validated', value: 'APPROVED' },
-  { label: 'Refused', value: 'REJECTED' },
+const STATUS_TABS: { label: string; value: '' | HostApplicationStatus }[] = [
+  { label: 'All', value: '' },
+  { label: 'Pending', value: 'PENDING' },
+  { label: 'Approved', value: 'APPROVED' },
+  { label: 'Declined', value: 'REJECTED' },
 ];
 
 const statusStyles: Record<
@@ -37,25 +34,25 @@ const statusStyles: Record<
   { bg: string; text: string; border: string; dot: string; label: string }
 > = {
   PENDING: {
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    border: 'border-amber-200',
-    dot: 'bg-amber-500',
+    bg: 'bg-[#FDF8EE]',
+    text: 'text-[#9A6310]',
+    border: 'border-[#E8A838]/40',
+    dot: 'bg-[#E8A838]',
     label: 'Pending Review',
   },
   APPROVED: {
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-800',
-    border: 'border-emerald-200',
-    dot: 'bg-emerald-500',
-    label: 'Validated',
+    bg: 'bg-[#FBF5F0]',
+    text: 'text-[#6E1E2A]',
+    border: 'border-[#6E1E2A]/25',
+    dot: 'bg-[#6E1E2A]',
+    label: 'Approved',
   },
   REJECTED: {
-    bg: 'bg-rose-50',
-    text: 'text-rose-800',
-    border: 'border-rose-200',
-    dot: 'bg-rose-500',
-    label: 'Refused',
+    bg: 'bg-stone-100',
+    text: 'text-stone-700',
+    border: 'border-stone-200',
+    dot: 'bg-stone-500',
+    label: 'Declined',
   },
 };
 
@@ -70,7 +67,7 @@ const PRESET_REJECTION_CAUSES = [
 
 export default function AdminHostApplicationsPage() {
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'' | HostApplicationStatus>('');
   const [search, setSearch] = useState('');
 
   // Modals state
@@ -80,15 +77,30 @@ export default function AdminHostApplicationsPage() {
   const [rejectionPreset, setRejectionPreset] = useState(PRESET_REJECTION_CAUSES[0]);
   const [customRejectionCause, setCustomRejectionCause] = useState('');
 
-  // Fetch applications
+  // Fetch all applications so tab/stat counts stay accurate across filters
   const { data: applications = [], isLoading } = useQuery<HostApplication[]>({
-    queryKey: ['admin', 'host-applications', statusFilter],
-    queryFn: () => adminApi.getHostApplications(statusFilter || undefined),
+    queryKey: ['admin', 'host-applications'],
+    queryFn: () => adminApi.getHostApplications(),
   });
+
+  const counts = useMemo(() => {
+    const pending = applications.filter((a) => a.status === 'PENDING').length;
+    const approved = applications.filter((a) => a.status === 'APPROVED').length;
+    const rejected = applications.filter((a) => a.status === 'REJECTED').length;
+    return {
+      total: applications.length,
+      pending,
+      approved,
+      rejected,
+    };
+  }, [applications]);
 
   // Client-side filtering
   const filteredApps = useMemo(() => {
     return applications.filter((app) => {
+      if (statusFilter && app.status !== statusFilter) {
+        return false;
+      }
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchesName = `${app.userFirstName} ${app.userLastName}`.toLowerCase().includes(q);
@@ -101,22 +113,18 @@ export default function AdminHostApplicationsPage() {
       }
       return true;
     });
-  }, [applications, search]);
-
-  const pendingCount = useMemo(() => {
-    return applications.filter((a) => a.status === 'PENDING').length;
-  }, [applications]);
+  }, [applications, statusFilter, search]);
 
   // Mutations
   const approveMutation = useMutation({
     mutationFn: (id: number) => adminApi.approveHostApplication(id),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success(`Validated! ${data.userFirstName} ${data.userLastName} is now an active Host.`);
+      toast.success(`${data.userFirstName} ${data.userLastName} is now an approved Host.`);
       setApproveTarget(null);
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Failed to validate host application');
+      toast.error(err?.response?.data?.message || 'Failed to approve host application');
     },
   });
 
@@ -125,12 +133,12 @@ export default function AdminHostApplicationsPage() {
       adminApi.rejectHostApplication(id, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
-      toast.success('Demand refused. The user has been notified with the specified cause.');
+      toast.success('Application declined. The user has been notified.');
       setRejectTarget(null);
       setCustomRejectionCause('');
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Failed to refuse host application');
+      toast.error(err?.response?.data?.message || 'Failed to decline host application');
     },
   });
 
@@ -140,11 +148,11 @@ export default function AdminHostApplicationsPage() {
       rejectionPreset === 'Other (specify custom reason below)'
         ? customRejectionCause.trim()
         : customRejectionCause.trim()
-        ? `${rejectionPreset}: ${customRejectionCause.trim()}`
-        : rejectionPreset;
+          ? `${rejectionPreset}: ${customRejectionCause.trim()}`
+          : rejectionPreset;
 
     if (!finalReason) {
-      toast.error('Please specify a cause for refusal');
+      toast.error('Please specify a reason for declining');
       return;
     }
 
@@ -157,107 +165,174 @@ export default function AdminHostApplicationsPage() {
           year: 'numeric',
           month: 'short',
           day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
         })
       : '—';
 
+  const getTabCount = (val: '' | HostApplicationStatus) => {
+    if (val === '') return counts.total;
+    if (val === 'PENDING') return counts.pending;
+    if (val === 'APPROVED') return counts.approved;
+    return counts.rejected;
+  };
+
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-[1300px]">
-      {/* ── Page Header ─────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="p-6 sm:p-8 space-y-6 max-w-[1320px]">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-black tracking-tight text-charcoal flex items-center gap-2.5">
-            <ShieldCheck className="text-burgundy" size={28} />
-            <span>Host Demands & Verification</span>
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-display font-black tracking-tight text-[#1E1E1E]">
+              Host Applications
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#6E1E2A]/10 text-[#6E1E2A] border border-[#6E1E2A]/20">
+              {counts.total} Total
+            </span>
+          </div>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Review demands to become a host, inspect identity verification documents, and validate or refuse host privileges.
+            Review identity documents and approve or decline prospective Stayz hosts.
           </p>
         </div>
       </div>
 
-      {/* ── Filter Toolbar ───────────────────────────────────────── */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-3.5">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('')}
+          className={`text-left bg-white border rounded-2xl p-4 transition-all cursor-pointer ${
+            statusFilter === ''
+              ? 'border-[#6E1E2A]/40 ring-1 ring-[#6E1E2A]/20'
+              : 'border-[#E8E4DE] hover:border-stone-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-stone-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider">All Applications</span>
+            <Users size={15} className="text-[#6E1E2A]" />
+          </div>
+          <p className="text-2xl font-display font-black text-[#1E1E1E] mt-1.5">{counts.total}</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('PENDING')}
+          className={`text-left bg-white border rounded-2xl p-4 transition-all cursor-pointer ${
+            statusFilter === 'PENDING'
+              ? 'border-[#E8A838] ring-1 ring-[#E8A838]/30'
+              : 'border-[#E8E4DE] hover:border-stone-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-stone-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Pending Review</span>
+            <Clock size={15} className="text-[#E8A838]" />
+          </div>
+          <p className="text-2xl font-display font-black text-[#1E1E1E] mt-1.5">{counts.pending}</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('APPROVED')}
+          className={`text-left bg-white border rounded-2xl p-4 transition-all cursor-pointer ${
+            statusFilter === 'APPROVED'
+              ? 'border-[#6E1E2A]/40 ring-1 ring-[#6E1E2A]/20'
+              : 'border-[#E8E4DE] hover:border-stone-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-stone-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Approved</span>
+            <CheckCircle2 size={15} className="text-[#6E1E2A]" />
+          </div>
+          <p className="text-2xl font-display font-black text-[#1E1E1E] mt-1.5">{counts.approved}</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('REJECTED')}
+          className={`text-left bg-white border rounded-2xl p-4 transition-all cursor-pointer ${
+            statusFilter === 'REJECTED'
+              ? 'border-stone-400 ring-1 ring-stone-300'
+              : 'border-[#E8E4DE] hover:border-stone-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-stone-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Declined</span>
+            <XCircle size={15} className="text-stone-400" />
+          </div>
+          <p className="text-2xl font-display font-black text-[#1E1E1E] mt-1.5">{counts.rejected}</p>
+        </button>
+      </div>
+
+      {/* Filter & Search Toolbar */}
+      <div className="bg-white border border-[#E8E4DE] rounded-2xl p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-1 bg-[#FAF8F5] p-1 rounded-xl border border-[#E8E4DE] overflow-x-auto">
           {STATUS_TABS.map((tab) => {
             const isActive = statusFilter === tab.value;
-            const showBadge = tab.value === 'PENDING' && pendingCount > 0;
-
+            const count = getTabCount(tab.value);
             return (
               <button
-                key={tab.value}
+                key={tab.value || 'ALL'}
                 type="button"
                 onClick={() => setStatusFilter(tab.value)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-burgundy text-white shadow-xs'
-                    : 'text-stone-600 hover:bg-stone-100 hover:text-charcoal'
+                    ? 'bg-[#6E1E2A] text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-[#1E1E1E] hover:bg-white/70'
                 }`}
               >
                 <span>{tab.label}</span>
-                {showBadge && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      isActive ? 'bg-[#E8A838] text-charcoal' : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {pendingCount}
-                  </span>
-                )}
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-stone-200/70 text-stone-600'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100">
-          <div className="relative flex-1 min-w-[240px] max-w-md">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
-            <input
-              type="text"
-              placeholder="Search by applicant name, email, phone..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 rounded-xl border border-stone-200 text-xs text-charcoal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-
-          <span className="text-xs font-semibold text-stone-400">
-            {filteredApps.length} demand{filteredApps.length !== 1 ? 's' : ''} listed
-          </span>
+        <div className="relative w-full md:w-80">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+          <input
+            type="text"
+            placeholder="Search name, email, phone, ID type..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full h-9 pl-9 pr-8 rounded-xl border border-[#E0DBD4] bg-white text-xs text-[#1E1E1E] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#6E1E2A]/20 focus:border-[#6E1E2A] transition"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
+            >
+              <X size={13} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* ── Applications List ────────────────────────────────────── */}
+      {/* Applications List */}
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-44 rounded-3xl bg-stone-200 animate-pulse" />
+            <div key={i} className="h-32 rounded-2xl bg-stone-200/70 animate-pulse" />
           ))}
         </div>
       ) : filteredApps.length === 0 ? (
-        <div className="bg-white border border-stone-200 rounded-3xl p-16 text-center shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center mx-auto mb-3">
-            <ShieldCheck size={28} />
+        <div className="bg-white border border-[#E8E4DE] rounded-2xl p-14 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#FAF8F5] border border-[#E8E4DE] text-stone-400 flex items-center justify-center mx-auto mb-3">
+            <ShieldCheck size={24} />
           </div>
-          <p className="text-base font-bold text-charcoal font-display">No host demands found</p>
+          <p className="text-sm font-bold text-[#1E1E1E] font-display">No host applications found</p>
           <p className="text-xs text-stone-400 mt-1 max-w-sm mx-auto">
-            {statusFilter
-              ? 'No host demands match the selected status filter.'
-              : 'There are currently no prospective host demands submitted for review.'}
+            {search || statusFilter
+              ? 'Try adjusting your status filter or search query.'
+              : 'There are currently no host verification applications to review.'}
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {filteredApps.map((app) => {
             const sStyle = statusStyles[app.status] || statusStyles.PENDING;
             const isPending = app.status === 'PENDING';
@@ -265,89 +340,83 @@ export default function AdminHostApplicationsPage() {
             return (
               <div
                 key={app.id}
-                className="bg-white border border-stone-200 rounded-3xl p-6 shadow-xs hover:shadow-md transition-shadow"
+                className="bg-white border border-[#E8E4DE] rounded-2xl p-5 hover:border-stone-300 transition-colors"
               >
-                <div className="flex flex-col lg:flex-row items-start justify-between gap-6">
-                  {/* Left: Applicant details */}
-                  <div className="flex-1 min-w-0 space-y-4">
-                    {/* Header info */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                  {/* Left: Applicant & Document Info */}
+                  <div className="flex-1 min-w-0 space-y-3">
                     <div className="flex items-start gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-burgundy/10 text-burgundy flex items-center justify-center font-bold text-base shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-[#6E1E2A]/10 text-[#6E1E2A] flex items-center justify-center font-bold text-sm shrink-0">
                         {app.userFirstName?.[0]}
                         {app.userLastName?.[0]}
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <h3 className="text-base font-display font-bold text-charcoal">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-[15px] font-display font-bold text-[#1E1E1E]">
                             {app.userFirstName} {app.userLastName}
                           </h3>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-600 border border-stone-200">
-                            Demand #{app.id}
+                          <span className="text-[11px] font-mono text-stone-400">
+                            #{app.id}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${sStyle.bg} ${sStyle.text} ${sStyle.border}`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${sStyle.dot}`} />
+                            {sStyle.label}
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500">
-                          <span className="flex items-center gap-1">
-                            <Mail size={13} className="text-stone-400" />
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500 mt-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Mail size={12} className="text-stone-400" />
                             {app.userEmail}
                           </span>
                           {app.userPhone && (
-                            <span className="flex items-center gap-1">
-                              <Phone size={13} className="text-stone-400" />
+                            <span className="inline-flex items-center gap-1.5">
+                              <Phone size={12} className="text-stone-400" />
                               {app.userPhone}
                             </span>
                           )}
-                          <span className="flex items-center gap-1">
-                            <Calendar size={13} className="text-stone-400" />
-                            Submitted: {fmtDate(app.creationDate)}
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar size={12} className="text-stone-400" />
+                            Submitted {fmtDate(app.creationDate)}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Attached Document Card */}
-                    <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-stone-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-white shadow-2xs border border-stone-200 flex items-center justify-center text-stone-600 shrink-0">
-                          <FileText size={20} className="text-burgundy" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-charcoal">
-                              Identity Verification Document
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 text-stone-700">
-                              {app.documentType || 'Government ID'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-stone-500 mt-0.5">
-                            Terms & Conditions accepted:{' '}
-                            <strong className="text-emerald-700 font-semibold">Yes</strong>
-                          </p>
-                        </div>
+                    {/* Document Summary Strip */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E8E4DE]">
+                      <div className="flex items-center gap-2.5 text-xs">
+                        <FileText size={15} className="text-[#6E1E2A] shrink-0" />
+                        <span className="font-semibold text-[#1E1E1E]">
+                          {(app.documentType || 'Government ID').replace(/_/g, ' ')}
+                        </span>
+                        <span className="text-stone-300">·</span>
+                        <span className="text-stone-500">Host terms accepted</span>
                       </div>
 
                       {app.identityDocumentUrl && (
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() =>
                               setPreviewDocUrl({
                                 url: app.identityDocumentUrl,
-                                title: `${app.userFirstName} ${app.userLastName} - ${app.documentType || 'ID Document'}`,
+                                title: `${app.userFirstName} ${app.userLastName} — ${(app.documentType || 'ID Document').replace(/_/g, ' ')}`,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 hover:text-burgundy transition-colors cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#1E1E1E] border border-[#E0DBD4] hover:border-[#6E1E2A]/40 hover:text-[#6E1E2A] transition-colors cursor-pointer"
                           >
                             <Eye size={13} />
-                            <span>Preview Document</span>
+                            <span>View Document</span>
                           </button>
                           <a
                             href={app.identityDocumentUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-2 rounded-xl text-stone-400 hover:text-burgundy hover:bg-stone-100 transition-colors"
+                            className="p-1.5 rounded-lg text-stone-400 hover:text-[#6E1E2A] hover:bg-white transition-colors"
                             title="Open in new tab"
                           >
                             <ExternalLink size={14} />
@@ -356,57 +425,41 @@ export default function AdminHostApplicationsPage() {
                       )}
                     </div>
 
-                    {/* Rejection notice if refused */}
+                    {/* Decline Reason */}
                     {app.status === 'REJECTED' && app.rejectionReason && (
-                      <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-950">
-                        <span className="font-bold text-rose-900 block mb-1">
-                          Cause for Refusal:
-                        </span>
-                        <p className="text-rose-900 font-medium leading-relaxed">
-                          {app.rejectionReason}
-                        </p>
+                      <div className="px-3.5 py-2.5 rounded-xl bg-[#FBF5F0] border border-[#6E1E2A]/20 text-xs text-stone-700">
+                        <span className="font-bold text-[#6E1E2A]">Decline reason: </span>
+                        <span>{app.rejectionReason}</span>
                       </div>
                     )}
                   </div>
 
-                  {/* Right: Status Pill & Actions */}
-                  <div className="flex lg:flex-col items-end justify-between w-full lg:w-auto shrink-0 gap-3 border-t lg:border-t-0 pt-4 lg:pt-0 border-stone-100">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border ${sStyle.bg} ${sStyle.text} ${sStyle.border}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${sStyle.dot}`} />
-                      <span>{sStyle.label}</span>
-                    </span>
+                  {/* Right: Actions */}
+                  {isPending && (
+                    <div className="flex sm:flex-row lg:flex-col items-stretch gap-2 shrink-0 lg:w-40 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-100">
+                      <button
+                        type="button"
+                        onClick={() => setApproveTarget(app)}
+                        className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#6E1E2A] text-white shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[1px] hover:translate-y-[1px] transition-all cursor-pointer"
+                      >
+                        <CheckCircle2 size={14} />
+                        <span>Approve</span>
+                      </button>
 
-                    {/* Action buttons (only for PENDING) */}
-                    {isPending && (
-                      <div className="flex flex-col gap-2 w-full sm:w-auto min-w-[150px]">
-                        {/* Validate / Approve */}
-                        <button
-                          type="button"
-                          onClick={() => setApproveTarget(app)}
-                          className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs shadow-emerald-200 transition-all cursor-pointer"
-                        >
-                          <CheckCircle2 size={14} />
-                          <span>Validate & Approve</span>
-                        </button>
-
-                        {/* Refuse / Reject */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRejectTarget(app);
-                            setRejectionPreset(PRESET_REJECTION_CAUSES[0]);
-                            setCustomRejectionCause('');
-                          }}
-                          className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
-                        >
-                          <XCircle size={14} />
-                          <span>Refuse Demand</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectTarget(app);
+                          setRejectionPreset(PRESET_REJECTION_CAUSES[0]);
+                          setCustomRejectionCause('');
+                        }}
+                        className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white text-stone-700 border border-[#E0DBD4] hover:border-[#6E1E2A]/40 hover:text-[#6E1E2A] transition-colors cursor-pointer"
+                      >
+                        <XCircle size={14} />
+                        <span>Decline</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -414,59 +467,59 @@ export default function AdminHostApplicationsPage() {
         </div>
       )}
 
-      {/* ── Document Preview Modal ─────────────────────────────────── */}
+      {/* Document Preview Modal */}
       {previewDocUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200">
           <div className="absolute inset-0" onClick={() => setPreviewDocUrl(null)} />
           <div
-            className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-stone-200 p-6 z-10 animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col"
+            className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[#E8E4DE] p-5 z-10 animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-stone-200">
-              <div className="flex items-center gap-2">
-                <FileText size={18} className="text-burgundy" />
-                <h3 className="text-sm font-bold text-charcoal">{previewDocUrl.title}</h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText size={17} className="text-[#6E1E2A] shrink-0" />
+                <h3 className="text-sm font-bold text-[#1E1E1E] truncate">{previewDocUrl.title}</h3>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <a
                   href={previewDocUrl.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold text-stone-600 hover:text-charcoal hover:bg-stone-100 transition-colors inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-[#1E1E1E] hover:bg-stone-100 transition-colors inline-flex items-center gap-1"
                 >
                   <ExternalLink size={13} />
-                  <span>Open Full Screen</span>
+                  <span>Open Original</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => setPreviewDocUrl(null)}
-                  className="p-1.5 rounded-xl text-stone-400 hover:text-stone-600 hover:bg-stone-100 transition-colors"
+                  className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto mt-4 rounded-2xl bg-stone-100 flex items-center justify-center p-2 min-h-[450px]">
+            <div className="flex-1 overflow-auto mt-4 rounded-xl bg-[#FAF8F5] border border-[#E8E4DE] flex items-center justify-center p-3 min-h-[450px]">
               {previewDocUrl.url.toLowerCase().includes('.pdf') ? (
                 <object
                   data={`${previewDocUrl.url}#toolbar=1&navpanes=0`}
                   type="application/pdf"
-                  className="w-full h-[620px] rounded-xl border-none shadow-xs"
+                  className="w-full h-[620px] rounded-lg border-none"
                 >
                   <iframe
                     src={`${previewDocUrl.url}#toolbar=1&navpanes=0`}
-                    className="w-full h-[620px] rounded-xl border-none"
+                    className="w-full h-[620px] rounded-lg border-none"
                     title={previewDocUrl.title}
                   >
-                    <div className="p-8 text-center bg-white rounded-2xl shadow-xs">
-                      <FileText size={40} className="mx-auto text-burgundy mb-3" />
-                      <p className="text-sm font-bold text-charcoal mb-2">PDF Document Ready</p>
+                    <div className="p-8 text-center bg-white rounded-xl">
+                      <FileText size={36} className="mx-auto text-[#6E1E2A] mb-3" />
+                      <p className="text-sm font-bold text-[#1E1E1E] mb-2">PDF Document Ready</p>
                       <a
                         href={previewDocUrl.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-burgundy text-white text-xs font-semibold rounded-xl"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#6E1E2A] text-white text-xs font-semibold rounded-lg"
                       >
                         <ExternalLink size={13} />
                         <span>Open PDF in new tab</span>
@@ -478,7 +531,7 @@ export default function AdminHostApplicationsPage() {
                 <img
                   src={previewDocUrl.url}
                   alt={previewDocUrl.title}
-                  className="max-h-[600px] w-auto object-contain rounded-xl shadow-xs"
+                  className="max-h-[600px] w-auto object-contain rounded-lg"
                 />
               )}
             </div>
@@ -486,29 +539,29 @@ export default function AdminHostApplicationsPage() {
         </div>
       )}
 
-      {/* ── Approve Confirmation Modal ─────────────────────────────── */}
+      {/* Approve Confirmation Modal */}
       {approveTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200">
           <div className="absolute inset-0" onClick={() => setApproveTarget(null)} />
           <div
-            className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-stone-200 p-6 z-10 animate-in zoom-in-95 duration-200"
+            className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-[#E8E4DE] p-6 z-10 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start gap-3.5 mb-4">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <CheckCircle2 size={24} />
+            <div className="flex items-start gap-3.5 mb-5">
+              <div className="w-10 h-10 rounded-xl bg-[#6E1E2A]/10 text-[#6E1E2A] flex items-center justify-center shrink-0">
+                <ShieldCheck size={20} />
               </div>
               <div>
-                <h3 className="text-base font-display font-bold text-charcoal">
-                  Validate Host Demand?
+                <h3 className="text-base font-display font-bold text-[#1E1E1E]">
+                  Approve Host Application?
                 </h3>
                 <p className="text-xs text-stone-600 mt-1 leading-relaxed">
-                  Are you sure you want to approve{' '}
+                  Approve{' '}
                   <strong>
                     {approveTarget.userFirstName} {approveTarget.userLastName}
                   </strong>{' '}
-                  as a Stayz host? Their user role will immediately become <strong>HOST</strong>, and
-                  they will receive an official validation notification.
+                  as a Stayz host? Their role will immediately update to <strong>HOST</strong> and
+                  they will be notified.
                 </p>
               </div>
             </div>
@@ -526,17 +579,17 @@ export default function AdminHostApplicationsPage() {
                 type="button"
                 disabled={approveMutation.isPending}
                 onClick={() => approveMutation.mutate(approveTarget.id)}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs shadow-emerald-200 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#6E1E2A] hover:bg-[#5a1822] shadow-[2px_2px_0_#E8A838] transition-all cursor-pointer"
               >
                 {approveMutation.isPending ? (
                   <>
                     <Loader2 size={13} className="animate-spin" />
-                    <span>Validating...</span>
+                    <span>Approving...</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle2 size={13} />
-                    <span>Confirm & Validate</span>
+                    <span>Confirm Approval</span>
                   </>
                 )}
               </button>
@@ -545,46 +598,45 @@ export default function AdminHostApplicationsPage() {
         </div>
       )}
 
-      {/* ── Refusal Modal with Reason ──────────────────────────────── */}
+      {/* Decline Modal with Reason */}
       {rejectTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200">
           <div className="absolute inset-0" onClick={() => setRejectTarget(null)} />
           <div
-            className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-stone-200 p-6 z-10 animate-in zoom-in-95 duration-200"
+            className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[#E8E4DE] p-6 z-10 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                  <XCircle size={22} />
+                <div className="w-10 h-10 rounded-xl bg-[#FBF5F0] border border-[#6E1E2A]/20 text-[#6E1E2A] flex items-center justify-center shrink-0">
+                  <XCircle size={20} />
                 </div>
                 <div>
-                  <h3 className="text-base font-display font-bold text-charcoal">
-                    Refuse Host Demand
+                  <h3 className="text-base font-display font-bold text-[#1E1E1E]">
+                    Decline Host Application
                   </h3>
                   <p className="text-xs text-stone-500 mt-0.5">
-                    Applicant: {rejectTarget.userFirstName} {rejectTarget.userLastName} ({rejectTarget.userEmail})
+                    {rejectTarget.userFirstName} {rejectTarget.userLastName} ({rejectTarget.userEmail})
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setRejectTarget(null)}
-                className="p-1.5 rounded-xl text-stone-400 hover:text-stone-600 hover:bg-stone-100 transition-colors"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
             <p className="text-xs text-stone-600 mb-4 leading-relaxed">
-              Select or specify the cause for refusal. The applicant will remain a guest and receive
-              a notification detailing why their demand was refused.
+              Choose a reason below so the applicant knows what to fix before re-submitting.
             </p>
 
             {/* Presets */}
             <div className="space-y-3 mb-4">
-              <label className="block text-xs font-bold text-charcoal">
-                Select Cause for Refusal:
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600">
+                Reason
               </label>
               <div className="grid grid-cols-1 gap-1.5 max-h-40 overflow-y-auto pr-1">
                 {PRESET_REJECTION_CAUSES.map((preset) => {
@@ -596,27 +648,27 @@ export default function AdminHostApplicationsPage() {
                       onClick={() => setRejectionPreset(preset)}
                       className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer flex items-center justify-between ${
                         isSelected
-                          ? 'bg-rose-50 border-rose-300 text-rose-900 font-semibold'
-                          : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                          ? 'bg-[#FBF5F0] border-[#6E1E2A] text-[#1E1E1E] font-semibold'
+                          : 'bg-white border-[#E0DBD4] text-stone-700 hover:bg-[#FAF8F5]'
                       }`}
                     >
                       <span>{preset}</span>
-                      {isSelected && <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />}
+                      {isSelected && <span className="w-2 h-2 rounded-full bg-[#6E1E2A] shrink-0" />}
                     </button>
                   );
                 })}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-charcoal mb-1.5">
-                  Additional Details / Custom Message for User:
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1.5">
+                  Additional Details (Optional)
                 </label>
                 <textarea
                   rows={3}
                   value={customRejectionCause}
                   onChange={(e) => setCustomRejectionCause(e.target.value)}
-                  placeholder="Provide precise details to help the user understand what went wrong..."
-                  className="w-full p-3 rounded-xl border border-stone-200 text-xs text-charcoal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 resize-none"
+                  placeholder="Provide specific guidance to help the user re-submit..."
+                  className="w-full p-3 rounded-xl border border-[#E0DBD4] text-xs text-[#1E1E1E] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#6E1E2A]/20 focus:border-[#6E1E2A] resize-none"
                 />
               </div>
             </div>
@@ -634,17 +686,17 @@ export default function AdminHostApplicationsPage() {
                 type="button"
                 disabled={rejectMutation.isPending}
                 onClick={handleConfirmReject}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-xs shadow-rose-200 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#6E1E2A] hover:bg-[#5a1822] transition-all cursor-pointer"
               >
                 {rejectMutation.isPending ? (
                   <>
                     <Loader2 size={13} className="animate-spin" />
-                    <span>Refusing...</span>
+                    <span>Declining...</span>
                   </>
                 ) : (
                   <>
                     <XCircle size={13} />
-                    <span>Confirm Refusal</span>
+                    <span>Confirm Decline</span>
                   </>
                 )}
               </button>

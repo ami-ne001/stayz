@@ -763,11 +763,11 @@ export function PaymentModal({
                     </div>
                   )}
                   {couponDiscountAmount > 0 && (
-                    <div className="flex items-center justify-between text-emerald-800 bg-emerald-50/70 px-2 py-1 rounded-lg">
-                      <span className="font-semibold">
-                        Apology Promo{effectiveCouponCode ? ` (${effectiveCouponCode})` : ''} (-10%)
+                    <div className="flex items-center justify-between text-[#555]">
+                      <span>
+                        Apology promo{effectiveCouponCode ? ` (${effectiveCouponCode})` : ''} (10%)
                       </span>
-                      <span className="font-bold">−{formattedCouponDiscount}</span>
+                      <span className="font-semibold text-[#6E1E2A]">−{formattedCouponDiscount}</span>
                     </div>
                   )}
                   <div className="flex items-center justify-between text-[#555]">

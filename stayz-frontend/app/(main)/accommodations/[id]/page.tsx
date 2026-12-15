@@ -605,11 +605,11 @@ function BookingPanel({
 
       {/* Active Apology Coupon selector */}
       {isAuthenticated && activeCoupons.length > 0 && (
-        <div className="mb-4 p-3 rounded-xl bg-gradient-to-br from-[#FDF8EE] to-[#FAF3E3] border border-[#E8A838]/50 space-y-2">
+        <div className="mb-4 p-3 rounded-xl bg-[#FAF8F5] border border-[#E8E4DE] space-y-2">
           <div className="flex items-center justify-between text-[12px] font-bold text-[#1E1E1E]">
-            <span className="flex items-center gap-1.5 text-[#6E1E2A]">
-              <Ticket size={14} />
-              <span>10% Apology Coupon Available</span>
+            <span className="flex items-center gap-1.5">
+              <Ticket size={14} className="text-[#6E1E2A]" />
+              <span>10% Apology Promo Available</span>
             </span>
           </div>
           <div className="space-y-1.5">
@@ -622,13 +622,13 @@ function BookingPanel({
                   onClick={() => setSelectedCouponCode(isSelected ? '' : c.code)}
                   className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg border text-left text-[11px] transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#6E1E2A] text-white border-[#6E1E2A]'
-                      : 'bg-white text-charcoal border-stone-200 hover:border-[#6E1E2A]/40'
+                      ? 'bg-[#6E1E2A]/5 text-[#1E1E1E] border-[#6E1E2A]'
+                      : 'bg-white text-[#1E1E1E] border-[#E0DBD4] hover:border-[#bbb]'
                   }`}
                 >
-                  <span className="font-mono font-bold">{c.code}</span>
-                  <span className={`font-semibold ${isSelected ? 'text-[#E8A838]' : 'text-emerald-700'}`}>
-                    {isSelected ? 'Applied (-10%)' : 'Click to apply (-10%)'}
+                  <span className="font-mono font-semibold">{c.code}</span>
+                  <span className={`font-semibold ${isSelected ? 'text-[#6E1E2A]' : 'text-[#777]'}`}>
+                    {isSelected ? 'Applied (−10%)' : 'Apply (−10%)'}
                   </span>
                 </button>
               );
@@ -651,9 +651,9 @@ function BookingPanel({
             </div>
           )}
           {appliedCoupon && couponDiscount > 0 && (
-            <div className="flex justify-between text-emerald-800 bg-emerald-50/70 px-2 py-1 rounded-lg">
-              <span className="font-semibold">Apology Promo ({appliedCoupon.code})</span>
-              <span className="font-bold">−${couponDiscount.toFixed(2)}</span>
+            <div className="flex justify-between text-[#555]">
+              <span>Apology promo ({appliedCoupon.code})</span>
+              <span className="font-semibold text-[#6E1E2A]">−${couponDiscount.toFixed(2)}</span>
             </div>
           )}
           <div className="flex justify-between font-bold text-[14px] pt-1 border-t border-[#F0EDE9]">

@@ -12,14 +12,11 @@ import {
   Home,
   ArrowLeft,
   RotateCw,
-  UploadCloud,
-  FileCheck,
-  Trash2,
   ShieldCheck,
-  CheckCircle2,
+  Building,
 } from 'lucide-react';
 import { useAuth } from '@/hooks';
-import { photosApi } from '@/lib/api/photos';
+import { HostApplicationForm } from '@/components/host/host-application-form';
 
 // ── Validation schema ─────────────────────────────────────────────────────────
 const schema = z
@@ -105,15 +102,9 @@ export default function RegisterPage() {
     clearError,
   } = useAuth();
   const [isHost, setIsHost] = useState(false);
-  const [documentType, setDocumentType] = useState('NATIONAL_ID');
-  const [identityDocumentUrl, setIdentityDocumentUrl] = useState('');
-  const [documentFileName, setDocumentFileName] = useState('');
-  const [isUploadingDoc, setIsUploadingDoc] = useState(false);
-  const [acceptHostTerms, setAcceptHostTerms] = useState(false);
-  const docInputRef = useRef<HTMLInputElement>(null);
 
-  // Flow step: 'FORM' | 'VERIFY'
-  const [step, setStep] = useState<'FORM' | 'VERIFY'>('FORM');
+  // Flow step: 'FORM' | 'VERIFY' | 'HOST_VERIFICATION'
+  const [step, setStep] = useState<'FORM' | 'VERIFY' | 'HOST_VERIFICATION'>('FORM');
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -130,8 +121,10 @@ export default function RegisterPage() {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(redirectTo || '/');
-  }, [isAuthenticated, router]);
+    if (isAuthenticated && step === 'FORM') {
+      router.replace(redirectTo || '/');
+    }
+  }, [isAuthenticated, step, router, redirectTo]);
 
   useEffect(() => {
     if (error) {
@@ -151,27 +144,13 @@ export default function RegisterPage() {
 
   // Step 1: Submit Form
   const onSubmitForm = async (data: FormData) => {
-    if (isHost) {
-      if (!identityDocumentUrl) {
-        toast.error('Please upload an identity verification document to register as a host');
-        return;
-      }
-      if (!acceptHostTerms) {
-        toast.error('You must accept the Host Terms & Conditions to register as a host');
-        return;
-      }
-    }
-
     const result = await registerUser({
       firstName: data.firstName,
       lastName: data.lastName,
       email: data.email,
       password: data.password,
       phone: data.phone || undefined,
-      host: isHost,
-      identityDocumentUrl: isHost ? identityDocumentUrl : undefined,
-      documentType: isHost ? documentType : undefined,
-      acceptTerms: isHost ? acceptHostTerms : undefined,
+      host: false,
     });
 
     if (result) {
@@ -253,8 +232,13 @@ export default function RegisterPage() {
     setIsVerifying(false);
 
     if (result) {
-      toast.success(`Welcome to Stayz, ${result.user.firstName}!`);
-      router.push(redirectTo || '/');
+      if (isHost) {
+        toast.success('Email verified! Now complete your host verification.');
+        setStep('HOST_VERIFICATION');
+      } else {
+        toast.success(`Welcome to Stayz, ${result.user.firstName}!`);
+        router.push(redirectTo || '/');
+      }
     } else {
       setVerifyError('The code you entered is incorrect or has expired. Please try again.');
     }
@@ -278,11 +262,43 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex items-center justify-center bg-[#FAFAF9] px-4 py-12">
-      <div className="w-full max-w-[420px]">
+      <div className={`w-full transition-all ${step === 'HOST_VERIFICATION' ? 'max-w-2xl' : 'max-w-[420px]'}`}>
         <AuthLogo />
 
-        <div className="bg-white border border-[#E8E4DE] rounded-xl shadow-sm p-8">
-          {step === 'VERIFY' ? (
+        <div className="bg-white border border-[#E8E4DE] rounded-xl shadow-sm p-6 sm:p-8">
+          {step === 'HOST_VERIFICATION' ? (
+            <div>
+              <div className="flex items-start gap-3 pb-4 border-b border-stone-100">
+                <div className="w-11 h-11 rounded-2xl bg-[#6E1E2A]/10 text-[#6E1E2A] flex items-center justify-center shrink-0">
+                  <Building size={22} />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gold/20 text-[#A66D14] mb-1">
+                    <ShieldCheck size={12} />
+                    Step 3 of 3 · Host Verification
+                  </div>
+                  <h1
+                    className="text-xl sm:text-2xl font-black tracking-tight text-[#1E1E1E]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    Complete your host application
+                  </h1>
+                </div>
+              </div>
+
+              <p className="text-xs sm:text-sm text-stone-600 mt-4 mb-6 leading-relaxed">
+                Your account is verified. To list properties on Stayz, upload a valid government-issued
+                identity document and accept the Host Terms &amp; Conditions.
+              </p>
+
+              <HostApplicationForm
+                cancelLabel="Skip for now"
+                submitLabel="Submit Host Application"
+                onCancel={() => router.push(redirectTo || '/')}
+                onSuccess={() => router.push(redirectTo || '/')}
+              />
+            </div>
+          ) : step === 'VERIFY' ? (
             <div>
               <div className="mb-6 text-center">
                 <h1
@@ -497,115 +513,13 @@ export default function RegisterPage() {
                   </div>
                 </button>
 
-                {/* Host Verification & Terms section when toggle is enabled */}
+                {/* Info banner when Become a host toggle is enabled */}
                 {isHost && (
-                  <div className="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 space-y-4 animate-in fade-in duration-200">
-                    <div className="flex items-center gap-2 text-xs font-bold text-charcoal">
-                      <ShieldCheck size={16} className="text-[#6E1E2A]" />
-                      <span>Host Identity Verification & Terms</span>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#555] uppercase tracking-wider mb-1.5">
-                        Identity Document Type
-                      </label>
-                      <select
-                        value={documentType}
-                        onChange={(e) => setDocumentType(e.target.value)}
-                        className="w-full h-9 px-3 rounded-lg border border-[#E0DBD4] bg-white text-xs font-medium text-charcoal focus:outline-none focus:border-[#6E1E2A]"
-                      >
-                        <option value="NATIONAL_ID">National ID Card (Carte Nationale d'Identité)</option>
-                        <option value="PASSPORT">Passport (Passeport)</option>
-                        <option value="DRIVERS_LICENSE">Driver's License (Permis de Conduire)</option>
-                        <option value="RESIDENCE_PERMIT">Residence Permit (Titre de Séjour)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#555] uppercase tracking-wider mb-1.5">
-                        Upload Identity Document (Image or PDF)
-                      </label>
-
-                      <input
-                        ref={docInputRef}
-                        type="file"
-                        accept="image/*,application/pdf"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          if (file.size > 10 * 1024 * 1024) {
-                            toast.error('File size must be less than 10MB');
-                            return;
-                          }
-                          try {
-                            setIsUploadingDoc(true);
-                            const res = await photosApi.uploadSingle(file);
-                            setIdentityDocumentUrl(res.url);
-                            setDocumentFileName(file.name);
-                            toast.success('Document uploaded');
-                          } catch (err: any) {
-                            toast.error(err?.response?.data?.message || 'Failed to upload document');
-                          } finally {
-                            setIsUploadingDoc(false);
-                            if (docInputRef.current) docInputRef.current.value = '';
-                          }
-                        }}
-                      />
-
-                      {!identityDocumentUrl ? (
-                        <button
-                          type="button"
-                          onClick={() => docInputRef.current?.click()}
-                          disabled={isUploadingDoc}
-                          className="w-full py-3 px-4 border border-dashed border-stone-300 rounded-lg text-center hover:border-[#6E1E2A] bg-white transition-colors cursor-pointer flex items-center justify-center gap-2"
-                        >
-                          {isUploadingDoc ? (
-                            <>
-                              <Loader2 size={16} className="animate-spin text-[#6E1E2A]" />
-                              <span className="text-xs font-semibold text-charcoal">Uploading...</span>
-                            </>
-                          ) : (
-                            <>
-                              <UploadCloud size={16} className="text-[#6E1E2A]" />
-                              <span className="text-xs font-semibold text-charcoal">Click to choose document</span>
-                            </>
-                          )}
-                        </button>
-                      ) : (
-                        <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <FileCheck size={16} className="text-emerald-600 shrink-0" />
-                            <span className="text-xs font-medium text-emerald-950 truncate max-w-[200px]">
-                              {documentFileName || 'Document uploaded'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIdentityDocumentUrl('');
-                              setDocumentFileName('');
-                            }}
-                            className="p-1 text-rose-600 hover:text-rose-700 cursor-pointer"
-                            title="Remove"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={acceptHostTerms}
-                        onChange={(e) => setAcceptHostTerms(e.target.checked)}
-                        className="mt-0.5 rounded border-stone-300 text-[#6E1E2A] focus:ring-[#6E1E2A] w-4 h-4 cursor-pointer"
-                      />
-                      <span className="text-[11px] text-[#666] leading-snug">
-                        I accept the <strong>Stayz Host Terms & Conditions</strong> and confirm that my identity document is accurate and authentic.
-                      </span>
-                    </label>
+                  <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#FBF5F0] border border-[#6E1E2A]/20 text-[12px] text-[#555] leading-relaxed">
+                    <ShieldCheck size={15} className="text-[#6E1E2A] shrink-0 mt-0.5" />
+                    <span>
+                      Next, after verifying your email, you&apos;ll complete your host verification on the following step.
+                    </span>
                   </div>
                 )}
 
