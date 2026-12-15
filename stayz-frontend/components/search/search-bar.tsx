@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { Search, MapPin, ChevronLeft, ChevronRight, X, Calendar, Loader2, Plus, Minus } from 'lucide-react';
-import { nominatimSearch, extractCity, type NominatimPlace } from '@/lib/nominatim';
+import { nominatimSearchDestinations, extractCity, type NominatimPlace } from '@/lib/nominatim';
+import { accommodationsApi } from '@/lib/api';
 import { formatGuestSummary } from '@/types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -33,15 +35,14 @@ function debounce<T extends (...args: any[]) => void>(fn: T, ms: number) {
   };
 }
 
-const POPULAR_DESTINATIONS = [
+// Fallback destinations matching Nominatim English (Accept-Language: en) city names
+const FALLBACK_DESTINATIONS = [
+  { city: 'Marrakesh', country: 'Morocco' },
   { city: 'Rabat', country: 'Morocco' },
-  { city: 'Marrakech', country: 'Morocco' },
   { city: 'Casablanca', country: 'Morocco' },
+  { city: 'Fes', country: 'Morocco' },
+  { city: 'Tangier', country: 'Morocco' },
   { city: 'Paris', country: 'France' },
-  { city: 'London', country: 'United Kingdom' },
-  { city: 'New York', country: 'United States' },
-  { city: 'Rome', country: 'Italy' },
-  { city: 'Tokyo', country: 'Japan' },
 ];
 
 const MONTH_NAMES = [
@@ -71,9 +72,47 @@ export function SearchBar() {
   const [infants, setInfants] = useState(0);
   const [pets, setPets] = useState(0);
 
+  // Live published accommodations (cached with HomePage) for accurate city suggestions
+  const { data: publishedStays = [] } = useQuery({
+    queryKey: ['accommodations'],
+    queryFn: accommodationsApi.getPublished,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const suggestedDestinations = useMemo(() => {
+    const cityMap = new Map<string, { city: string; country: string; count: number }>();
+
+    for (const stay of publishedStays) {
+      const c = stay.city?.trim();
+      const country = stay.country?.trim() || '';
+      if (!c) continue;
+      const key = `${c.toLowerCase()}|${country.toLowerCase()}`;
+      const existing = cityMap.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        cityMap.set(key, { city: c, country, count: 1 });
+      }
+    }
+
+    const list = Array.from(cityMap.values()).sort((a, b) => b.count - a.count);
+    for (const fb of FALLBACK_DESTINATIONS) {
+      if (list.length >= 6) break;
+      const alreadyHas = list.some(
+        (d) => d.city.toLowerCase() === fb.city.toLowerCase()
+      );
+      if (!alreadyHas) {
+        list.push({ ...fb, count: 0 });
+      }
+    }
+
+    return list.slice(0, 6);
+  }, [publishedStays]);
+
   // Nominatim suggestions
   const [suggestions, setSuggestions] = useState<NominatimPlace[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const searchReqIdRef = useRef(0);
 
   // Sync state with URL search params
   useEffect(() => {
@@ -137,29 +176,39 @@ export function SearchBar() {
   // ── Nominatim autocomplete (debounced 350ms) ──────────────────────────────
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const fetchSuggestions = useCallback(
-    debounce(async (q: string) => {
+    debounce(async (q: string, reqId: number) => {
       if (q.trim().length < 2) {
-        setSuggestions([]);
-        setSuggestionsLoading(false);
+        if (searchReqIdRef.current === reqId) {
+          setSuggestions([]);
+          setSuggestionsLoading(false);
+        }
         return;
       }
-      setSuggestionsLoading(true);
       try {
-        const results = await nominatimSearch(q, 6);
-        setSuggestions(results);
+        const results = await nominatimSearchDestinations(q, 6);
+        if (searchReqIdRef.current === reqId) {
+          setSuggestions(results);
+        }
       } catch {
-        setSuggestions([]);
+        if (searchReqIdRef.current === reqId) {
+          setSuggestions([]);
+        }
       }
-      setSuggestionsLoading(false);
+      if (searchReqIdRef.current === reqId) {
+        setSuggestionsLoading(false);
+      }
     }, 350),
     []
   );
 
   useEffect(() => {
+    const reqId = ++searchReqIdRef.current;
     if (activeTab === 'where' && city.trim().length >= 2) {
-      fetchSuggestions(city);
+      setSuggestionsLoading(true);
+      fetchSuggestions(city, reqId);
     } else {
       setSuggestions([]);
+      setSuggestionsLoading(false);
     }
   }, [city, activeTab, fetchSuggestions]);
 
@@ -207,7 +256,7 @@ export function SearchBar() {
 
   const secondMonthDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
 
-  const showNominatimSuggestions = city.trim().length >= 2 && (suggestionsLoading || suggestions.length > 0);
+  const hasQuery = city.trim().length >= 2;
 
   return (
     <>
@@ -317,83 +366,95 @@ export function SearchBar() {
           {/* ── DROPDOWN: WHERE ── */}
           {activeTab === 'where' && (
             <div className="absolute top-[calc(100%+8px)] left-0 w-80 bg-white border border-[#E0DBD4] rounded-2xl shadow-xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
-
-              {/* Nominatim live suggestions */}
-              {showNominatimSuggestions && (
+              {!hasQuery ? (
                 <>
-                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#999] flex items-center gap-2">
-                    Suggestions
-                    {suggestionsLoading && <Loader2 className="w-3 h-3 animate-spin text-[#6E1E2A]" />}
+                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#999]">
+                    Suggested destinations
                   </div>
                   <div className="space-y-0.5">
-                    {suggestions.slice(0, 6).map((place) => {
-                      const cityName = extractCity(place);
-                      const country = place.address.country || '';
-                      const label = place.display_name.split(',')[0];
-                      return (
+                    {suggestedDestinations
+                      .filter(
+                        (d) =>
+                          !city.trim() ||
+                          d.city.toLowerCase().includes(city.trim().toLowerCase()) ||
+                          d.country.toLowerCase().includes(city.trim().toLowerCase())
+                      )
+                      .map((dest) => (
                         <button
-                          key={place.place_id}
+                          key={`${dest.city}-${dest.country}`}
+                          type="button"
                           onClick={() => {
-                            setCity(cityName || label);
+                            setCity(dest.city);
                             setSuggestions([]);
                             setActiveTab('when');
                           }}
-                          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors"
+                          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors cursor-pointer"
                         >
                           <div className="w-8 h-8 rounded-lg bg-[#EDE9E4] flex items-center justify-center shrink-0 text-[#6E1E2A]">
                             <MapPin size={16} />
                           </div>
                           <div>
-                            <div className="text-[13px] font-bold text-[#1E1E1E]">{label}</div>
-                            <div className="text-[11px] text-[#888]">{[cityName, country].filter(Boolean).join(', ')}</div>
+                            <div className="text-[13px] font-bold text-[#1E1E1E]">{dest.city}</div>
+                            <div className="text-[11px] text-[#888]">{dest.country}</div>
+                          </div>
+                        </button>
+                      ))}
+                  </div>
+                </>
+              ) : suggestionsLoading ? (
+                <div className="px-3 py-4 flex items-center gap-2.5 text-[12px] text-[#777]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#6E1E2A]" />
+                  <span>Searching locations...</span>
+                </div>
+              ) : suggestions.length > 0 ? (
+                <>
+                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#999]">
+                    Suggestions
+                  </div>
+                  <div className="space-y-0.5">
+                    {suggestions.slice(0, 6).map((place) => {
+                      const cityName = extractCity(place);
+                      const country = place.address.country || '';
+                      const primaryTitle = cityName || place.display_name.split(',')[0];
+                      return (
+                        <button
+                          key={place.place_id}
+                          type="button"
+                          onClick={() => {
+                            setCity(primaryTitle);
+                            setSuggestions([]);
+                            setActiveTab('when');
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors cursor-pointer"
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-[#EDE9E4] flex items-center justify-center shrink-0 text-[#6E1E2A]">
+                            <MapPin size={16} />
+                          </div>
+                          <div>
+                            <div className="text-[13px] font-bold text-[#1E1E1E]">{primaryTitle}</div>
+                            <div className="text-[11px] text-[#888]">
+                              {[cityName && cityName !== primaryTitle ? cityName : '', country].filter(Boolean).join(', ')}
+                            </div>
                           </div>
                         </button>
                       );
                     })}
                   </div>
                 </>
-              )}
-
-              {/* Popular destinations fallback */}
-              {!showNominatimSuggestions && (
-                <>
-                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#999]">
-                    {city.trim() ? 'Matching destinations' : 'Popular destinations'}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('when')}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors cursor-pointer"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-[#6E1E2A]/10 flex items-center justify-center shrink-0 text-[#6E1E2A]">
+                    <Search size={15} />
                   </div>
-                  {city.trim() && (
-                    <div className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#F5F4F2] text-left">
-                      <div className="w-8 h-8 rounded-lg bg-[#6E1E2A]/10 flex items-center justify-center shrink-0 text-[#6E1E2A]">
-                        <Search size={15} />
-                      </div>
-                      <div>
-                        <div className="text-[13px] font-bold text-[#1E1E1E]">Search &quot;{city.trim()}&quot;</div>
-                        <div className="text-[11px] text-[#888]">Anywhere in {city.trim()}</div>
-                      </div>
-                    </div>
-                  )}
-                  <div className="space-y-0.5 mt-1">
-                    {POPULAR_DESTINATIONS.filter(
-                      (d) =>
-                        !city.trim() ||
-                        d.city.toLowerCase().includes(city.toLowerCase()) ||
-                        d.country.toLowerCase().includes(city.toLowerCase())
-                    ).slice(0, 6).map((dest) => (
-                      <button
-                        key={`${dest.city}-${dest.country}`}
-                        onClick={() => setCity(dest.city)}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F4F2] text-left transition-colors"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-[#EDE9E4] flex items-center justify-center shrink-0 text-[#6E1E2A]">
-                          <MapPin size={16} />
-                        </div>
-                        <div>
-                          <div className="text-[13px] font-bold text-[#1E1E1E]">{dest.city}</div>
-                          <div className="text-[11px] text-[#888]">{dest.country}</div>
-                        </div>
-                      </button>
-                    ))}
+                  <div>
+                    <div className="text-[13px] font-bold text-[#1E1E1E]">Search &quot;{city.trim()}&quot;</div>
+                    <div className="text-[11px] text-[#888]">No location suggestions found</div>
                   </div>
-                </>
+                </button>
               )}
             </div>
           )}

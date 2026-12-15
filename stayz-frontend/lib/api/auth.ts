@@ -47,8 +47,9 @@ export const authApi = {
     return Boolean(response.data?.valid);
   },
 
-  resetPassword: async (data: ResetPasswordRequest): Promise<void> => {
-    await apiClient.post('/auth/reset-password', data);
+  resetPassword: async (data: ResetPasswordRequest): Promise<AuthResponse> => {
+    const response = await apiClient.post<AuthResponse>('/auth/reset-password', data);
+    return response.data;
   },
 
   getMe: async (): Promise<User> => {

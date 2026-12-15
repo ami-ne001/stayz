@@ -15,9 +15,9 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  ArrowRight,
 } from 'lucide-react';
 import { authApi } from '@/lib/api/auth';
+import { useAuth } from '@/hooks';
 
 // ── Validation schema ─────────────────────────────────────────────────────────
 const schema = z
@@ -62,13 +62,20 @@ function ResetPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
+  const { resetPassword, error, clearError } = useAuth();
 
   const [isValidating, setIsValidating] = useState(true);
   const [isTokenValid, setIsTokenValid] = useState<boolean | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+      clearError();
+    }
+  }, [error, clearError]);
 
   const {
     register,
@@ -128,15 +135,18 @@ function ResetPasswordContent() {
     setIsSubmitting(true);
 
     try {
-      await authApi.resetPassword({
+      const result = await resetPassword({
         token,
         newPassword: data.password,
       });
-      setIsSuccess(true);
-      toast.success('Your password has been reset successfully!');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to reset password. Please try again.';
-      toast.error(msg);
+      if (result) {
+        const displayName =
+          result.user.role === 'ADMIN' || result.user.firstName === 'System'
+            ? 'Admin'
+            : result.user.firstName;
+        toast.success(`Password updated! Welcome back, ${displayName}!`);
+        router.replace(result.user.role === 'ADMIN' ? '/admin' : '/');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -151,34 +161,6 @@ function ResetPasswordContent() {
           <div className="py-12 flex flex-col items-center justify-center text-center">
             <Loader2 size={32} className="animate-spin text-[#6E1E2A] mb-3" />
             <p className="text-[13px] text-[#666] font-medium">Validating your reset link…</p>
-          </div>
-        ) : isSuccess ? (
-          <div className="text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
-              <CheckCircle2 size={24} />
-            </div>
-
-            <div>
-              <h1
-                className="text-[1.5rem] font-black tracking-tight text-[#1E1E1E]"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                Password updated!
-              </h1>
-              <p className="text-[13px] text-[#666] mt-1.5 leading-relaxed">
-                Your password has been changed. You can now sign in with your new credentials.
-              </p>
-            </div>
-
-            <div className="pt-4 border-t border-[#E8E4DE]">
-              <button
-                type="button"
-                onClick={() => router.push('/login')}
-                className="w-full h-10 rounded-lg bg-[#6E1E2A] text-white text-[13px] font-bold tracking-wide hover:bg-[#5a1822] transition-colors flex items-center justify-center gap-2 shadow-[2px_2px_0_#E8A838] hover:shadow-[1px_1px_0_#E8A838] hover:translate-x-[2px] hover:translate-y-[2px]"
-              >
-                Sign in to your account <ArrowRight size={14} />
-              </button>
-            </div>
           </div>
         ) : !isTokenValid ? (
           <div className="text-center space-y-4">
