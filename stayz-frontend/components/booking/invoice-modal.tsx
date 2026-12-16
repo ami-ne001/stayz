@@ -295,6 +295,26 @@ export function InvoiceModal({ isOpen, onClose, bookingId }: InvoiceModalProps) 
         rowY += discH;
       }
 
+      // Optional Row: Apology Promo Coupon Discount
+      if (invoice.discountAmount && Number(invoice.discountAmount) > 0) {
+        const promoH = 12;
+        doc.setFillColor(244, 251, 247);
+        doc.setDrawColor(239, 236, 230);
+        doc.rect(marginX, rowY, contentWidth, promoH, 'FD');
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(21, 101, 61);
+        const promoLabel = invoice.couponCode
+          ? `Stayz Apology Promo (${invoice.couponCode}, 10%)`
+          : 'Stayz Apology Promo (10%)';
+        doc.text(promoLabel, colDescX, rowY + 7.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.text(`-$${Number(invoice.discountAmount).toFixed(2)}`, colAmtX, rowY + 7.5, { align: 'right' });
+        rowY += promoH;
+      }
+
       // Fee rows
       const feeRows = [
         { label: 'Stayz Service & Technology Fee', val: 'Included' },
@@ -560,6 +580,16 @@ export function InvoiceModal({ isOpen, onClose, bookingId }: InvoiceModalProps) 
                             Number(invoice.nights) *
                             0.1
                           ).toFixed(2)}
+                        </td>
+                      </tr>
+                    )}
+                    {invoice.discountAmount != null && Number(invoice.discountAmount) > 0 && (
+                      <tr className="bg-emerald-50/60">
+                        <td className="py-2 px-4 font-medium text-emerald-900" colSpan={3}>
+                          Stayz Apology Promo{invoice.couponCode ? ` (${invoice.couponCode})` : ''} (-10%)
+                        </td>
+                        <td className="py-2 px-4 text-right font-semibold text-emerald-800">
+                          -${Number(invoice.discountAmount).toFixed(2)}
                         </td>
                       </tr>
                     )}

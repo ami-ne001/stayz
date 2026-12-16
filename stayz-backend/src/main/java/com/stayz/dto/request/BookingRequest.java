@@ -40,4 +40,6 @@ public class BookingRequest {
     private Integer pets;
 
     private Boolean nonRefundable = false;
+
+    private String couponCode;
 }

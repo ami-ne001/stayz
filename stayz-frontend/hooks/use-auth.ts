@@ -14,6 +14,7 @@ import type {
   RegisterRequest,
   UpdateProfileRequest,
   VerifyEmailRequest,
+  ResetPasswordRequest,
   BecomeHostRequest,
 } from '@/types/auth';
 
@@ -128,6 +129,17 @@ export function useAuth() {
     [wrap]
   );
 
+  const resetPassword = useCallback(
+    (data: ResetPasswordRequest) =>
+      wrap(async () => {
+        const res = await authApi.resetPassword(data);
+        queryClient.clear();
+        setAuth(res.user, res.token);
+        return res;
+      }),
+    [wrap, setAuth, queryClient]
+  );
+
   // ── Role helpers ──────────────────────────────────────────────────────────
 
   const isGuest = role === 'GUEST';
@@ -152,6 +164,7 @@ export function useAuth() {
     logout,
     updateProfile,
     becomeHost,
+    resetPassword,
     // loading / error
     isLoading,
     error,

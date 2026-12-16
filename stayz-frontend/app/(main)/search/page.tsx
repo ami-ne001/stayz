@@ -26,6 +26,7 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
+  Ticket,
 } from 'lucide-react';
 import { accommodationsApi } from '@/lib/api';
 import { PropertyCard, PropertyCardSkeleton } from '@/components/property/property-card';
@@ -93,6 +94,7 @@ function SearchInner() {
   const checkOut = searchParams.get('checkOut') ?? '';
   const initialGuests = Number(searchParams.get('guests')) || 0;
   const initialPets = Number(searchParams.get('pets')) || 0;
+  const coupon = searchParams.get('coupon') ?? '';
 
   // Filter States
   const [selectedTypes, setSelectedTypes] = useState<PropertyType[]>([]);
@@ -316,11 +318,27 @@ function SearchInner() {
     if (urlInfants > 0) params.set('infants', String(urlInfants));
     if (urlPets > 0) params.set('pets', String(urlPets));
     if (guestsCount > 0) params.set('guests', String(guestsCount));
+    if (coupon) params.set('coupon', coupon);
     return params.toString();
-  }, [checkIn, checkOut, guestsCount, searchParams]);
+  }, [checkIn, checkOut, guestsCount, coupon, searchParams]);
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
+      {coupon && (
+        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#FDF8EE] to-[#FAF3E3] border border-[#E8A838]/50 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-charcoal">
+            <div className="w-8 h-8 rounded-xl bg-[#6E1E2A] text-white flex items-center justify-center shrink-0">
+              <Ticket size={15} />
+            </div>
+            <div>
+              <span className="font-bold">10% Stayz Apology Coupon ({coupon}) active</span>
+              <span className="text-stone-600 block sm:inline sm:ml-2">
+                Choose any accommodation below to automatically apply your 10% discount.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
       {/* ═══════════════════════════════════════════════════════════════════════
           TOOLBAR: Quick Filters (Property Type, Price Range, Instant Book), All Filters & Sort
          ═══════════════════════════════════════════════════════════════════════ */}

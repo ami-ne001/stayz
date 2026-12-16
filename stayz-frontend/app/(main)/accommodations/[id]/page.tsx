@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Star, MapPin, Users, BedDouble, Bath, Zap, PawPrint, DoorOpen, Clock, CigaretteOff, PartyPopper, ChevronLeft, ChevronRight, ChevronDown, Plus, Minus, Loader2, Heart, Calendar as CalendarIcon, Flag, User, Globe, Briefcase, ShieldCheck
+  Star, MapPin, Users, BedDouble, Bath, Zap, PawPrint, DoorOpen, Clock, CigaretteOff, PartyPopper, ChevronLeft, ChevronRight, ChevronDown, Plus, Minus, Loader2, Heart, Calendar as CalendarIcon, Flag, User, Globe, Briefcase, ShieldCheck, Ticket
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { accommodationsApi, bookingsApi } from '@/lib/api';
+import { accommodationsApi, bookingsApi, couponsApi } from '@/lib/api';
 import { useAuth } from '@/hooks';
 import { useWishlist } from '@/components/wishlist/wishlist-context';
 import { getErrorMessage } from '@/lib/api/client';
@@ -120,6 +120,7 @@ function BookingPanel({
   initialChildren,
   initialInfants,
   initialPets,
+  initialCoupon,
 }: {
   accommodation: {
     id: number;
@@ -147,8 +148,9 @@ function BookingPanel({
   initialChildren?: number;
   initialInfants?: number;
   initialPets?: number;
+  initialCoupon?: string;
 }) {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -172,6 +174,7 @@ function BookingPanel({
   const [infants, setInfants] = useState(resolvedInitialInfants);
   const [pets, setPets] = useState(resolvedInitialPets);
   const [nonRefundable, setNonRefundable] = useState(false);
+  const [selectedCouponCode, setSelectedCouponCode] = useState<string>(initialCoupon || '');
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -179,6 +182,17 @@ function BookingPanel({
   const guestsTriggerRef = useRef<HTMLButtonElement>(null);
 
   const countedGuests = adults + children;
+  const isOwnListing = Boolean(user?.id && accommodation.hostId && user.id === accommodation.hostId);
+
+  const { data: activeCoupons = [] } = useQuery({
+    queryKey: ['my-active-coupons'],
+    queryFn: couponsApi.getMyActive,
+    enabled: isAuthenticated && !isOwnListing,
+  });
+
+  const appliedCoupon = activeCoupons.find(
+    (c) => c.code.toUpperCase() === selectedCouponCode.toUpperCase()
+  );
 
   // Close guests popover on outside click or Escape
   useEffect(() => {
@@ -241,7 +255,11 @@ function BookingPanel({
   const nights = nightsBetween(checkIn, checkOut);
   const subtotal = nights * accommodation.pricePerNight;
   const discount = nonRefundable ? subtotal * 0.1 : 0;
-  const total = subtotal - discount;
+  const afterNonRef = subtotal - discount;
+  const couponDiscount = appliedCoupon
+    ? Number((afterNonRef * (appliedCoupon.discountPercent / 100)).toFixed(2))
+    : 0;
+  const total = Math.max(0, afterNonRef - couponDiscount);
 
   const { mutate: book, isPending } = useMutation({
     mutationFn: () =>
@@ -255,9 +273,11 @@ function BookingPanel({
         infants,
         pets,
         nonRefundable,
+        couponCode: appliedCoupon?.code,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['my-active-coupons'] });
       queryClient.invalidateQueries({ queryKey: ['accommodation-calendar', accommodation.id] });
       toast.success(
         accommodation.instantBook
@@ -281,6 +301,7 @@ function BookingPanel({
       if (children > 0) bookingParams.set('children', String(children));
       if (infants > 0) bookingParams.set('infants', String(infants));
       if (pets > 0) bookingParams.set('pets', String(pets));
+      if (selectedCouponCode) bookingParams.set('coupon', selectedCouponCode);
       const returnUrl = bookingParams.toString()
         ? `${currentPath}?${bookingParams.toString()}`
         : currentPath;
@@ -582,6 +603,40 @@ function BookingPanel({
         </div>
       )}
 
+      {/* Active Apology Coupon selector */}
+      {isAuthenticated && activeCoupons.length > 0 && (
+        <div className="mb-4 p-3 rounded-xl bg-[#FAF8F5] border border-[#E8E4DE] space-y-2">
+          <div className="flex items-center justify-between text-[12px] font-bold text-[#1E1E1E]">
+            <span className="flex items-center gap-1.5">
+              <Ticket size={14} className="text-[#6E1E2A]" />
+              <span>10% Apology Promo Available</span>
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {activeCoupons.map((c) => {
+              const isSelected = appliedCoupon?.code === c.code;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setSelectedCouponCode(isSelected ? '' : c.code)}
+                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg border text-left text-[11px] transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#6E1E2A]/5 text-[#1E1E1E] border-[#6E1E2A]'
+                      : 'bg-white text-[#1E1E1E] border-[#E0DBD4] hover:border-[#bbb]'
+                  }`}
+                >
+                  <span className="font-mono font-semibold">{c.code}</span>
+                  <span className={`font-semibold ${isSelected ? 'text-[#6E1E2A]' : 'text-[#777]'}`}>
+                    {isSelected ? 'Applied (−10%)' : 'Apply (−10%)'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Price breakdown */}
       {nights > 0 && (
         <div className="border-t border-[#F0EDE9] pt-4 mb-4 space-y-2 text-[13px]">
@@ -593,6 +648,12 @@ function BookingPanel({
             <div className="flex justify-between text-[#555]">
               <span>Non-refundable discount (10%)</span>
               <span className="font-semibold text-[#6E1E2A]">−${discount.toFixed(2)}</span>
+            </div>
+          )}
+          {appliedCoupon && couponDiscount > 0 && (
+            <div className="flex justify-between text-[#555]">
+              <span>Apology promo ({appliedCoupon.code})</span>
+              <span className="font-semibold text-[#6E1E2A]">−${couponDiscount.toFixed(2)}</span>
             </div>
           )}
           <div className="flex justify-between font-bold text-[14px] pt-1 border-t border-[#F0EDE9]">
@@ -637,6 +698,7 @@ function BookingPanel({
           infants={infants}
           pets={pets}
           nonRefundable={nonRefundable}
+          couponCode={appliedCoupon?.code}
           nights={nights}
         />
       )}
@@ -1083,6 +1145,7 @@ export default function AccommodationDetailPage({
             initialChildren={Number(searchParams.get('children')) || undefined}
             initialInfants={Number(searchParams.get('infants')) || undefined}
             initialPets={Number(searchParams.get('pets')) || undefined}
+            initialCoupon={searchParams.get('coupon') || undefined}
           />
         </div>
       </div>

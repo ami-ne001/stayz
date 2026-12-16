@@ -40,5 +40,7 @@ public class CreatePaymentIntentRequest {
     private Integer pets;
 
     private Boolean nonRefundable = false;
+
+    private String couponCode;
 }
 

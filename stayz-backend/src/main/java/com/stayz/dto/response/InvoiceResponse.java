@@ -34,6 +34,8 @@ public class InvoiceResponse {
     private Integer numberOfGuests;
     private BigDecimal pricePerNight;
     private BigDecimal platformFee;
+    private BigDecimal discountAmount;
+    private String couponCode;
     private Boolean nonRefundable;
     private BigDecimal totalAmount;
 

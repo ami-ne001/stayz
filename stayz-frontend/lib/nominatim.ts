@@ -103,6 +103,41 @@ export function extractCity(place: NominatimPlace): string {
   );
 }
 
+/** Search Nominatim for destination suggestions, prioritizing cities/places and deduplicating by City + Country. */
+export async function nominatimSearchDestinations(
+  query: string,
+  limit = 6
+): Promise<NominatimPlace[]> {
+  const raw = await nominatimSearch(query, limit * 3);
+  if (!raw.length) return [];
+
+  const scorePlace = (p: NominatimPlace) => {
+    if (p.class === 'place' && ['city', 'town', 'village'].includes(p.type)) return 0;
+    if (p.class === 'boundary' && p.type === 'administrative') return 1;
+    if (p.class === 'place') return 2;
+    return 3;
+  };
+
+  const sorted = [...raw].sort((a, b) => scorePlace(a) - scorePlace(b));
+  const seen = new Set<string>();
+  const deduped: NominatimPlace[] = [];
+
+  for (const place of sorted) {
+    const cityName = extractCity(place).trim();
+    const country = (place.address?.country || '').trim();
+    const label = (cityName || place.display_name.split(',')[0] || '').trim();
+    if (!label) continue;
+
+    const key = `${label.toLowerCase()}|${country.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(place);
+    if (deduped.length >= limit) break;
+  }
+
+  return deduped;
+}
+
 /** Extract a human-friendly street address line from a Nominatim place. */
 export function extractStreetAddress(place: NominatimPlace): string {
   const a = place.address;

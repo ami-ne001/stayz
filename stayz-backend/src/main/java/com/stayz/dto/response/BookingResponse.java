@@ -34,6 +34,8 @@ public class BookingResponse {
     private BigDecimal totalPrice;
     private BigDecimal platformFee;
     private BigDecimal hostPayout;
+    private BigDecimal discountAmount;
+    private String couponCode;
     private Boolean nonRefundable;
     private CancellationPolicy cancellationPolicy;
     private BigDecimal refundAmount;
@@ -41,4 +43,6 @@ public class BookingResponse {
     private BookingStatus status;
     private LocalDateTime creationDate;
     private Boolean paid;
+    private CompensationCouponResponse compensationCoupon;
+    private java.util.List<SuggestedAlternativeResponse> suggestedAlternatives;
 }

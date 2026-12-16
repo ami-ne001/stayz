@@ -277,7 +277,7 @@ public class AuthService {
     }
 
     @Transactional
-    public void resetPassword(ResetPasswordRequest request) {
+    public AuthResponse resetPassword(ResetPasswordRequest request) {
         PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(request.getToken())
                 .orElseThrow(() -> new BadRequestException("Invalid or expired token"));
 
@@ -285,14 +285,25 @@ public class AuthService {
             throw new BadRequestException("Invalid or expired token");
         }
 
+        User user = resetToken.getUser();
+        if (user.getAccountStatus() == AccountStatus.SUSPENDED
+                || user.getAccountStatus() == AccountStatus.ARCHIVED) {
+            throw new BadRequestException("Account is suspended or archived");
+        }
+
         validatePassword(request.getNewPassword());
 
-        User user = resetToken.getUser();
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        if (user.getAccountStatus() == AccountStatus.PENDING_VERIFICATION) {
+            user.setAccountStatus(AccountStatus.ACTIVE);
+        }
         userRepository.save(user);
 
         resetToken.setUsed(true);
         passwordResetTokenRepository.save(resetToken);
+
+        String token = jwtService.generateToken(new SecurityUser(user));
+        return new AuthResponse(token, toResponse(user));
     }
 
     private void validatePassword(String password) {

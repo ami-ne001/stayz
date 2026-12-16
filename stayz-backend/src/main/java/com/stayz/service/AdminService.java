@@ -1,8 +1,10 @@
 package com.stayz.service;
 
 import com.stayz.dto.response.AdminStatsResponse;
+import com.stayz.dto.response.SuggestedAlternativeResponse;
 import com.stayz.dto.response.UserResponse;
 import com.stayz.entity.Booking;
+import com.stayz.entity.CompensationCoupon;
 import com.stayz.entity.User;
 import com.stayz.enums.AccountStatus;
 import com.stayz.enums.BookingStatus;
@@ -44,6 +46,7 @@ public class AdminService {
     private final StripeService stripeService;
     private final NotificationService notificationService;
     private final HostApplicationRepository hostApplicationRepository;
+    private final CompensationCouponService compensationCouponService;
 
     // ── STATS ───────────────────────────────────────────────────
 
@@ -199,14 +202,34 @@ public class AdminService {
                 }
             });
 
-            // Send notification to the guest informing them of cancellation, cause, and refund
+            // Issue a 10% apology discount coupon for rebooking or future search
+            CompensationCoupon coupon = compensationCouponService.issueForCancelledBooking(booking, effectiveReason);
+            List<SuggestedAlternativeResponse> alternatives = compensationCouponService
+                    .findSuggestedAlternatives(booking, coupon.getDiscountPercent());
+
+            String offerSuffix = alternatives.isEmpty()
+                    ? String.format(
+                            " As an apology, you received a one-time %d%% discount coupon (%s) valid for any new stay search.",
+                            coupon.getDiscountPercent(),
+                            coupon.getCode()
+                    )
+                    : String.format(
+                            " As an apology, we found %d available stay(s) in %s for your dates and granted you a %d%% discount coupon (%s)!",
+                            alternatives.size(),
+                            accommodation.getCity(),
+                            coupon.getDiscountPercent(),
+                            coupon.getCode()
+                    );
+
+            // Send notification to the guest informing them of cancellation, cause, refund, and rebooking offer
             String guestMsg = String.format(
-                    "Your reservation for '%s' (%s to %s) was cancelled because this listing is no longer available. Cause: %s. A full refund of $%.2f has been issued to your account.",
+                    "Your reservation for '%s' (%s to %s) was cancelled because this listing is no longer available. Cause: %s. A full refund of $%.2f has been issued to your account.%s",
                     accommodation.getTitle(),
                     booking.getCheckInDate(),
                     booking.getCheckOutDate(),
                     effectiveReason,
-                    booking.getTotalPrice()
+                    booking.getTotalPrice(),
+                    offerSuffix
             );
 
             notificationService.createNotification(

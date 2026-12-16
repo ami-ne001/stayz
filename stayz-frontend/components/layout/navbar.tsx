@@ -132,7 +132,7 @@ function UserMenu() {
       ) : (
         // Case 2b: Auth guest (not host)
         <Link
-          href="/settings?becomeHost=true"
+          href="/settings?tab=hosting"
           className="text-[13px] font-semibold text-[#1E1E1E] px-2.5 py-1.5 rounded-md hover:bg-[#F5F4F2] transition-colors hidden sm:block"
         >
           Become a Host

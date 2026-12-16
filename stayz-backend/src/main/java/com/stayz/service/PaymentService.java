@@ -7,6 +7,7 @@ import com.stayz.dto.response.PaymentIntentResponse;
 import com.stayz.dto.response.PaymentResponse;
 import com.stayz.entity.Accommodation;
 import com.stayz.entity.Booking;
+import com.stayz.entity.CompensationCoupon;
 import com.stayz.entity.Payment;
 import com.stayz.entity.User;
 import com.stayz.enums.BookingStatus;
@@ -47,6 +48,7 @@ public class PaymentService {
     private final BookingRepository bookingRepository;
     private final PaymentRepository paymentRepository;
     private final NotificationService notificationService;
+    private final CompensationCouponService compensationCouponService;
 
     // ── 1. Create PaymentIntent for a pending reservation ────────────────────
     @Transactional(readOnly = true)
@@ -66,6 +68,8 @@ public class PaymentService {
             }
 
             BigDecimal amount = booking.getTotalPrice();
+            BigDecimal discountAmt = booking.getDiscountAmount() != null ? booking.getDiscountAmount() : BigDecimal.ZERO;
+            BigDecimal originalAmt = amount.add(discountAmt);
             Accommodation accommodation = booking.getAccommodation();
             long nights = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate());
 
@@ -82,6 +86,9 @@ public class PaymentService {
                     .paymentIntentId(result.paymentIntentId())
                     .publishableKey(stripeService.getPublishableKey())
                     .amount(amount)
+                    .originalAmount(originalAmt)
+                    .discountAmount(discountAmt)
+                    .couponCode(booking.getCouponCode())
                     .currency("usd")
                     .nights(nights)
                     .pricePerNight(accommodation.getPricePerNight())
@@ -109,8 +116,12 @@ public class PaymentService {
         );
 
         long nights = ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate());
+        CompensationCoupon coupon = compensationCouponService.validateCouponForGuest(request.getCouponCode(), guest);
         BookingService.PricingBreakdown pricing = BookingService.calculatePricing(
-                accommodation, nights, request.getNonRefundable()
+                accommodation,
+                nights,
+                request.getNonRefundable(),
+                coupon != null ? coupon.getDiscountPercent() : null
         );
         BigDecimal amount = pricing.totalPrice();
 
@@ -129,6 +140,9 @@ public class PaymentService {
                 .paymentIntentId(result.paymentIntentId())
                 .publishableKey(stripeService.getPublishableKey())
                 .amount(amount)
+                .originalAmount(pricing.originalPrice())
+                .discountAmount(pricing.discountAmount())
+                .couponCode(coupon != null ? coupon.getCode() : null)
                 .currency("usd")
                 .nights(nights)
                 .pricePerNight(accommodation.getPricePerNight())
@@ -205,8 +219,12 @@ public class PaymentService {
         );
 
         long nights = ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate());
+        CompensationCoupon coupon = compensationCouponService.validateCouponForGuest(request.getCouponCode(), guest);
         BookingService.PricingBreakdown pricing = BookingService.calculatePricing(
-                accommodation, nights, request.getNonRefundable()
+                accommodation,
+                nights,
+                request.getNonRefundable(),
+                coupon != null ? coupon.getDiscountPercent() : null
         );
 
         BookingStatus initialStatus = Boolean.TRUE.equals(accommodation.getInstantBook())
@@ -226,12 +244,18 @@ public class PaymentService {
                 .totalPrice(pricing.totalPrice())
                 .platformFee(pricing.platformFee())
                 .hostPayout(pricing.hostPayout())
+                .discountAmount(pricing.discountAmount())
+                .couponCode(coupon != null ? coupon.getCode() : null)
                 .nonRefundable(pricing.nonRefundable())
                 .cancellationPolicy(accommodation.getCancellationPolicy() != null ? accommodation.getCancellationPolicy() : CancellationPolicy.FLEXIBLE)
                 .status(initialStatus)
                 .build();
 
         Booking savedBooking = bookingRepository.save(booking);
+
+        if (coupon != null) {
+            compensationCouponService.redeemCoupon(coupon, savedBooking);
+        }
 
         Payment payment = Payment.builder()
                 .booking(savedBooking)
@@ -338,6 +362,8 @@ public class PaymentService {
                 .numberOfGuests(booking.getNumberOfGuests())
                 .pricePerNight(acc.getPricePerNight())
                 .platformFee(booking.getPlatformFee())
+                .discountAmount(booking.getDiscountAmount())
+                .couponCode(booking.getCouponCode())
                 .nonRefundable(booking.getNonRefundable())
                 .totalAmount(booking.getTotalPrice())
                 .guestId(guest.getId())

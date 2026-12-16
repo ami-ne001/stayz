@@ -2,11 +2,15 @@ package com.stayz.service;
 
 import com.stayz.dto.request.BookingRequest;
 import com.stayz.dto.response.BookingResponse;
+import com.stayz.dto.response.CompensationCouponResponse;
+import com.stayz.dto.response.SuggestedAlternativeResponse;
 import com.stayz.entity.Accommodation;
 import com.stayz.entity.Booking;
+import com.stayz.entity.CompensationCoupon;
 import com.stayz.entity.User;
 import com.stayz.enums.BookingStatus;
 import com.stayz.enums.CancellationPolicy;
+import com.stayz.enums.CouponStatus;
 import com.stayz.enums.NotificationType;
 import com.stayz.enums.PublicationStatus;
 import com.stayz.enums.Role;
@@ -16,6 +20,7 @@ import com.stayz.exception.ResourceNotFoundException;
 import com.stayz.repository.AccommodationRepository;
 import com.stayz.repository.AvailabilityRepository;
 import com.stayz.repository.BookingRepository;
+import com.stayz.repository.CompensationCouponRepository;
 import com.stayz.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,8 +30,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,6 +46,8 @@ public class BookingService {
     private final AvailabilityRepository availabilityRepository;
     private final PaymentRepository paymentRepository;
     private final NotificationService notificationService;
+    private final CompensationCouponRepository compensationCouponRepository;
+    private final CompensationCouponService compensationCouponService;
 
     // ──────────────────────── CREATE ────────────────────────
 
@@ -101,7 +112,13 @@ public class BookingService {
             throw new BadRequestException("Requested dates are already booked");
         }
 
-        PricingBreakdown pricing = calculatePricing(accommodation, nights, request.getNonRefundable());
+        CompensationCoupon coupon = compensationCouponService.validateCouponForGuest(request.getCouponCode(), guest);
+        PricingBreakdown pricing = calculatePricing(
+                accommodation,
+                nights,
+                request.getNonRefundable(),
+                coupon != null ? coupon.getDiscountPercent() : null
+        );
 
         BookingStatus initialStatus = Boolean.TRUE.equals(accommodation.getInstantBook())
                 ? BookingStatus.CONFIRMED
@@ -120,12 +137,18 @@ public class BookingService {
                 .totalPrice(pricing.totalPrice())
                 .platformFee(pricing.platformFee())
                 .hostPayout(pricing.hostPayout())
+                .discountAmount(pricing.discountAmount())
+                .couponCode(coupon != null ? coupon.getCode() : null)
                 .nonRefundable(pricing.nonRefundable())
                 .cancellationPolicy(accommodation.getCancellationPolicy() != null ? accommodation.getCancellationPolicy() : CancellationPolicy.FLEXIBLE)
                 .status(initialStatus)
                 .build();
 
         Booking saved = bookingRepository.save(booking);
+
+        if (coupon != null) {
+            compensationCouponService.redeemCoupon(coupon, saved);
+        }
 
         if (initialStatus == BookingStatus.CONFIRMED) {
             notificationService.createNotification(
@@ -171,9 +194,15 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> getMyBookings(User guest) {
-        return bookingRepository.findByGuestIdOrderByCreationDateDesc(guest.getId())
-                .stream()
-                .map(this::toResponse)
+        List<Booking> bookings = bookingRepository.findByGuestIdOrderByCreationDateDesc(guest.getId());
+        List<Long> bookingIds = bookings.stream().map(Booking::getId).toList();
+        Map<Long, CompensationCoupon> couponByBookingId = bookingIds.isEmpty()
+                ? Map.of()
+                : compensationCouponRepository.findBySourceBookingIdIn(bookingIds).stream()
+                        .collect(Collectors.toMap(c -> c.getSourceBooking().getId(), Function.identity()));
+
+        return bookings.stream()
+                .map(b -> toResponse(b, couponByBookingId.get(b.getId()), true))
                 .toList();
     }
 
@@ -250,6 +279,10 @@ public class BookingService {
         booking.setStatus(BookingStatus.REJECTED);
         Booking saved = bookingRepository.save(booking);
 
+        if (booking.getCouponCode() != null) {
+            compensationCouponService.releaseCoupon(booking.getCouponCode());
+        }
+
         notificationService.createNotification(
                 booking.getGuest(),
                 NotificationType.BOOKING_REJECTED,
@@ -289,6 +322,10 @@ public class BookingService {
         booking.setRefundAmount(refundAmount);
         booking.setStatus(BookingStatus.CANCELLED);
         Booking saved = bookingRepository.save(booking);
+
+        if (!isGuest && booking.getCouponCode() != null) {
+            compensationCouponService.releaseCoupon(booking.getCouponCode());
+        }
 
         if (isGuest) {
             notificationService.createNotification(
@@ -350,11 +387,34 @@ public class BookingService {
         }
     }
 
+    public static boolean isWithinMaxMonthsWindow(Accommodation accommodation, LocalDate checkOut) {
+        LocalDate today = LocalDate.now();
+        return switch (accommodation.getAvailabilityWindow()) {
+            case MONTHS_3 -> !checkOut.isAfter(today.plusMonths(3));
+            case MONTHS_6 -> !checkOut.isAfter(today.plusMonths(6));
+            case MONTHS_9 -> !checkOut.isAfter(today.plusMonths(9));
+            case MONTHS_12 -> !checkOut.isAfter(today.plusMonths(12));
+            case UNAVAILABLE_BY_DEFAULT -> true;
+        };
+    }
+
     private BookingResponse toResponse(Booking booking) {
+        return toResponse(booking, null, false);
+    }
+
+    private BookingResponse toResponse(Booking booking, CompensationCoupon coupon, boolean includeSuggestions) {
         long nights = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate());
         Accommodation acc = booking.getAccommodation();
         User guest = booking.getGuest();
         User host = acc.getHost();
+
+        CompensationCouponResponse couponResponse = compensationCouponService.toResponse(coupon);
+        List<SuggestedAlternativeResponse> suggestions = List.of();
+        if (includeSuggestions
+                && couponResponse != null
+                && couponResponse.getStatus() == CouponStatus.ACTIVE) {
+            suggestions = compensationCouponService.findSuggestedAlternatives(booking, couponResponse.getDiscountPercent());
+        }
 
         return BookingResponse.builder()
                 .id(booking.getId())
@@ -382,6 +442,8 @@ public class BookingService {
                 .hostPayout(booking.getHostPayout() != null
                         ? booking.getHostPayout()
                         : booking.getTotalPrice().multiply(new BigDecimal("0.90")).setScale(2, RoundingMode.HALF_UP))
+                .discountAmount(booking.getDiscountAmount())
+                .couponCode(booking.getCouponCode())
                 .nonRefundable(Boolean.TRUE.equals(booking.getNonRefundable()))
                 .cancellationPolicy(booking.getCancellationPolicy() != null
                         ? booking.getCancellationPolicy()
@@ -391,6 +453,8 @@ public class BookingService {
                 .status(booking.getStatus())
                 .creationDate(booking.getCreationDate())
                 .paid(paymentRepository.existsByBookingId(booking.getId()))
+                .compensationCoupon(couponResponse)
+                .suggestedAlternatives(suggestions)
                 .build();
     }
 
@@ -438,27 +502,49 @@ public class BookingService {
     }
 
     public record PricingBreakdown(
+            BigDecimal originalPrice,
             BigDecimal totalPrice,
             BigDecimal platformFee,
             BigDecimal hostPayout,
+            BigDecimal discountAmount,
             boolean nonRefundable
     ) {}
 
     public static PricingBreakdown calculatePricing(Accommodation acc, long nights, Boolean nonRefundableReq) {
+        return calculatePricing(acc, nights, nonRefundableReq, null);
+    }
+
+    public static PricingBreakdown calculatePricing(
+            Accommodation acc,
+            long nights,
+            Boolean nonRefundableReq,
+            Integer couponDiscountPercent
+    ) {
         boolean isNonRefundable = Boolean.TRUE.equals(nonRefundableReq);
         if (isNonRefundable && !Boolean.TRUE.equals(acc.getNonRefundableOptionEnabled())) {
             throw new BadRequestException("This property does not offer a non-refundable discount option");
         }
 
         BigDecimal baseTotal = acc.getPricePerNight().multiply(BigDecimal.valueOf(nights));
-        BigDecimal totalPrice = isNonRefundable
+        BigDecimal listTotal = isNonRefundable
                 ? baseTotal.multiply(new BigDecimal("0.90")).setScale(2, RoundingMode.HALF_UP)
                 : baseTotal.setScale(2, RoundingMode.HALF_UP);
 
-        BigDecimal platformFee = totalPrice.multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal hostPayout = totalPrice.subtract(platformFee);
+        // Host payout is always based on the standard 90% share so Stayz absorbs the apology promo
+        BigDecimal standardPlatformFee = listTotal.multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal hostPayout = listTotal.subtract(standardPlatformFee);
 
-        return new PricingBreakdown(totalPrice, platformFee, hostPayout, isNonRefundable);
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        if (couponDiscountPercent != null && couponDiscountPercent > 0) {
+            discountAmount = listTotal
+                    .multiply(BigDecimal.valueOf(couponDiscountPercent))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        }
+
+        BigDecimal finalTotal = listTotal.subtract(discountAmount).max(BigDecimal.ZERO);
+        BigDecimal effectivePlatformFee = standardPlatformFee.subtract(discountAmount).max(BigDecimal.ZERO);
+
+        return new PricingBreakdown(listTotal, finalTotal, effectivePlatformFee, hostPayout, discountAmount, isNonRefundable);
     }
 
     public static BigDecimal calculateRefundAmount(Booking booking, boolean cancelledByHost) {
