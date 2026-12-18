@@ -61,6 +61,12 @@ stayz/
 
 ## Prérequis & Installation
 
+### 0. Cloner le Dépôt
+```bash
+git clone https://github.com/ami-ne001/stayz.git
+cd stayz
+```
+
 ### 1. Prérequis
 - **Java JDK 21**
 - **Node.js 20+** et **npm**

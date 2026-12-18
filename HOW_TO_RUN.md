@@ -7,9 +7,17 @@
 
 ---
 
-## Étape 1 — Configurer les identifiants MySQL *(si nécessaire)*
+## Étape 1 — Cloner le dépôt
+```bash
+git clone https://github.com/ami-ne001/stayz.git
+cd stayz
+```
+
+---
+
+## Étape 2 — Configurer les identifiants MySQL *(si nécessaire)*
 Par défaut, le backend se connecte à MySQL avec l'utilisateur `root` et un **mot de passe vide**.
-- Si votre serveur MySQL utilise `root` sans mot de passe, passez directement à l'**Étape 2**.
+- Si votre serveur MySQL utilise `root` sans mot de passe, passez directement à l'**Étape 3**.
 - Sinon, copiez le fichier modèle et renseignez vos identifiants MySQL dans la section **NECESSARY** :
 
   **Windows (PowerShell) :**
@@ -24,13 +32,13 @@ Par défaut, le backend se connecte à MySQL avec l'utilisateur `root` et un **m
 
 ---
 
-## Étape 2 — Démarrer MySQL
+## Étape 3 — Démarrer MySQL
 Assurez-vous que MySQL est lancé sur `localhost:3306`. Vous n'avez **pas** besoin de créer la base de données ni d'exécuter de script SQL manuellement :
 - Au premier démarrage, le backend crée automatiquement la base `stayz`, génère toutes les tables et insère le jeu de données initial depuis `stayz-backend/src/main/resources/db/seed.sql`.
 
 ---
 
-## Étape 3 — Démarrer le Backend (`http://localhost:8888`)
+## Étape 4 — Démarrer le Backend (`http://localhost:8888`)
 Ouvrez un terminal à la racine du projet :
 
 **Windows (PowerShell) :**
@@ -49,7 +57,7 @@ Attendez que Spring Boot démarre et affiche dans les logs que la base de donné
 
 ---
 
-## Étape 4 — Démarrer le Frontend (`http://localhost:3000`)
+## Étape 5 — Démarrer le Frontend (`http://localhost:3000`)
 Ouvrez un second terminal à la racine du projet :
 ```bash
 cd stayz-frontend
