@@ -31,7 +31,7 @@
 stayz/
 ├── stayz-backend/          # API REST Spring Boot (port 8888)
 │   ├── src/main/java/com/stayz/
-│   │   ├── config/         # Sécurité, CORS, ressources statiques (/uploads/**)
+│   │   ├── config/         # Sécurité, CORS, ressources statiques, seed automatique
 │   │   ├── controller/     # 16 contrôleurs REST (/api/**)
 │   │   ├── dto/            # Objets de requête et de réponse
 │   │   ├── entity/         # 16 entités JPA mappées sur MySQL
@@ -40,7 +40,10 @@ stayz/
 │   │   ├── repository/     # Repositories Spring Data JPA
 │   │   ├── security/       # Filtre JWT et SecurityUser
 │   │   └── service/        # Logique métier
-│   ├── src/main/resources/application.properties
+│   ├── src/main/resources/
+│   │   ├── application.properties
+│   │   ├── application-secrets.properties.example  # Modèle de configuration locale (MySQL, SMTP, Stripe)
+│   │   └── db/seed.sql     # Jeu de données initial exécuté au premier démarrage
 │   └── src/test/java/com/stayz/service/   # Suites de tests unitaires
 └── stayz-frontend/         # Application Next.js (port 3000)
     ├── app/
@@ -71,22 +74,39 @@ Par défaut dans `stayz-backend/src/main/resources/application.properties` :
 - **Mot de passe :** *(vide)*
 - La base `stayz` est créée automatiquement au premier lancement et les tables sont générées/mises à jour automatiquement par Hibernate (`spring.jpa.hibernate.ddl-auto=update`).
 
-### 3. Variables d’environnement (Optionnelles)
-Le backend fonctionne immédiatement en local sans configuration supplémentaire (Stripe bascule automatiquement en mode test simulé si aucune clé réelle n’est fournie). Pour activer l’envoi réel d’e-mails ou Stripe :
-- `MAIL_USERNAME` / `MAIL_PASSWORD` : identifiants SMTP Gmail (ou fichier `stayz-backend/src/main/resources/application-secrets.properties`, ignoré par Git s’il est configuré)
-- `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` : clés API Stripe
-- `NEXT_PUBLIC_API_BASE_URL` (côté frontend) : par défaut `http://localhost:8888/api`
+### 3. Configuration Locale & Clés Secrètes (`application-secrets.properties`)
+Un fichier modèle prêt à l’emploi est fourni dans [`stayz-backend/src/main/resources/application-secrets.properties.example`](stayz-backend/src/main/resources/application-secrets.properties.example).
+
+1. Copiez ce fichier vers `stayz-backend/src/main/resources/application-secrets.properties` *(ignoré par Git et chargé automatiquement par Spring Boot)* :
+   ```powershell
+   Copy-Item stayz-backend/src/main/resources/application-secrets.properties.example stayz-backend/src/main/resources/application-secrets.properties
+   ```
+2. Remplissez d’abord la section **Nécessaire**, puis (si besoin) la section **Optionnelle** :
+   - **Nécessaire :**
+     - `spring.datasource.username` / `spring.datasource.password` *(et `spring.datasource.url` si MySQL n’écoute pas sur `localhost:3306`)* — indispensable uniquement si votre serveur MySQL n’utilise pas `root` avec mot de passe vide.
+   - **Optionnel :** *(l’application fonctionne localement sans ces clés)*
+     - `spring.mail.username` / `spring.mail.password` : identifiants SMTP Gmail *(sinon, les codes OTP et liens de réinitialisation s’affichent directement dans la console du backend)*.
+     - `stripe.secret.key` / `stripe.publishable.key` : clés test Stripe *(sinon, les paiements passent automatiquement en mode carte simulée)*.
+     - `jwt.secret` : clé secrète JWT *(une clé de développement est déjà configurée par défaut)*.
+   - **Frontend :** aucune variable obligatoire (`NEXT_PUBLIC_API_BASE_URL` vaut `http://localhost:8888/api` par défaut).
 
 ---
 
-## Lancer l’Application
+## Lancer l’Application (avec Initialisation Automatique de la Base de Données)
 
-### 1. Démarrer le Backend (port `8888`)
+Au premier démarrage du backend sur un serveur MySQL actif, l’application crée automatiquement la base `stayz`, génère les tables via Hibernate (`ddl-auto=update`), puis exécute le script [`stayz-backend/src/main/resources/db/seed.sql`](stayz-backend/src/main/resources/db/seed.sql) via `DatabaseSeeder` **dès que la base est vide** (utilisateurs, annonces, photos, équipements, disponibilités, réservations, paiements, avis, coupons, favoris, notifications et signalements). Aux redémarrages suivants, les données existantes sont conservées sans réinsertion.
+
+### 1. Préparer et Démarrer le Backend (port `8888`)
+1. Démarrez **MySQL** sur `localhost:3306` (XAMPP ou MySQL Server).
+2. Si votre MySQL a un mot de passe différent de `""` (ou un autre utilisateur), renseignez-le dans `stayz-backend/src/main/resources/application-secrets.properties` (copié depuis `application-secrets.properties.example`).
+3. Lancez le serveur Spring Boot :
 ```powershell
 cd stayz-backend
 .\mvnw.cmd spring-boot:run
 ```
 L’API est accessible sur `http://localhost:8888/api` et les fichiers uploadés sur `http://localhost:8888/uploads/**`.
+
+> *(Optionnel)* Si vous souhaitez réinitialiser manuellement la base ultérieurement, videz/supprimez la base `stayz` puis relancez le backend (ou exécutez directement `stayz-backend/src/main/resources/db/seed.sql` sur une base vide).
 
 ### 2. Démarrer le Frontend (port `3000`)
 Dans un second terminal :
@@ -96,6 +116,11 @@ npm install
 npm run dev
 ```
 L’interface web est accessible sur `http://localhost:3000`.
+
+### Comptes de Démonstration Pré-chargés (`Password123!` pour tous)
+- **Administrateur :** `admin@stayz.com`
+- **Hôtes :** `amine@gmail.com`, `mohamed@gmail.com`, `sophia@stayz.com`
+- **Voyageurs :** `ayman@gmail.com`, `assel@gmail.com`, `karim@gmail.com` *(demande hôte en attente)*, `salma@gmail.com` *(demande hôte refusée)*
 
 ### 3. Lancer les Tests & Vérifications
 - **Tests unitaires Backend (JUnit 5 + Mockito, sans besoin de MySQL) :**
